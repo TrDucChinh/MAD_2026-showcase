@@ -9,8 +9,8 @@
 
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.proptit.baseapp"
-            android:targetClass="com.proptit.baseapp.MainActivity"
+            android:targetPackage="com.proptit.mad"
+            android:targetClass="com.proptit.mad.MainActivity"
             android:data="open_from_uninstall"/>
     </shortcut>
 </Shortcuts>

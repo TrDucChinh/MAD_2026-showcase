@@ -30,11 +30,11 @@ plugins {
 }
 
 android {
-    namespace = "com.proptit.baseapp"
+    namespace = "com.proptit.mad"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.proptit.baseapp"
+        applicationId = "com.proptit.mad"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
@@ -107,7 +107,7 @@ android {
     productFlavors {
         create("dev") {
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "My App [DEV]")
+            resValue("string", "app_name", "Monex")
             firebaseAppDistribution {
                 artifactType = "APK"
                 releaseNotesFile = "./app/config/groups/ReleaseNote.txt"
