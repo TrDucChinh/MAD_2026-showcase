@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    app:startDestination="@id/homeFragment"
+    android:id="@+id/main_nav_graph">
+
+    <fragment
+        android:id="@+id/splashFragment"
+        android:name="com.proptit.baseapp.ui.splash.SplashFragment"
+        android:label="splashFragment"
+        tools:layout="@layout/fragment_splash" />
+
+    <fragment
+        tools:layout="@layout/fragment_setting"
+        android:name="com.proptit.baseapp.ui.setting.SettingFragment"
+        android:id="@+id/settingFragment"
+        android:label="settingFragment" />
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.proptit.baseapp.ui.main.home.HomeFragment"
+        android:label="homeFragment"
+        tools:layout="@layout/fragment_home">
+        <deepLink
+            app:uri="app://home"/>
+    </fragment>
+
+    <fragment
+        android:id="@+id/firstLanguageFragment"
+        android:name="com.proptit.baseapp.ui.splash.firstlanguage.FirstLanguageFragment"
+        android:label="FirstLanguageFragment"
+        tools:layout="@layout/fragment_first_language">
+        <action
+            android:id="@+id/action_firstLanguageFragment_to_onboardFragment"
+            app:destination="@id/onboardFragment"
+            app:popUpTo="@id/firstLanguageFragment"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_firstLanguageFragment_to_firstLanguage2Fragment"
+            app:destination="@id/firstLanguage2Fragment"
+            app:popUpTo="@id/firstLanguageFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/firstLanguage2Fragment"
+        android:name="com.proptit.baseapp.ui.splash.firstlanguage.FirstLanguage2Fragment"
+        android:label="FirstLanguage2Fragment"
+        tools:layout="@layout/fragment_first_language">
+        <action
+            android:id="@+id/action_firstLanguage2Fragment_to_onboardFragment"
+            app:destination="@id/onboardFragment"
+            app:popUpTo="@id/firstLanguage2Fragment"
+            app:popUpToInclusive="true" />
+        <argument
+            android:name="language"
+            app:argType="string" />
+        <argument
+            android:name="positionRcv"
+            app:argType="integer" />
+        <argument
+            android:name="offset"
+            app:argType="integer" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/onboardFragment"
+        android:name="com.proptit.baseapp.ui.splash.onboard.OnboardFragment"
+        android:label="OnboardFragment"
+        tools:layout="@layout/fragment_onboard" >
+        <action
+            android:id="@+id/action_onboardFragment_to_welcomeFragment"
+            app:destination="@id/welcomeFragment"
+            app:popUpTo="@id/onboardFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/welcomeFragment"
+        android:name="com.proptit.baseapp.ui.splash.welcome.WelcomeFragment"
+        android:label="OnboardFragment"
+        tools:layout="@layout/fragment_welcome" />
+    <fragment
+        android:id="@+id/languageFragment"
+        android:name="com.proptit.baseapp.ui.setting.language.LanguageFragment"
+        android:label="LanguageFragment"
+        tools:layout="@layout/fragment_language" />
+
+    <fragment
+        android:id="@+id/expendFragment"
+        android:name="com.proptit.baseapp.ui.ExpendFragment"
+        android:label="Expend Fragment" />
+
+</navigation>

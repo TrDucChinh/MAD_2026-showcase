@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_delete"
+        android:shortcutId="open_favorite"
+        android:shortcutLongLabel="@string/uninstall"
+        android:shortcutShortLabel="@string/uninstall">
+
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.proptit.baseapp"
+            android:targetClass="com.proptit.baseapp.MainActivity"
+            android:data="open_from_uninstall"/>
+    </shortcut>
+</Shortcuts>

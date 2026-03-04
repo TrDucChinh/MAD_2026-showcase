@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="AppStyleBottomNavigation" parent="Widget.MaterialComponents.BottomNavigationView">
+        <item name="android:background">@color/white</item>
+    </style>
+
+    <style name="BottomSheetDialog" parent="Theme.Design.Light.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/bottomSheetStyleWrapper</item>
+    </style>
+
+    <style name="bottomSheetStyleWrapper" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+
+    <style name="FullscreenDialogTheme" parent="Theme.AppCompat.Dialog">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+
+    <style name="Title1">
+        <item name="android:textSize">44sp</item>
+        <item name="lineHeight">56sp</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
+    <style name="Title2">
+        <item name="android:textSize">40sp</item>
+        <item name="lineHeight">52sp</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
+    <style name="Title3">
+        <item name="android:textSize">36sp</item>
+        <item name="lineHeight">48sp</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
+    <style name="Title1Bold" parent="Title1">
+        <item name="android:fontFamily">@font/font_bold</item>
+    </style>
+
+    <style name="Title1SemiBold" parent="Title1">
+        <item name="android:fontFamily">@font/font_semi_bold</item>
+    </style>
+
+    <style name="Title1SemiMedium" parent="Title1">
+        <item name="android:fontFamily">@font/font_medium</item>
+    </style>
+
+    <style name="Title1SemiRegular" parent="Title1">
+        <item name="android:fontFamily">@font/font_regular</item>
+    </style>
+
+    <style name="Title2Bold" parent="Title2">
+        <item name="android:fontFamily">@font/font_bold</item>
+    </style>
+
+    <style name="Title2SemiBold" parent="Title2">
+        <item name="android:fontFamily">@font/font_semi_bold</item>
+    </style>
+
+    <style name="Title2SemiMedium" parent="Title2">
+        <item name="android:fontFamily">@font/font_medium</item>
+    </style>
+
+    <style name="Title2SemiRegular" parent="Title2">
+        <item name="android:fontFamily">@font/font_regular</item>
+    </style>
+
+    <style name="Title3Bold" parent="Title3">
+        <item name="android:fontFamily">@font/font_bold</item>
+    </style>
+
+    <style name="Title3SemiBold" parent="Title3">
+        <item name="android:fontFamily">@font/font_semi_bold</item>
+    </style>
+
+    <style name="Title3SemiMedium" parent="Title3">
+        <item name="android:fontFamily">@font/font_medium</item>
+    </style>
+
+    <style name="Title3SemiRegular" parent="Title3">
+        <item name="android:fontFamily">@font/font_regular</item>
+    </style>
+
+    <style name="headingH1Bold">
+        <item name="android:fontFamily">@font/font_bold</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">32sp</item>
+        <item name="fontWeight">400</item>
+        <item name="fontStyle">normal</item>
+        <item name="lineHeight">40sp</item>
+    </style>
+
+    <style name="headingH1Medium">
+        <item name="android:fontFamily">@font/font_medium</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">32sp</item>
+        <item name="fontWeight">400</item>
+        <item name="fontStyle">normal</item>
+        <item name="lineHeight">40sp</item>
+    </style>
+
+    <style name="headingH1Regular">
+        <item name="android:fontFamily">@font/font_regular</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">32sp</item>
+        <item name="fontWeight">400</item>
+        <item name="fontStyle">normal</item>
+        <item name="lineHeight">40sp</item>
+    </style>
+
+    <style name="headingH2">
+        <item name="fontStyle">normal</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">28sp</item>
+        <item name="fontWeight">500</item>
+        <item name="lineHeight">36sp</item>
+    </style>
+
+    <style name="headingH2Regular" parent="headingH2">
+        <item name="android:fontFamily">@font/font_regular</item>
+    </style>
+
+    <style name="headingH2Bold" parent="headingH2Regular">
+        <item name="android:fontFamily">@font/font_bold</item>
+    </style>
+
+    <style name="headingH2Medium" parent="headingH2Regular">
+        <item name="android:fontFamily">@font/font_medium</item>
+    </style>
+
+    <style name="headingH3Medium">
+        <item name="android:fontFamily">@font/font_medium</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">24sp</item>
+        <item name="fontWeight">700</item>
+        <item name="fontStyle">normal</item>
+        <item name="lineHeight">32sp</item>
+    </style>
+
+    <style name="headingH3SemiBold">
+        <item name="android:fontFamily">@font/font_semi_bold</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">24sp</item>
+        <item name="fontWeight">700</item>
+        <item name="fontStyle">normal</item>
+        <item name="lineHeight">32sp</item>
+    </style>
+
+    <style name="headingH4Medium">
+        <item name="android:fontFamily">@font/font_medium</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">20sp</item>
+        <item name="fontStyle">normal</item>
+        <item name="fontWeight">700</item>
+        <item name="lineHeight">28sp</item>
+    </style>
+
+
+    <style name="headingH4Bold" parent="headingH4Medium">
+        <item name="fontFamily">@font/font_bold</item>
+    </style>
+
+    <style name="headingH4Regular" parent="headingH4Medium">
+        <item name="fontFamily">@font/font_regular</item>
+    </style>
+
+    <style name="NormalTextButton1Medium">
+        <item name="android:fontFamily">@font/font_medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="fontStyle">normal</item>
+        <item name="fontWeight">500</item>
+        <item name="lineHeight">24sp</item>
+    </style>
+
+    <style name="NormalTextButton1SemiBold">
+        <item name="android:fontFamily">@font/font_semi_bold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="fontStyle">normal</item>
+        <item name="fontWeight">600</item>
+        <item name="lineHeight">24sp</item>
+    </style>
+
+    <style name="NormalTextButton2SemiBold">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/font_semi_bold</item>
+        <item name="fontWeight">600</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
+    <style name="NormalTextButton1Bold">
+        <item name="android:fontFamily">@font/font_medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="fontStyle">normal</item>
+        <item name="fontWeight">500</item>
+        <item name="lineHeight">20sp</item>
+    </style>
+
+    <style name="NormalTextButton1Regular">
+        <item name="android:fontFamily">@font/font_medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="fontStyle">normal</item>
+        <item name="fontWeight">500</item>
+        <item name="lineHeight">20sp</item>
+    </style>
+
+    <style name="NormalTextButton2Regular">
+        <item name="android:fontFamily">@font/font_regular</item>
+        <item name="android:textSize">14sp</item>
+        <item name="fontStyle">normal</item>
+        <item name="fontWeight">500</item>
+        <item name="lineHeight">18sp</item>
+    </style>
+
+    <style name="NormalTextButton2Medium">
+        <item name="android:fontFamily">@font/font_medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="fontStyle">normal</item>
+        <item name="fontWeight">500</item>
+        <item name="lineHeight">18sp</item>
+    </style>
+
+    <style name="ShapeAppearance.CircularBorder" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+
+    //SubTextCaptions
+
+    <style name="SubtextCaption1Regular">
+        <item name="android:textSize">12sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="fontFamily">@font/font_regular</item>
+        <item name="fontStyle">normal</item>
+    </style>
+
+    <style name="SubtextCaption1Medium" parent="SubtextCaption1Regular">
+        <item name="fontFamily">@font/font_medium</item>
+    </style>
+
+    <style name="SubtextCaption1SemiBold" parent="SubtextCaption1Regular">
+        <item name="fontFamily">@font/font_semi_bold</item>
+    </style>
+
+    <style name="SubtextCaption2Regular">
+        <item name="android:textSize">10sp</item>
+        <item name="lineHeight">14sp</item>
+        <item name="fontFamily">@font/font_regular</item>
+        <item name="fontStyle">normal</item>
+    </style>
+
+    <style name="SubtextCaption2Medium" parent="SubtextCaption2Regular">
+        <item name="fontFamily">@font/font_medium</item>
+    </style>
+
+    <style name="SubtextCaption2SemiBold" parent="SubtextCaption2Regular">
+        <item name="fontFamily">@font/font_semi_bold</item>
+    </style>
+
+
+    <style name="NativeFullWidthCTA">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginHorizontal">12dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:paddingVertical">10dp</item>
+
+        <item name="android:background">@drawable/bg_radius_100</item>
+        <item name="android:backgroundTint">@color/primary100</item>
+        <item name="android:backgroundTintMode">add</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:visibility">visible</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Rounded-->
+    <style name="rounded_corner_20">
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <style name="ButtonStyle1">
+        <item name="android:textAllCaps">false</item>
+<!--        <item name="android:textColor">@color/colorWhite</item>-->
+        <item name="android:background">@drawable/bg_radius_12_stroke_blue40</item>
+    </style>
+
+</resources>

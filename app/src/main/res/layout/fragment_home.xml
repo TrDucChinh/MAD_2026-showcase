@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0A0A15">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Define common UI as: Button, CustomView, style,..... here" />
+
+            <Button
+                android:id="@+id/btnAdReport"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Ad Report" />
+
+            <Button
+                android:id="@+id/buttonSetting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Setting" />
+
+            <Button
+                android:id="@+id/btnExpend"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Expend" />
+
+
+            <com.google.android.material.button.MaterialButton
+                style="@style/ButtonStyle1"
+                android:layout_width="200dp"
+                android:layout_height="wrap_content"
+                android:text="Play"
+                app:backgroundTint="@null"
+                app:icon="@drawable/ic_share"
+                app:iconGravity="textStart" />
+
+            <com.google.android.material.button.MaterialButton
+                style="@style/ButtonStyle1"
+                android:layout_width="200dp"
+                android:layout_height="wrap_content"
+                android:text="Shuffle"
+                app:backgroundTint="@null"
+                app:icon="@drawable/ic_check"
+                app:iconGravity="textStart" />
+
+        </LinearLayout>
+    </ScrollView>
+</layout>

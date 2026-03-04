@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="black_80">#CC000000</color>
+    <color name="black_60">#99000000</color>
+    <color name="black_40">#66000000</color>
+    <color name="black_20">#33000000</color>
+    <color name="black_10">#1A000000</color>
+
+    <color name="white">#FFFFFFFF</color>
+    <color name="white20">#33FFFFFF</color>
+    <color name="white24">#3DFFFFFF</color>
+    <color name="white_40">#40FFFFFF</color>
+    <color name="white50">#80FFFFFF</color>
+    <color name="white_80">#80FFFFFF</color>
+    <color name="white_opacity0.2">#33FFFFFF</color>
+    <color name="white_opacity0.1">#1A9F9EAE</color>
+    <color name="home_gradient_1">#7BFF74</color>
+    <color name="home_gradient_2">#05B9FE</color>
+
+    <color name="transparent">#00000000</color>
+
+    <!-- Primary-->
+    <color name="primary5">#FFECE5</color>
+    <color name="primary10">#F0F7FF</color>
+    <color name="primary20">#D9EAFF</color>
+    <color name="primary30">#B3D4FF</color>
+    <color name="primary40">#8DBFFF</color>
+    <color name="primary50">#68A9FF</color>
+    <color name="primary60">#4294FF</color>
+    <color name="primary100">#F11A7B</color>
+    <color name="primaryPink20">#FAADFB</color>
+    <color name="primaryPink50C">#F349F6</color>
+    <color name="primaryBlue10">#D3E6F8</color>
+    <color name="primaryBlue20">#331935</color>
+    <color name="primaryBlue40">#93479A</color>
+    <color name="primaryBlue50C">#358DDF</color>
+    <color name="pinkInGradient">#F04AF6</color>
+    <color name="blueInGradient">#358DDF</color>
+    <color name="primaryPurple1">#AB60F5</color>
+    <color name="primaryTeal60">#07BB85</color>
+    <color name="primaryTeal50">#36C79C</color>
+    <color name="primaryTeal40">#65D5B3</color>
+    <color name="primaryTeal30">#94E1CA</color>
+    <color name="primaryTeal20">#C4EFE2</color>
+    <color name="primaryTeal10">#F2FBF9</color>
+    <color name="primaryYellow90">#FF8F6B</color>
+    <color name="primaryYellow80">#FF9C7D</color>
+    <color name="primaryYellow70">#FFA98E</color>
+    <color name="primaryYellow60">#FFB7A1</color>
+    <color name="primaryYellow50">#FFC4B2</color>
+    <color name="primaryYellow40">#FFD3C4</color>
+    <color name="primaryYellow30">#FFE0D6</color>
+    <color name="primaryYellow20">#FFEEE8</color>
+    <color name="primaryYellow10">#FFFAF9</color>
+
+
+    <color name="yellow1">#FDC700</color>
+
+    <!-- neutral-->
+    <color name="neutral10">#F5F7FB</color>
+    <color name="neutral20">#E5E8EE</color>
+    <color name="neutral30">#C8CED9</color>
+    <color name="neutral40">#AAAEB9</color>
+    <color name="neutral50">#9197A4</color>
+    <color name="neutral60">#797F90</color>
+    <color name="neutral70">#60687B</color>
+    <color name="neutral80">#475067</color>
+    <color name="neutral90">#2F3952</color>
+    <color name="neutral100">#16213E</color>
+
+    <!-- gray-->
+    <color name="gray1">#F4F4F6</color>
+    <color name="gray2">#F0F0F3</color>
+
+    <!-- secondary-->
+    <color name="secondaryInforC">#2697FF</color>
+    <color name="secondaryInforP">#E8F8FF</color>
+    <color name="secondaryDangerC">#FF1A1A</color>
+    <color name="secondaryDangerP">#FFEEEC</color>
+    <color name="secondarySuccessC">#00CA53</color>
+    <color name="secondarySuccessP">#E2FCE3</color>
+    <color name="secondaryWarningC">#FFB800</color>
+    <color name="secondaryWarningP">#FFF8E0</color>
+
+    <!-- dark-->
+    <color name="dark3">#252E39</color>
+    <color name="dark4">#2C3745</color>
+    <color name="dark1">#10151B</color>
+    <color name="dark2">#1C232C</color>
+    <color name="dark5">#374454</color>
+
+    <color name="navi1">#141726</color>
+    <!-- navi Color-->
+    <color name="naviColor">#141726</color>
+    <color name="naviColor1">#212538</color>
+    <color name="naviColor2">#34384B</color>
+    <color name="naviColor4">#B9B9BF</color>
+    <color name="navy_1">#141526</color>
+    <color name="navy_2">#26273B</color>
+    <color name="navy_3">#3B3C51</color>
+    <color name="navy_4">#5E5F77</color>
+    <color name="navy_5">#8384A0</color>
+    <color name="navy_8">#F2F3FA</color>
+    <color name="turquoise">#7BF6FF</color>
+
+    <color name="data_visual_purple_1">#7D51FF</color>
+    <color name="data_visual_purple_2">#E4DEFF</color>
+    <color name="data_visual_violet_1">#BC58FD</color>
+    <color name="data_visual_violet_2">#F6DEFE</color>
+    <color name="data_visual_pink_1">#FF53A4</color>
+    <color name="data_visual_pink_2">#FDE5F8</color>
+    <color name="data_visual_red_1">#FF6068</color>
+    <color name="data_visual_red_2">#FFDEDA</color>
+    <color name="data_visual_orange_1">#FF6739</color>
+    <color name="data_visual_orange_2">#FCE5DB</color>
+    <color name="data_visual_yellow_1">#FFB800</color>
+    <color name="data_visual_yellow_2">#FFF6DA</color>
+    <color name="data_visual_green_1">#3AC757</color>
+    <color name="data_visual_green_2">#E2EFDE</color>
+    <color name="data_visual_blue_1">#3D98FB</color>
+    <color name="data_visual_blue_2">#DDEDFF</color>
+    <color name="data_visual_teal_1">#05BF92</color>
+    <color name="data_visual_teal_2">#BEFFEF</color>
+</resources>
