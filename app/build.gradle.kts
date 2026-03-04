@@ -30,11 +30,11 @@ plugins {
 }
 
 android {
-    namespace = "com.proptit.baseapp"
+    namespace = "com.proptit.mad"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.proptit.baseapp"
+        applicationId = "com.proptit.mad"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1

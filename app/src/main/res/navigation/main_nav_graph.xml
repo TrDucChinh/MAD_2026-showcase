@@ -7,19 +7,19 @@
 
     <fragment
         android:id="@+id/splashFragment"
-        android:name="com.proptit.baseapp.ui.splash.SplashFragment"
+        android:name="com.proptit.mad.ui.splash.SplashFragment"
         android:label="splashFragment"
         tools:layout="@layout/fragment_splash" />
 
     <fragment
         tools:layout="@layout/fragment_setting"
-        android:name="com.proptit.baseapp.ui.setting.SettingFragment"
+        android:name="com.proptit.mad.ui.setting.SettingFragment"
         android:id="@+id/settingFragment"
         android:label="settingFragment" />
 
     <fragment
         android:id="@+id/homeFragment"
-        android:name="com.proptit.baseapp.ui.main.home.HomeFragment"
+        android:name="com.proptit.mad.ui.main.home.HomeFragment"
         android:label="homeFragment"
         tools:layout="@layout/fragment_home">
         <deepLink
@@ -28,7 +28,7 @@
 
     <fragment
         android:id="@+id/firstLanguageFragment"
-        android:name="com.proptit.baseapp.ui.splash.firstlanguage.FirstLanguageFragment"
+        android:name="com.proptit.mad.ui.splash.firstlanguage.FirstLanguageFragment"
         android:label="FirstLanguageFragment"
         tools:layout="@layout/fragment_first_language">
         <action
@@ -45,7 +45,7 @@
 
     <fragment
         android:id="@+id/firstLanguage2Fragment"
-        android:name="com.proptit.baseapp.ui.splash.firstlanguage.FirstLanguage2Fragment"
+        android:name="com.proptit.mad.ui.splash.firstlanguage.FirstLanguage2Fragment"
         android:label="FirstLanguage2Fragment"
         tools:layout="@layout/fragment_first_language">
         <action
@@ -66,7 +66,7 @@
 
     <fragment
         android:id="@+id/onboardFragment"
-        android:name="com.proptit.baseapp.ui.splash.onboard.OnboardFragment"
+        android:name="com.proptit.mad.ui.splash.onboard.OnboardFragment"
         android:label="OnboardFragment"
         tools:layout="@layout/fragment_onboard" >
         <action
@@ -78,18 +78,18 @@
 
     <fragment
         android:id="@+id/welcomeFragment"
-        android:name="com.proptit.baseapp.ui.splash.welcome.WelcomeFragment"
+        android:name="com.proptit.mad.ui.splash.welcome.WelcomeFragment"
         android:label="OnboardFragment"
         tools:layout="@layout/fragment_welcome" />
     <fragment
         android:id="@+id/languageFragment"
-        android:name="com.proptit.baseapp.ui.setting.language.LanguageFragment"
+        android:name="com.proptit.mad.ui.setting.language.LanguageFragment"
         android:label="LanguageFragment"
         tools:layout="@layout/fragment_language" />
 
     <fragment
         android:id="@+id/expendFragment"
-        android:name="com.proptit.baseapp.ui.ExpendFragment"
+        android:name="com.proptit.mad.ui.ExpendFragment"
         android:label="Expend Fragment" />
 
 </navigation>
