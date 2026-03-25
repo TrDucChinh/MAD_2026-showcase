@@ -222,6 +222,26 @@ dependencies {
 
     implementation(libs.dataStore)
     implementation(libs.dataStore.preferences)
+
+    // ── ML Kit — đọc chữ từ ảnh hóa đơn ────────────────────
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:text-recognition-latin:16.0.1")
+ 
+    // ── Xử lý ảnh ───────────────────────────────────────────
+    // Crop ảnh trước khi gửi OCR
+    implementation("com.github.yalantis:ucrop:2.2.8")
+    // Load ảnh thumbnail hóa đơn lên UI
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+    annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
+ 
+    // ── Upload ảnh lên Cloudinary ────────────────────────────
+    implementation("com.cloudinary:cloudinary-android:3.0.2")
+
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
+ 
+    // ── Activity Result API (camera/gallery) ─────────────────
+    implementation("androidx.activity:activity-ktx:1.8.2")
+    implementation("androidx.fragment:fragment-ktx:1.6.2")
 }
 
 tasks.register<GradleBuild>("distributionDev") {
