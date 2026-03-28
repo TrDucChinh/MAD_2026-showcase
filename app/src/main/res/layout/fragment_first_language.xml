@@ -42,6 +42,15 @@
             tools:itemCount="6"
             tools:listitem="@layout/language_item" />
 
+        <FrameLayout
+            android:id="@+id/fr_native_ads"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

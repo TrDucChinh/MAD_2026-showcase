@@ -33,27 +33,21 @@ class OnboardFragment : BaseFragmentNotRequireVM<FragmentOnboardBinding>() {
         val fragmentList: ArrayList<BaseFragmentNotRequireVM<out ViewDataBinding>> = arrayListOf(
             OnboardChildFragment.newInstance(
                 0,
-                R.drawable.ob1,
+                R.drawable.onboard1,
                 R.string.ob1_title,
                 R.string.ob1_description
             ),
             OnboardChildFragment.newInstance(
                 1,
-                R.drawable.ob2,
+                R.drawable.onboard2,
                 R.string.ob2_title,
                 R.string.ob2_description
             ),
             OnboardChildFragment.newInstance(
                 2,
-                R.drawable.ob3,
+                R.drawable.onboard3,
                 R.string.ob3_title,
                 R.string.ob3_description
-            ),
-            OnboardChildFragment.newInstance(
-                3,
-                R.drawable.ob4,
-                R.string.ob4_title,
-                R.string.ob4_description
             ),
         )
         adapter = BaseViewPagerAdapter(childFragmentManager, lifecycle)
@@ -105,12 +99,17 @@ class OnboardFragment : BaseFragmentNotRequireVM<FragmentOnboardBinding>() {
         super.setupListener()
         binding?.apply {
             continueButton.setOnSingleClickListener {
-                if (viewpagerOnboard.currentItem < ((adapter?.itemCount?.minus(1)) ?: 0)) {
-                    viewpagerOnboard.currentItem += 1
-                } else {
-                    gotoWelcome()
-                }
+                gotoNextPage()
             }
+        }
+    }
+
+    fun gotoNextPage() {
+        val current = binding?.viewpagerOnboard?.currentItem ?: return
+        if (current < ((adapter?.itemCount?.minus(1)) ?: 0)) {
+            binding?.viewpagerOnboard?.currentItem = current + 1
+        } else {
+            gotoWelcome()
         }
     }
 

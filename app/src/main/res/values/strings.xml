@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">PDF Reader – All PDF Viewer</string>
+    <string name="app_name" translatable="false">Monex</string>
     <string name="back_pressed_finish">Please press back again to quit</string>
 
     <!--Setting-->
@@ -59,16 +59,16 @@
 
     <!-- Onboarding -->
     <string name="the_action_may_contain_advertising">The action may contain advertising</string>
-    <string name="ob1_title">Trendy Wallpapers</string>
-    <string name="ob2_title">Personalize Wallpaper Creation</string>
-    <string name="ob3_title">Set Wallpaper</string>
+    <string name="ob1_title">Ghi lại chi tiêu dễ dàng</string>
+    <string name="ob2_title">Quản lý tiền bạc đơn giản</string>
+    <string name="ob3_title">Theo dõi và phân tích dễ dàng</string>
     <string name="ob4_title">Many interesting Categories</string>
-    <string name="ob1_description">Explore hot trend wallpapers and real-time updates. Choose and download images you love.</string>
-    <string name="ob2_description">Customize your wallpaper using unique creation tools. Design wallpapers to your liking.</string>
-    <string name="ob3_description">Easily set your favorite wallpaper on your phone. Change your wallpaper anytime you want.</string>
+    <string name="ob1_description">Theo dõi mọi khoản chi hằng ngày của bạn để quản lý tài chính tốt hơn.</string>
+    <string name="ob2_description">Nhận thông báo khi chi tiêu vượt mức đặt ra.</string>
+    <string name="ob3_description">Hiểu rõ thói quen chi tiêu của bạn để tránh vượt quá ngân sách.</string>
     <string name="ob4_description">Let\'s explore 4k wallpapers with our hot themes now.</string>
-    <string name="next">Next</string>
-    <string name="get_started_btn">Get Started</string>
+    <string name="next">Tiep tuc</string>
+    <string name="get_started_btn">Bat dau</string>
 
     <!-- Core -->
     <string name="unspecified_failure">"Unspecified Failure"</string>

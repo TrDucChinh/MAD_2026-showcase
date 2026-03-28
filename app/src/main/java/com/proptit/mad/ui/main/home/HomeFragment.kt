@@ -39,6 +39,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
 
     override fun setupData() {
         super.setupData()
+
     }
 
     override fun setupListener() {

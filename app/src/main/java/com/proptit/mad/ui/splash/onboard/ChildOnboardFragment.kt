@@ -4,6 +4,7 @@ import android.os.Bundle
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentOnboardChildBinding
+import com.proptit.mad.ultis.setOnSingleClickListener
 
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -41,6 +42,9 @@ class OnboardChildFragment : BaseFragmentNotRequireVM<FragmentOnboardChildBindin
             textTitle.text = getString(arguments?.getInt(TITLE_ONBOARD) ?: R.string.ob1_title)
             textContent.text =
                 getString(arguments?.getInt(CONTENT_ONBOARD) ?: R.string.ob1_title)
+            root.setOnSingleClickListener {
+                (parentFragment as? OnboardFragment)?.gotoNextPage()
+            }
         }
     }
 

@@ -2,14 +2,20 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    app:startDestination="@id/homeFragment"
+    app:startDestination="@id/splashFragment"
     android:id="@+id/main_nav_graph">
 
     <fragment
         android:id="@+id/splashFragment"
         android:name="com.proptit.mad.ui.splash.SplashFragment"
         android:label="splashFragment"
-        tools:layout="@layout/fragment_splash" />
+        tools:layout="@layout/fragment_splash" >
+        <action
+            android:id="@+id/action_splashFragment_to_onboardFragment"
+            app:destination="@id/onboardFragment"
+            app:popUpTo="@id/splashFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
 
     <fragment
         tools:layout="@layout/fragment_setting"
@@ -91,5 +97,8 @@
         android:id="@+id/expendFragment"
         android:name="com.proptit.mad.ui.ExpendFragment"
         android:label="Expend Fragment" />
+    <fragment
+        android:id="@+id/blank"
+        android:name="com.proptit.mad.ui.main.test.TestFragment"/>
 
 </navigation>
