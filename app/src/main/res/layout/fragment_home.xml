@@ -1,59 +1,274 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <ScrollView
+    <data />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#0A0A15">
+        android:background="@color/home_bg">
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_home"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:paddingBottom="88dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="24dp">
+
+                <!-- Header -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:id="@+id/tv_overview_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/home_overview_title"
+                        android:textColor="@color/home_text_title"
+                        android:textSize="28sp"
+                        android:textStyle="bold"
+                        app:layout_constraintEnd_toStartOf="@id/iv_profile"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <ImageView
+                        android:id="@+id/iv_profile"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_home_avatar"
+                        android:contentDescription="@string/cd_profile_avatar"
+                        android:padding="8dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_input_person"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:tint="@color/home_text_muted" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <!-- Summary cards -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_overview_cards"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:clipToPadding="false"
+                    android:paddingEnd="8dp"
+                    tools:itemCount="3"
+                    tools:listitem="@layout/item_overview_summary_card" />
+
+                <!-- Quick actions -->
+                <LinearLayout
+                    android:id="@+id/row_quick_actions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_savings"
+                        style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_home_savings_gradient"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/home_savings"
+                        android:textAllCaps="false"
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
+                        app:backgroundTint="@null"
+                        app:cornerRadius="24dp"
+                        app:icon="@drawable/ic_home_plus"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconTint="@color/white" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_alert"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_home_quick_outline"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/home_alert"
+                        android:textAllCaps="false"
+                        android:textColor="@color/home_text_title"
+                        android:textSize="14sp"
+                        app:backgroundTint="@color/white"
+                        app:cornerRadius="24dp"
+                        app:icon="@drawable/ic_home_bell"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconTint="@color/home_text_title"
+                        app:strokeWidth="0dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_budget"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_home_quick_outline"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/home_budget"
+                        android:textAllCaps="false"
+                        android:textColor="@color/home_text_title"
+                        android:textSize="14sp"
+                        app:backgroundTint="@color/white"
+                        app:cornerRadius="24dp"
+                        app:icon="@drawable/ic_home_budget"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconTint="@color/home_text_title"
+                        app:strokeWidth="0dp" />
+                </LinearLayout>
+
+                <!-- Latest entries header -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp">
+
+                    <TextView
+                        android:id="@+id/tv_latest_entries"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/home_latest_entries"
+                        android:textColor="@color/home_text_title"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        app:layout_constraintEnd_toStartOf="@id/btn_latest_menu"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <ImageButton
+                        android:id="@+id/btn_latest_menu"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/cd_latest_entries_menu"
+                        android:src="@drawable/ic_more_vert"
+                        app:layout_constraintBottom_toBottomOf="@id/tv_latest_entries"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="@id/tv_latest_entries" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_latest_entries"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:nestedScrollingEnabled="false"
+                    tools:itemCount="3"
+                    tools:listitem="@layout/item_latest_entry" />
+
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- Bottom navigation bar -->
+        <View
+            android:id="@+id/bottom_nav_bar"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:background="@color/white"
+            android:elevation="10dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:id="@+id/bottom_nav_items"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:elevation="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
 
-            <Button
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Define common UI as: Button, CustomView, style,..... here" />
+            <ImageView
+                android:id="@+id/nav_home"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/home_screen"
+                android:padding="10dp"
+                android:src="@drawable/ic_home_home_active" />
 
-            <Button
-                android:id="@+id/btnAdReport"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Ad Report" />
+            <ImageView
+                android:id="@+id/nav_report"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/home_nav_report"
+                android:padding="10dp"
+                android:src="@drawable/ic_home_report" />
 
-            <Button
-                android:id="@+id/buttonSetting"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Setting" />
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
-            <Button
-                android:id="@+id/btnExpend"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Expend" />
+            <ImageView
+                android:id="@+id/nav_notification"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/home_alert"
+                android:padding="10dp"
+                android:src="@drawable/ic_home_notification" />
 
-
-            <com.google.android.material.button.MaterialButton
-                style="@style/ButtonStyle1"
-                android:layout_width="200dp"
-                android:layout_height="wrap_content"
-                android:text="Play"
-                app:backgroundTint="@null"
-                app:icon="@drawable/ic_share"
-                app:iconGravity="textStart" />
-
-            <com.google.android.material.button.MaterialButton
-                style="@style/ButtonStyle1"
-                android:layout_width="200dp"
-                android:layout_height="wrap_content"
-                android:text="Shuffle"
-                app:backgroundTint="@null"
-                app:icon="@drawable/ic_check"
-                app:iconGravity="textStart" />
-
+            <ImageView
+                android:id="@+id/nav_settings"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/cd_nav_settings"
+                android:padding="10dp"
+                android:src="@drawable/ic_home_settings" />
         </LinearLayout>
-    </ScrollView>
+
+        <ImageButton
+            android:id="@+id/fab_add"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginBottom="-28dp"
+            android:background="@drawable/bg_home_fab"
+            android:contentDescription="@string/cd_home_add_transaction"
+            android:elevation="12dp"
+            android:padding="14dp"
+            android:src="@drawable/ic_home_plus"
+            app:layout_constraintBottom_toTopOf="@id/bottom_nav_bar"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:tint="@color/white" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>
