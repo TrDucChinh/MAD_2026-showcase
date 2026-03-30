@@ -96,6 +96,7 @@ android {
     }
     buildFeatures {
         dataBinding = true
+        viewBinding = true
         buildConfig = true
     }
     packaging {
@@ -107,7 +108,7 @@ android {
     productFlavors {
         create("dev") {
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "My App [DEV]")
+            resValue("string", "app_name", "Monex")
             firebaseAppDistribution {
                 artifactType = "APK"
                 releaseNotesFile = "./app/config/groups/ReleaseNote.txt"
@@ -203,6 +204,8 @@ dependencies {
 
     //firebase
     implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth.ktx)
+    implementation(libs.firebase.firestore.ktx)
     implementation(libs.firebase.config.ktx)
     implementation(libs.firebase.analytics.ktx)
     implementation(libs.firebase.messaging.ktx)

@@ -1,80 +1,87 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools">
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <data>
+    <data />
 
-        <variable
-            name="enableContinue"
-            type="Boolean" />
-    </data>
-
-    <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/navi1"
-        android:descendantFocusability="blocksDescendants">
+        android:background="@android:color/white"
+        android:paddingHorizontal="24dp">
 
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/continue_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_radius_100"
-            android:backgroundTint="@{enableContinue? @color/primary100 : @color/naviColor1}"
-            android:elevation="100dp"
-            android:enabled="@{enableContinue? true : false}"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="8dp"
-            android:text="@string/txt_continue"
-            android:textColor="@{enableContinue? @color/white : @color/naviColor4}"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="@id/title"
+        <ImageView
+            android:id="@+id/iv_welcome_logo"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_marginTop="72dp"
+            android:contentDescription="@string/app_name"
+            android:scaleType="fitCenter"
+            android:src="@drawable/logo_app"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/title" />
-
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="24dp"
-            android:fontFamily="@font/font_bold"
-            android:lineHeight="44dp"
-            android:text="@string/welcome"
-            android:textColor="@color/white"
-            android:textSize="36sp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
-            android:id="@+id/sub_title_2"
-            android:layout_width="match_parent"
+            android:id="@+id/tv_welcome_brand"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/font_medium"
-            android:lineHeight="18sp"
-            android:text="@string/choose_your_favorite_categories"
-            android:textColor="@color/white"
-            app:layout_constraintTop_toBottomOf="@id/title" />
+            android:layout_marginTop="12dp"
+            android:includeFontPadding="false"
+            android:text="@string/brand_monex"
+            android:textColor="#111827"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/iv_welcome_logo" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="4dp"
-            android:clipToPadding="false"
-            android:paddingBottom="12dp"
-            app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/sub_title_2"
-            app:spanCount="2"
-            tools:listitem="@layout/item_recycler_welcome" />
+        <TextView
+            android:id="@+id/tv_welcome_question"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="40dp"
+            android:gravity="center"
+            android:text="@string/welcome_account_question"
+            android:textColor="#111827"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_welcome_brand" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_not_yet"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:background="@drawable/bg_onboard_button"
+            android:elevation="6dp"
+            android:paddingVertical="14dp"
+            android:text="@string/welcome_not_yet"
+            android:textAllCaps="true"
+            android:textColor="@android:color/white"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_welcome_question" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_has_account"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_welcome_secondary"
+            android:paddingVertical="14dp"
+            android:text="@string/welcome_has_account"
+            android:textAllCaps="true"
+            android:textColor="#1A4BFF"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/btn_not_yet" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

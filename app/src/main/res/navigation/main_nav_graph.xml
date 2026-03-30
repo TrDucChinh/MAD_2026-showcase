@@ -2,14 +2,20 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    app:startDestination="@id/homeFragment"
+    app:startDestination="@id/splashFragment"
     android:id="@+id/main_nav_graph">
 
     <fragment
         android:id="@+id/splashFragment"
         android:name="com.proptit.mad.ui.splash.SplashFragment"
         android:label="splashFragment"
-        tools:layout="@layout/fragment_splash" />
+        tools:layout="@layout/fragment_splash" >
+        <action
+            android:id="@+id/action_splashFragment_to_onboardFragment"
+            app:destination="@id/onboardFragment"
+            app:popUpTo="@id/splashFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
 
     <fragment
         tools:layout="@layout/fragment_setting"
@@ -81,6 +87,59 @@
         android:name="com.proptit.mad.ui.splash.welcome.WelcomeFragment"
         android:label="OnboardFragment"
         tools:layout="@layout/fragment_welcome" />
+
+    <fragment
+        android:id="@+id/registerFragment"
+        android:name="com.proptit.mad.ui.auth.RegisterFragment"
+        android:label="RegisterFragment"
+        tools:layout="@layout/fragment_register">
+        <action
+            android:id="@+id/action_registerFragment_to_registerSuccessFragment"
+            app:destination="@id/registerSuccessFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registerSuccessFragment"
+        android:name="com.proptit.mad.ui.auth.RegisterSuccessFragment"
+        android:label="RegisterSuccessFragment"
+        tools:layout="@layout/fragment_register_success" />
+
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.proptit.mad.ui.auth.LoginFragment"
+        android:label="LoginFragment"
+        tools:layout="@layout/fragment_login" />
+
+    <fragment
+        android:id="@+id/forgotPasswordFragment"
+        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordFragment"
+        android:label="ForgotPasswordFragment"
+        tools:layout="@layout/fragment_forgot_password" />
+
+    <fragment
+        android:id="@+id/forgotPasswordOtpFragment"
+        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordOtpFragment"
+        android:label="ForgotPasswordOtpFragment"
+        tools:layout="@layout/fragment_forgot_password_otp" />
+
+    <fragment
+        android:id="@+id/forgotPasswordResetIntroFragment"
+        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordResetIntroFragment"
+        android:label="ForgotPasswordResetIntroFragment"
+        tools:layout="@layout/fragment_forgot_password_reset_intro" />
+
+    <fragment
+        android:id="@+id/forgotPasswordNewFragment"
+        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordNewFragment"
+        android:label="ForgotPasswordNewFragment"
+        tools:layout="@layout/fragment_forgot_password_new" />
+
+    <fragment
+        android:id="@+id/forgotPasswordDoneFragment"
+        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordDoneFragment"
+        android:label="ForgotPasswordDoneFragment"
+        tools:layout="@layout/fragment_forgot_password_done" />
+
     <fragment
         android:id="@+id/languageFragment"
         android:name="com.proptit.mad.ui.setting.language.LanguageFragment"
@@ -91,5 +150,8 @@
         android:id="@+id/expendFragment"
         android:name="com.proptit.mad.ui.ExpendFragment"
         android:label="Expend Fragment" />
+    <fragment
+        android:id="@+id/blank"
+        android:name="com.proptit.mad.ui.main.test.TestFragment"/>
 
 </navigation>
