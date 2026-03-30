@@ -56,7 +56,6 @@ android {
             val output = this as? BaseVariantOutputImpl
             output?.outputFileName = "${outputFileName}.apk"
         }
-        setProperty("archivesBaseName", outputFileName)
     }
 
     signingConfigs {
@@ -100,8 +99,10 @@ android {
         buildConfig = true
     }
     packaging {
+        resources {
+            excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+        }
         resources.excludes.add("META-INF/*")
-        excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
     }
     flavorDimensions += "environment"
 
@@ -210,6 +211,8 @@ dependencies {
     implementation(libs.firebase.analytics.ktx)
     implementation(libs.firebase.messaging.ktx)
     implementation(libs.firebase.crashlytics.ktx)
+    implementation(libs.firebase.firestore.ktx)
+    implementation(libs.firebase.auth.ktx)
     implementation(libs.google.services)
     //Api
     implementation(libs.gson)
@@ -228,7 +231,6 @@ dependencies {
 
     // ── ML Kit — đọc chữ từ ảnh hóa đơn ────────────────────
     implementation("com.google.mlkit:text-recognition:16.0.1")
-    implementation("com.google.mlkit:text-recognition-latin:16.0.1")
  
     // ── Xử lý ảnh ───────────────────────────────────────────
     // Crop ảnh trước khi gửi OCR
