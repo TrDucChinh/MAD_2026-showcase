@@ -2,7 +2,7 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    app:startDestination="@id/splashFragment"
+    app:startDestination="@+id/receiptScanFragment"
     android:id="@+id/main_nav_graph">
 
     <fragment
@@ -28,6 +28,10 @@
         android:name="com.proptit.mad.ui.main.home.HomeFragment"
         android:label="homeFragment"
         tools:layout="@layout/fragment_home">
+        <action
+            android:id="@+id/action_home_to_receiptScan"
+            app:destination="@id/receiptScanFragment"
+        />
         <deepLink
             app:uri="app://home"/>
     </fragment>
@@ -90,7 +94,7 @@
 
     <fragment
         android:id="@+id/registerFragment"
-        android:name="com.proptit.mad.ui.auth.RegisterFragment"
+        android:name="com.proptit.mad.ui.main.auth.RegisterFragment"
         android:label="RegisterFragment"
         tools:layout="@layout/fragment_register">
         <action
@@ -100,43 +104,43 @@
 
     <fragment
         android:id="@+id/registerSuccessFragment"
-        android:name="com.proptit.mad.ui.auth.RegisterSuccessFragment"
+        android:name="com.proptit.mad.ui.main.auth.RegisterSuccessFragment"
         android:label="RegisterSuccessFragment"
         tools:layout="@layout/fragment_register_success" />
 
     <fragment
         android:id="@+id/loginFragment"
-        android:name="com.proptit.mad.ui.auth.LoginFragment"
+        android:name="com.proptit.mad.ui.main.auth.LoginFragment"
         android:label="LoginFragment"
         tools:layout="@layout/fragment_login" />
 
     <fragment
         android:id="@+id/forgotPasswordFragment"
-        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordFragment"
+        android:name="com.proptit.mad.ui.main.auth.forgot.ForgotPasswordFragment"
         android:label="ForgotPasswordFragment"
         tools:layout="@layout/fragment_forgot_password" />
 
     <fragment
         android:id="@+id/forgotPasswordOtpFragment"
-        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordOtpFragment"
+        android:name="com.proptit.mad.ui.main.auth.forgot.ForgotPasswordOtpFragment"
         android:label="ForgotPasswordOtpFragment"
         tools:layout="@layout/fragment_forgot_password_otp" />
 
     <fragment
         android:id="@+id/forgotPasswordResetIntroFragment"
-        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordResetIntroFragment"
+        android:name="com.proptit.mad.ui.main.auth.forgot.ForgotPasswordResetIntroFragment"
         android:label="ForgotPasswordResetIntroFragment"
         tools:layout="@layout/fragment_forgot_password_reset_intro" />
 
     <fragment
         android:id="@+id/forgotPasswordNewFragment"
-        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordNewFragment"
+        android:name="com.proptit.mad.ui.main.auth.forgot.ForgotPasswordNewFragment"
         android:label="ForgotPasswordNewFragment"
         tools:layout="@layout/fragment_forgot_password_new" />
 
     <fragment
         android:id="@+id/forgotPasswordDoneFragment"
-        android:name="com.proptit.mad.ui.auth.forgot.ForgotPasswordDoneFragment"
+        android:name="com.proptit.mad.ui.main.auth.forgot.ForgotPasswordDoneFragment"
         android:label="ForgotPasswordDoneFragment"
         tools:layout="@layout/fragment_forgot_password_done" />
 
@@ -150,8 +154,139 @@
         android:id="@+id/expendFragment"
         android:name="com.proptit.mad.ui.ExpendFragment"
         android:label="Expend Fragment" />
+
     <fragment
-        android:id="@+id/blank"
-        android:name="com.proptit.mad.ui.main.test.TestFragment"/>
+        android:id="@+id/receiptScanFragment"
+        android:name="com.proptit.mad.ui.main.receipt.ReceiptScanFragment"
+        android:label="receiptScanFragment"
+        tools:layout="@layout/fragment_receipt_scan">
+        <action
+            android:id="@+id/action_receiptScan_to_ocrLoading"
+            app:destination="@id/ocrLoadingFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out" />
+        <action
+            android:id="@+id/action_receiptScan_to_cameraPermission"
+            app:destination="@id/cameraPermissionFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left" />
+
+    </fragment>
+    <fragment
+        android:id="@+id/cameraPermissionFragment"
+        android:name="com.proptit.mad.ui.main.receipt.CameraPermissionFragment"
+        android:label="cameraPermissionFragment"
+        tools:layout="@layout/fragment_camera_permission" />
+
+    <fragment
+        android:id="@+id/ocrLoadingFragment"
+        android:name="com.proptit.mad.ui.main.receipt.OcrLoadingFragment"
+        android:label="ocrLoadingFragment"
+        tools:layout="@layout/fragment_ocr_loading">
+        <action
+            android:id="@+id/action_ocrLoading_to_ocrResult"
+            app:destination="@id/ocrResultFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popUpTo="@id/receiptScanFragment" />
+        <action
+            android:id="@+id/action_ocrLoading_to_receiptScan"
+            app:destination="@id/receiptScanFragment"
+            app:popUpTo="@id/receiptScanFragment"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_ocrLoading_to_ocrError"
+            app:destination="@id/ocrErrorFragment"
+            app:popUpTo="@id/receiptScanFragment" />
+        <action
+            android:id="@+id/action_ocrLoading_to_ocrSupermarketResult"
+            app:destination="@id/ocrSupermarketResultFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popUpTo="@id/receiptScanFragment" />
+
+    </fragment>
+    
+    <fragment
+        android:id="@+id/ocrResultFragment"
+        android:name="com.proptit.mad.ui.main.receipt.OcrResultFragment"
+        android:label="ocrResultFragment"
+        tools:layout="@layout/fragment_ocr_result">
+
+        <!-- Lưu thành công → về Home -->
+        <action
+            android:id="@+id/action_ocrResult_to_saveSuccess"
+            app:destination="@id/ocrSaveSuccessFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out" />
+        <action
+            android:id="@+id/action_ocrResult_to_receiptScan"
+            app:destination="@id/receiptScanFragment"
+            app:popUpTo="@id/receiptScanFragment"
+            app:popUpToInclusive="true" />
+
+    </fragment>
+
+    <fragment
+        android:id="@+id/ocrSupermarketResultFragment"
+        android:name="com.proptit.mad.ui.main.receipt.OcrSupermarketResultFragment"
+        android:label="ocrSupermarketResultFragment"
+        tools:layout="@layout/fragment_ocr_supermarket_result">
+        <action
+            android:id="@+id/action_ocrSupermarketResult_to_saveSuccess"
+            app:destination="@id/ocrSaveSuccessFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out" />
+        <action
+            android:id="@+id/action_ocrSupermarketResult_to_receiptScan"
+            app:destination="@id/receiptScanFragment"
+            app:popUpTo="@id/receiptScanFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/ocrErrorFragment"
+        android:name="com.proptit.mad.ui.main.receipt.OcrErrorFragment"
+        android:label="ocrErrorFragment"
+        tools:layout="@layout/fragment_ocr_error">
+        <action
+            android:id="@+id/action_ocrError_to_receiptScan"
+            app:destination="@id/receiptScanFragment"
+            app:popUpTo="@id/receiptScanFragment"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_ocrError_to_home"
+            app:destination="@id/homeFragment"
+            app:popUpTo="@id/homeFragment"
+            app:popUpToInclusive="false" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/ocrSaveSuccessFragment"
+        android:name="com.proptit.mad.ui.main.receipt.OcrSaveSuccessFragment"
+        android:label="ocrSaveSuccessFragment"
+        tools:layout="@layout/fragment_ocr_save_success">
+        <action
+            android:id="@+id/action_ocrSaveSuccess_to_receiptDetail"
+            app:destination="@id/receiptDetailFragment" />
+        <action
+            android:id="@+id/action_ocrSaveSuccess_to_receiptScan"
+            app:destination="@id/receiptScanFragment"
+            app:popUpTo="@id/receiptScanFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/receiptDetailFragment"
+        android:name="com.proptit.mad.ui.main.receipt.ReceiptDetailFragment"
+        android:label="receiptDetailFragment"
+        tools:layout="@layout/fragment_receipt_detail">
+        <action
+            android:id="@+id/action_receiptDetail_to_receiptScan"
+            app:destination="@id/receiptScanFragment"
+            app:popUpTo="@id/receiptScanFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
 
 </navigation>
+

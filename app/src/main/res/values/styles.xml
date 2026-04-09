@@ -291,4 +291,17 @@
         <item name="android:background">@drawable/bg_radius_12_stroke_blue40</item>
     </style>
 
+    <style name="Theme.MAD.UCrop" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/home_nav_active</item>
+        <item name="actionMenuTextAppearance">@style/TextAppearance.MAD.UCrop.Action</item>
+    </style>
+
+    <style name="TextAppearance.MAD.UCrop.Action" parent="TextAppearance.AppCompat.Widget.ActionBar.Menu">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
 </resources>

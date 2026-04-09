@@ -25,22 +25,26 @@ data class ReceiptResponse(
     @SerializedName("merchant_confidence")  val merchantConfidence: Float,
     @SerializedName("merchant_low_conf")    val merchantLowConf: Boolean,
     @SerializedName("items")                val items: List<LineItem>,
-    @SerializedName("breakdown")            val breakdown: Map<String, Int>,
+    @SerializedName("breakdown")            val breakdown: Map<String, Int>?,
     @SerializedName("is_multi_cat")         val isMultiCat: Boolean,
-    @SerializedName("raw_text")             val rawText: String = ""
+    @SerializedName("raw_text")             val rawText: String = "",
+    // NLP fields — optional
+    @SerializedName("nlp_raw_text")         val nlpRawText: String = "",
+    @SerializedName("nlp_confidence")       val nlpConfidence: Float = 0f
 )
  
 data class LineItem(
-    @SerializedName("name")           val name: String,
-    @SerializedName("quantity")       val quantity: Float,
-    @SerializedName("unit_price")     val unitPrice: Int,
-    @SerializedName("total_price")    val totalPrice: Int,
-    @SerializedName("category")       val category: String,
-    @SerializedName("confidence")     val confidence: Float,
-    @SerializedName("low_confidence") val lowConfidence: Boolean,
-    // Cho phép user chỉnh sửa
-    var editedCategory: String = category,
-    var editedAmount: Int = totalPrice
+    @SerializedName("name")           val name: String?,
+    @SerializedName("quantity")       val quantity: Float?,
+    @SerializedName("unit_price")     val unitPrice: Int?,
+    @SerializedName("total_price")    val totalPrice: Int?,
+    @SerializedName("category")       val category: String?,
+    @SerializedName("confidence")     val confidence: Float?,
+    @SerializedName("low_confidence") val lowConfidence: Boolean?,
+    // Cho phép user chỉnh sửa — dùng cho UI. 
+    // GSON có thể làm giá trị này thành null dù ta gán mặc định.
+    var editedCategory: String? = null,
+    var editedAmount: Int? = null
 )
  
 // ── Dữ liệu giao dịch sau khi user xác nhận ──────────────────
@@ -59,6 +63,8 @@ data class TransactionToSave(
     val ocrRawText: String,
     val ocrItems: List<LineItem>? = null,
     val ocrBreakdown: Map<String, Int>? = null,
+    val nlpRawText: String = "",
+    val nlpConfidence: Float = 0f,
     val isAutoCategory: Boolean = true,
     val isVerified: Boolean = true
 )
@@ -67,10 +73,9 @@ data class TransactionToSave(
  
 sealed class OcrUiState {
     object Idle                                   : OcrUiState()
-    object Scanning                               : OcrUiState()  // đang đọc ảnh ML Kit
-    object Processing                             : OcrUiState()  // đang gọi API
+    object Scanning                               : OcrUiState()
+    object Processing                             : OcrUiState()
     data class Success(val result: ReceiptResponse): OcrUiState()
     data class Error(val message: String)          : OcrUiState()
     data class Saved(val count: Int)               : OcrUiState()
 }
- 

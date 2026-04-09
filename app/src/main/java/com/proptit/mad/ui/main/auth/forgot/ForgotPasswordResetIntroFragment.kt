@@ -1,4 +1,4 @@
-package com.proptit.mad.ui.auth.forgot
+package com.proptit.mad.ui.main.auth.forgot
 
 import androidx.core.os.bundleOf
 import androidx.navigation.fragment.findNavController
