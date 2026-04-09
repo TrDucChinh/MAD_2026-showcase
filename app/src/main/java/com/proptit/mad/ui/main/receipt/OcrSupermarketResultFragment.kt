@@ -85,6 +85,26 @@ class OcrSupermarketResultFragment : Fragment() {
         binding.btnBack.setOnClickListener {
             closeScreen()
         }
+        binding.btnCancel.setOnClickListener {
+            closeScreen()
+        }
+
+        binding.tvAmount.setOnClickListener {
+            showTextEditDialog(
+                title = "Sửa tổng tiền",
+                initialValue = editedTotalAmount.toString(),
+                inputType = InputType.TYPE_CLASS_NUMBER
+            ) { value ->
+                val parsed = value.filter(Char::isDigit).toIntOrNull()
+                if (parsed == null || parsed <= 0) {
+                    showSnackbar("Tổng tiền không hợp lệ")
+                    return@showTextEditDialog
+                }
+                editedTotalAmount = parsed
+                isTotalLockedByReceipt = true
+                binding.tvAmount.text = formatCurrency(editedTotalAmount)
+            }
+        }
         
         binding.rowMerchant.setOnClickListener {
             showTextEditDialog(
@@ -320,10 +340,14 @@ class OcrSupermarketResultFragment : Fragment() {
     private fun setActionsEnabled(enabled: Boolean) {
         binding.btnSave.isEnabled = enabled
         binding.btnBack.isEnabled = enabled
+        binding.btnCancel.isEnabled = enabled
         binding.rowMerchant.isEnabled = enabled
         binding.rowDate.isEnabled = enabled
+        binding.tvAmount.isEnabled = enabled
         binding.btnSave.alpha = if (enabled) 1f else 0.6f
         binding.btnBack.alpha = if (enabled) 1f else 0.6f
+        binding.btnCancel.alpha = if (enabled) 1f else 0.6f
+        binding.tvAmount.alpha = if (enabled) 1f else 0.6f
     }
 
     private fun closeScreen() {

@@ -187,6 +187,8 @@ class ReceiptRepository @Inject constructor(
             "amount"           to tx.amount,
             "type"             to tx.type,
             "date"             to tx.date,
+            "time"             to (tx.time ?: ""),
+            "payment_method"   to tx.paymentMethod,
             "note"             to tx.note,
             "merchant"         to tx.merchant,
             "source"           to "ocr",
@@ -255,7 +257,12 @@ class ReceiptRepository @Inject constructor(
     suspend fun updateTransactionFields(
         transactionId: String,
         categoryId: String? = null,
-        date: String? = null
+        date: String? = null,
+        time: String? = null,
+        amount: Int? = null,
+        merchant: String? = null,
+        note: String? = null,
+        paymentMethod: String? = null
     ) {
         val updates = hashMapOf<String, Any>(
             "updated_at" to Timestamp.now()
@@ -265,6 +272,21 @@ class ReceiptRepository @Inject constructor(
         }
         if (!date.isNullOrBlank()) {
             updates["date"] = date
+        }
+        if (!time.isNullOrBlank()) {
+            updates["time"] = time
+        }
+        if (amount != null && amount > 0) {
+            updates["amount"] = amount
+        }
+        if (!merchant.isNullOrBlank()) {
+            updates["merchant"] = merchant
+        }
+        if (note != null) {
+            updates["note"] = note
+        }
+        if (!paymentMethod.isNullOrBlank()) {
+            updates["payment_method"] = paymentMethod
         }
         db.collection("transactions").document(transactionId).update(updates).await()
     }

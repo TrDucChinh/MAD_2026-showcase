@@ -11,6 +11,7 @@ data class SavedReceiptPreview(
     val date: String,
     val time: String? = null,
     val totalAmount: Int,
+    val paymentMethod: String = "Tiền mặt",
     val imageUrl: String,
     val imageUri: String?,
     val primaryCategory: String,

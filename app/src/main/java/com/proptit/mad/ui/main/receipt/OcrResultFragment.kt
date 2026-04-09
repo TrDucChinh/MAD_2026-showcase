@@ -204,6 +204,10 @@ class OcrResultFragment : Fragment() {
 
                         is OcrUiState.Saved -> {
                             setActionsEnabled(true)
+                            val savedTxId = state.transactionId
+                            if (!savedTxId.isNullOrBlank()) {
+                                showSnackbar("Đã lưu Firestore: transactions/$savedTxId")
+                            }
                             viewModel.markSaveFlowHandled()
                             findNavController().navigate(R.id.action_ocrResult_to_saveSuccess)
                         }

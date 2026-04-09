@@ -178,6 +178,8 @@ class ReceiptViewModel @Inject constructor(
                     categoryId = resolvedCategoryId,
                     amount = amount,
                     date = normalizeDateForSave(date),
+                    time = time,
+                    paymentMethod = "Tiền mặt",
                     note = note,
                     merchant = merchant,
                     imageUrl = currentImageUrl,
@@ -187,12 +189,14 @@ class ReceiptViewModel @Inject constructor(
                     isVerified = true,
                 )
                 val txId = repository.saveTransaction(tx)
+                Timber.i("OCR_SAVE: Saved transaction to Firestore transactions/%s", txId)
                 lastSavedReceiptPreview = SavedReceiptPreview(
                     transactionId = txId,
                     merchant = merchant.ifBlank { result.merchantName.orEmpty() },
                     date = normalizeDateForSave(date),
                     time = time,
                     totalAmount = amount,
+                    paymentMethod = "Tiền mặt",
                     imageUrl = currentImageUrl,
                     imageUri = currentImageUri?.toString(),
                     primaryCategory = normalizeCategoryName(categoryId),
@@ -221,7 +225,7 @@ class ReceiptViewModel @Inject constructor(
                     )
                 }
 
-                _uiState.value = OcrUiState.Saved(1)
+                _uiState.value = OcrUiState.Saved(count = 1, transactionId = txId)
             } catch (e: Exception) {
                 _uiState.value = OcrUiState.Error("Lưu thất bại: ${e.message}")
             }
@@ -267,6 +271,8 @@ class ReceiptViewModel @Inject constructor(
                     categoryId = resolveCategoryId(topCategoryName),
                     amount = resolvedTotalAmount,
                     date = normalizeDateForSave(date),
+                    time = time,
+                    paymentMethod = "Tiền mặt",
                     note = note,
                     merchant = resolvedMerchant,
                     imageUrl = currentImageUrl,
@@ -278,6 +284,7 @@ class ReceiptViewModel @Inject constructor(
                     isVerified = true,
                 )
                 val txId = repository.saveTransaction(tx)
+                Timber.i("OCR_SAVE: Saved transaction to Firestore transactions/%s", txId)
                 savedCount++
                 lastSavedReceiptPreview = SavedReceiptPreview(
                     transactionId = txId,
@@ -285,6 +292,7 @@ class ReceiptViewModel @Inject constructor(
                     date = normalizeDateForSave(date),
                     time = time,
                     totalAmount = resolvedTotalAmount,
+                    paymentMethod = "Tiền mặt",
                     imageUrl = currentImageUrl,
                     imageUri = currentImageUri?.toString(),
                     primaryCategory = normalizeCategoryName(breakdown.maxByOrNull { it.value }?.key),
@@ -313,7 +321,7 @@ class ReceiptViewModel @Inject constructor(
                     }
                 }
 
-                _uiState.value = OcrUiState.Saved(savedCount)
+                _uiState.value = OcrUiState.Saved(count = savedCount, transactionId = txId)
             } catch (e: Exception) {
                 _uiState.value = OcrUiState.Error("Lưu thất bại: ${e.message}")
             }
@@ -345,6 +353,11 @@ class ReceiptViewModel @Inject constructor(
     fun updateSavedReceiptAndPersist(
         category: String? = null,
         isoDate: String? = null,
+        time: String? = null,
+        amount: Int? = null,
+        merchant: String? = null,
+        note: String? = null,
+        paymentMethod: String? = null,
         onResult: (Boolean, String?) -> Unit
     ) {
         val currentPreview = lastSavedReceiptPreview
@@ -358,17 +371,32 @@ class ReceiptViewModel @Inject constructor(
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?.let(::normalizeCategoryName)
+        val resolvedTime = time?.trim()?.takeIf { it.isNotBlank() }
+        val resolvedAmount = amount?.takeIf { it > 0 }
+        val resolvedMerchant = merchant?.trim()?.takeIf { it.isNotBlank() }
+        val resolvedNote = note?.trim()
+        val resolvedPaymentMethod = paymentMethod?.trim()?.takeIf { it.isNotBlank() }
 
         viewModelScope.launch {
             try {
                 repository.updateTransactionFields(
                     transactionId = currentPreview.transactionId,
                     categoryId = resolvedCategoryName?.let(::resolveCategoryId),
-                    date = resolvedIsoDate
+                    date = resolvedIsoDate,
+                    time = resolvedTime,
+                    amount = resolvedAmount,
+                    merchant = resolvedMerchant,
+                    note = resolvedNote,
+                    paymentMethod = resolvedPaymentMethod
                 )
                 lastSavedReceiptPreview = currentPreview.copy(
                     primaryCategory = resolvedCategoryName ?: currentPreview.primaryCategory,
-                    date = resolvedIsoDate ?: currentPreview.date
+                    date = resolvedIsoDate ?: currentPreview.date,
+                    time = resolvedTime ?: currentPreview.time,
+                    totalAmount = resolvedAmount ?: currentPreview.totalAmount,
+                    merchant = resolvedMerchant ?: currentPreview.merchant,
+                    note = resolvedNote ?: currentPreview.note,
+                    paymentMethod = resolvedPaymentMethod ?: currentPreview.paymentMethod
                 )
                 onResult(true, null)
             } catch (e: Exception) {
@@ -432,10 +460,10 @@ class ReceiptViewModel @Inject constructor(
     }
 
     fun shouldUseSupermarketFlow(result: ReceiptResponse): Boolean {
-        val categories = resolvedBreakdown(result)
-            .filterValues { it > 0 }
-            .keys
-        return categories.size > 1
+        val baseBreakdown = resolvedBreakdown(result)
+        val referenceTotal = (result.totalAmount ?: 0).takeIf { it > 0 } ?: baseBreakdown.values.sum()
+        val cleanedBreakdown = collapseNoisyBreakdown(baseBreakdown, referenceTotal)
+        return meaningfulCategoryCount(cleanedBreakdown, referenceTotal) > 1
     }
 
     fun resolvePreferredTotalAmount(result: ReceiptResponse, overrideAmount: Int? = null): Int {
@@ -468,9 +496,11 @@ class ReceiptViewModel @Inject constructor(
             .filterValues { it > 0 }
 
         val mergedBreakdown = if (breakdownFromItems.isNotEmpty()) breakdownFromItems else baseBreakdown
-        val mergedSum = mergedBreakdown.values.sum()
+        val totalReference = (result.totalAmount ?: 0).takeIf { it > 0 } ?: mergedBreakdown.values.sum()
+        val cleanedBreakdown = collapseNoisyBreakdown(mergedBreakdown, totalReference)
+        val mergedSum = cleanedBreakdown.values.sum()
         val itemSum = normalizedItems.sumOf { resolveEditedAmount(it) }
-        val knownBreakdownSum = mergedKnownBreakdown(mergedBreakdown).values.sum()
+        val knownBreakdownSum = mergedKnownBreakdown(cleanedBreakdown).values.sum()
         val rawTextTotal = extractTotalFromRawText((result.rawText as String?).orEmpty())
         val apiTotal = result.totalAmount ?: 0
 
@@ -491,7 +521,7 @@ class ReceiptViewModel @Inject constructor(
             normalizedTotal
         )
 
-        val normalizedMultiCat = mergedBreakdown.count { it.value > 0 } > 1
+        val normalizedMultiCat = meaningfulCategoryCount(cleanedBreakdown, normalizedTotal) > 1
         val safeRawText = (result.rawText as String?).orEmpty()
         val safeNlpRawText = (result.nlpRawText as String?).orEmpty()
         val normalizedMerchantCategory = normalizeCategoryName(result.merchantCategory)
@@ -499,7 +529,7 @@ class ReceiptViewModel @Inject constructor(
             currentMerchantCategory = normalizedMerchantCategory,
             merchantConfidence = result.merchantConfidence,
             merchantLowConf = result.merchantLowConf,
-            breakdown = mergedBreakdown,
+            breakdown = cleanedBreakdown,
             items = normalizedItems
         )
 
@@ -507,7 +537,7 @@ class ReceiptViewModel @Inject constructor(
             merchantCategory = calibratedMerchantCategory,
             totalAmount = normalizedTotal,
             items = normalizedItems,
-            breakdown = mergedBreakdown,
+            breakdown = cleanedBreakdown,
             isMultiCat = normalizedMultiCat,
             rawText = safeRawText,
             nlpRawText = safeNlpRawText
@@ -525,9 +555,76 @@ class ReceiptViewModel @Inject constructor(
             .mapValues { (_, items) -> items.sumOf { resolveEditedAmount(it) } }
             .filterValues { it > 0 }
 
-        if (fromItems.isNotEmpty()) return fromItems
+        val source = if (fromItems.isNotEmpty()) {
+            fromItems
+        } else {
+            result.breakdown?.filterValues { it > 0 } ?: emptyMap()
+        }
 
-        return result.breakdown?.filterValues { it > 0 } ?: emptyMap()
+        val referenceTotal = (result.totalAmount ?: 0).takeIf { it > 0 } ?: source.values.sum()
+        return collapseNoisyBreakdown(source, referenceTotal)
+    }
+
+    private fun isOtherCategory(category: String): Boolean {
+        val key = normalizeKey(category)
+        return key == normalizeKey("Khác") || key == normalizeKey("other") || key == normalizeKey("others")
+    }
+
+    private fun meaningfulCategoryCount(breakdown: Map<String, Int>, totalAmount: Int): Int {
+        if (breakdown.isEmpty()) return 0
+        val threshold = if (totalAmount > 0) max(12_000, (totalAmount * 0.12f).toInt()) else 12_000
+        return breakdown.count { (category, amount) -> amount >= threshold && !isOtherCategory(category) }
+    }
+
+    private fun collapseNoisyBreakdown(breakdown: Map<String, Int>, totalAmount: Int): Map<String, Int> {
+        val mutable = breakdown
+            .filterValues { it > 0 }
+            .toMutableMap()
+        if (mutable.isEmpty()) return emptyMap()
+
+        val referenceTotal = if (totalAmount > 0) totalAmount else mutable.values.sum()
+        val dominantNonOther = mutable
+            .filterKeys { !isOtherCategory(it) }
+            .maxByOrNull { it.value }
+            ?.key
+        val dominant = dominantNonOther ?: mutable.maxByOrNull { it.value }?.key ?: return mutable
+        val dominantAmount = mutable[dominant] ?: 0
+        val tinyThreshold = if (referenceTotal > 0) max(12_000, (referenceTotal * 0.12f).toInt()) else 12_000
+
+        mutable.keys.toList().forEach { category ->
+            if (category == dominant) return@forEach
+            val amount = mutable[category] ?: return@forEach
+            val tinyAmount = amount <= tinyThreshold
+            val smallVsDominant = dominantAmount > 0 && amount <= (dominantAmount * 0.25f).toInt()
+            if (isOtherCategory(category) && (tinyAmount || smallVsDominant)) {
+                mutable[dominant] = (mutable[dominant] ?: 0) + amount
+                mutable.remove(category)
+            }
+        }
+
+        if (referenceTotal > 0) {
+            val diff = referenceTotal - mutable.values.sum()
+            if (diff > 0) {
+                val currentMeaningfulCount = meaningfulCategoryCount(mutable, referenceTotal)
+                if (currentMeaningfulCount <= 1 || diff <= max(8_000, (referenceTotal * 0.08f).toInt())) {
+                    mutable[dominant] = (mutable[dominant] ?: 0) + diff
+                } else {
+                    mutable["Khác"] = (mutable["Khác"] ?: 0) + diff
+                }
+            } else if (diff < 0) {
+                val decrease = abs(diff)
+                if (decrease <= max(8_000, (referenceTotal * 0.08f).toInt())) {
+                    val adjusted = (mutable[dominant] ?: 0) - decrease
+                    if (adjusted > 0) {
+                        mutable[dominant] = adjusted
+                    } else {
+                        mutable.remove(dominant)
+                    }
+                }
+            }
+        }
+
+        return mutable.filterValues { it > 0 }
     }
 
     private fun mergedKnownBreakdown(breakdown: Map<String, Int>): Map<String, Int> {
@@ -612,6 +709,20 @@ class ReceiptViewModel @Inject constructor(
         knownBreakdownSum: Int,
         rawTextTotal: Int?
     ): Int {
+        if (rawTextTotal != null && rawTextTotal > 0) {
+            val apiMismatch = apiTotal <= 0 || abs(apiTotal - rawTextTotal) > max(3_000, (rawTextTotal * 0.08f).toInt())
+            val mergedMismatch = mergedSum <= 0 || abs(mergedSum - rawTextTotal) > max(3_000, (rawTextTotal * 0.08f).toInt())
+            if (apiMismatch || mergedMismatch) {
+                Timber.d(
+                    "OCR_DEBUG_TOTAL: prefer rawText total=%d over api=%d merged=%d",
+                    rawTextTotal,
+                    apiTotal,
+                    mergedSum
+                )
+                return rawTextTotal
+            }
+        }
+
         val stableReference = listOfNotNull(
             rawTextTotal?.takeIf { it > 0 },
             knownBreakdownSum.takeIf { it > 0 },
@@ -646,7 +757,7 @@ class ReceiptViewModel @Inject constructor(
     private fun extractTotalFromRawText(rawText: String): Int? {
         if (rawText.isBlank()) return null
         val lines = rawText.lines()
-        val nearTotalCandidates = mutableListOf<Int>()
+        val nearTotalCandidates = mutableListOf<Pair<Int, Int>>()
         val formattedCandidates = mutableListOf<Int>()
         val plainCandidates = mutableListOf<Int>()
 
@@ -657,17 +768,36 @@ class ReceiptViewModel @Inject constructor(
             plainCandidates.addAll(tokensOnLine.filter { !it.hasSeparator }.map { it.value })
 
             val key = normalizeKey(line)
-            if (key.contains("tong") || key.contains("total") || key.contains("thanh tien")) {
-                nearTotalCandidates.addAll(valuesOnLine)
-                nearTotalCandidates.addAll(
-                    extractMoneyTokens(lines.getOrNull(index + 1).orEmpty()).map { it.value }
-                )
+            val isAmountTotalLine =
+                (key.contains("tong cong") || key.contains("tong tien") || key.contains("thanh tien") ||
+                    key.contains("grand total") || key.contains("total amount") || key.contains("amount due") ||
+                    key.contains("phai thanh toan") || key.contains("total")) &&
+                    !key.contains("tong so") &&
+                    !key.contains("so luong") &&
+                    !key.contains("qty") &&
+                    !key.contains("quantity")
+
+            if (isAmountTotalLine) {
+                valuesOnLine.lastOrNull()?.let { value ->
+                    val score = 120 + if (index >= (lines.size * 0.6f).toInt()) 20 else 0
+                    nearTotalCandidates.add(score to value)
+                }
+                if (valuesOnLine.isEmpty()) {
+                    extractMoneyTokens(lines.getOrNull(index + 1).orEmpty())
+                        .map { it.value }
+                        .lastOrNull()
+                        ?.let { value ->
+                            val score = 100 + if (index >= (lines.size * 0.6f).toInt()) 20 else 0
+                            nearTotalCandidates.add(score to value)
+                        }
+                }
             }
         }
 
         val fromNearTotal = nearTotalCandidates
-            .filter { it in 1_000..10_000_000 }
-            .maxOrNull()
+            .filter { (_, value) -> value in 1_000..10_000_000 }
+            .maxWithOrNull(compareBy<Pair<Int, Int>> { it.first }.thenBy { it.second })
+            ?.second
         if (fromNearTotal != null) {
             Timber.d("OCR_DEBUG_TOTAL: rawText total from near total line = %d", fromNearTotal)
             return fromNearTotal
@@ -675,7 +805,7 @@ class ReceiptViewModel @Inject constructor(
 
         val fallbackFormatted = formattedCandidates
             .filter { it in 1_000..10_000_000 }
-            .maxOrNull()
+            .lastOrNull()
         if (fallbackFormatted != null) {
             Timber.d("OCR_DEBUG_TOTAL: rawText fallback from formatted candidate = %d", fallbackFormatted)
             return fallbackFormatted
@@ -683,7 +813,7 @@ class ReceiptViewModel @Inject constructor(
 
         val fallbackPlain = plainCandidates
             .filter { it in 1_000..1_000_000 }
-            .maxOrNull()
+            .lastOrNull()
         if (fallbackPlain != null) {
             Timber.d("OCR_DEBUG_TOTAL: rawText fallback from plain candidate = %d", fallbackPlain)
         }
@@ -696,8 +826,12 @@ class ReceiptViewModel @Inject constructor(
     )
 
     private fun extractMoneyTokens(line: String): List<MoneyToken> {
+        val normalizedLine = line
+            .replace(Regex("(?<=\\d)[oO](?=[\\d.,]|\\b)"), "0")
+            .replace(Regex("(?<=[.,])[oO](?=\\d|\\b)"), "0")
+            .replace(Regex("(?<=\\d)\\s+(?=\\d)"), "")
         val regex = Regex("\\b\\d{1,3}(?:[.,]\\d{3})+\\b|\\b\\d{4,8}\\b")
-        return regex.findAll(line)
+        return regex.findAll(normalizedLine)
             .mapNotNull { match ->
                 val raw = match.value
                 val value = raw.replace(".", "").replace(",", "").toIntOrNull() ?: return@mapNotNull null

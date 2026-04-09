@@ -1,12 +1,15 @@
 package com.proptit.mad.ui.main.receipt
 
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -32,6 +35,9 @@ class ReceiptDetailFragment : Fragment() {
 
     private val viewModel: ReceiptViewModel by activityViewModels()
     private var currentPreview: SavedReceiptPreview? = null
+    private var draftPreview: SavedReceiptPreview? = null
+    private var isEditMode: Boolean = false
+    private val paymentMethodOptions = arrayOf("Tiền mặt", "Chuyển khoản", "Thẻ", "Ví điện tử", "Khác")
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -59,12 +65,28 @@ class ReceiptDetailFragment : Fragment() {
             currentPreview?.let(::shareReceipt)
         }
         binding.btnEdit.setOnClickListener {
-            showEditOptionsDialog()
+            if (isEditMode) {
+                saveDraftChanges()
+            } else {
+                enterEditMode()
+            }
         }
         binding.btnDelete.setOnClickListener {
-            showDeleteConfirmDialog()
+            if (isEditMode) {
+                showEditOptionsDialog()
+            } else {
+                showDeleteConfirmDialog()
+            }
+        }
+        binding.btnCancel.setOnClickListener {
+            if (isEditMode) {
+                discardDraftChanges()
+            } else {
+                closeScreen()
+            }
         }
         bindPreview(preview)
+        refreshActionButtons()
     }
 
     private fun applyWindowInsets() {
@@ -90,26 +112,147 @@ class ReceiptDetailFragment : Fragment() {
         binding.tvMerchant.text = preview.merchant.ifBlank { "Không rõ cửa hàng" }
         binding.tvCategory.text = mapCategoryToDisplay(preview.primaryCategory)
         binding.tvDate.text = buildDateTimeText(preview.date, preview.time, detailMode = true)
-        binding.tvPaymentMethod.text = "Tiền mặt"
+        binding.tvPaymentMethod.text = preview.paymentMethod
         binding.tvNote.text = preview.note.ifBlank { "Không có ghi chú" }
     }
 
+    private fun refreshActionButtons() {
+        if (isEditMode) {
+            binding.btnEdit.text = "Lưu thay đổi"
+            binding.btnDelete.text = "Sửa"
+            binding.btnCancel.visibility = View.VISIBLE
+            binding.btnCancel.layoutParams = binding.btnDelete.layoutParams
+            binding.btnShare.isEnabled = false
+            binding.btnShare.alpha = 0.5f
+        } else {
+            binding.btnEdit.text = "Chỉnh sửa"
+            binding.btnDelete.text = "Xóa"
+            binding.btnCancel.visibility = View.GONE
+            binding.btnShare.isEnabled = true
+            binding.btnShare.alpha = 1f
+        }
+    }
+
+    private fun enterEditMode() {
+        val preview = currentPreview ?: return
+        draftPreview = preview.copy()
+        isEditMode = true
+        refreshActionButtons()
+        showSnackbar("Đang ở chế độ chỉnh sửa. Bấm Sửa để chỉnh từng mục, rồi bấm Lưu thay đổi")
+    }
+
+    private fun discardDraftChanges() {
+        val preview = currentPreview ?: return
+        draftPreview = null
+        isEditMode = false
+        bindPreview(preview)
+        refreshActionButtons()
+        showSnackbar("Đã hủy thay đổi")
+    }
+
+    private fun saveDraftChanges() {
+        val original = currentPreview ?: return
+        val draft = draftPreview ?: return
+
+        val hasChanges = draft != original
+        if (!hasChanges) {
+            isEditMode = false
+            draftPreview = null
+            refreshActionButtons()
+            showSnackbar("Không có thay đổi để lưu")
+            return
+        }
+
+        viewModel.updateSavedReceiptAndPersist(
+            category = draft.primaryCategory,
+            isoDate = draft.date,
+            time = draft.time,
+            amount = draft.totalAmount,
+            merchant = draft.merchant,
+            note = draft.note,
+            paymentMethod = draft.paymentMethod
+        ) { success, error ->
+            if (success) {
+                currentPreview = draft
+                draftPreview = null
+                isEditMode = false
+                bindPreview(draft)
+                refreshActionButtons()
+                showSnackbar("Đã lưu thay đổi")
+            } else {
+                showSnackbar("Lưu thất bại: ${error ?: "Không rõ lỗi"}")
+            }
+        }
+    }
+
     private fun showEditOptionsDialog() {
-        val options = arrayOf("Sửa danh mục", "Sửa ngày giao dịch")
+        if (!isEditMode) {
+            showSnackbar("Bấm Chỉnh sửa trước khi sửa chi tiết")
+            return
+        }
+        val options = arrayOf(
+            "Sửa số tiền",
+            "Sửa cửa hàng/Người nhận",
+            "Sửa danh mục",
+            "Sửa ngày giao dịch",
+            "Sửa phương thức thanh toán",
+            "Sửa ghi chú"
+        )
         AlertDialog.Builder(requireContext())
             .setTitle("Chỉnh sửa chi tiết")
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> showCategorySelectionDialog()
-                    1 -> showDatePickerDialog()
+                    0 -> showAmountEditDialog()
+                    1 -> showMerchantEditDialog()
+                    2 -> showCategorySelectionDialog()
+                    3 -> showDateTimePickerDialog()
+                    4 -> showPaymentMethodDialog()
+                    5 -> showNoteEditDialog()
                 }
             }
             .setNegativeButton("Đóng", null)
             .show()
     }
 
+    private fun showAmountEditDialog() {
+        val preview = draftPreview ?: return
+        showTextEditDialog(
+            title = "Sửa số tiền",
+            initialValue = preview.totalAmount.toString(),
+            inputType = InputType.TYPE_CLASS_NUMBER
+        ) { value ->
+            val parsedAmount = value.filter(Char::isDigit).toIntOrNull()
+            if (parsedAmount == null || parsedAmount <= 0) {
+                showSnackbar("Số tiền không hợp lệ")
+                return@showTextEditDialog
+            }
+            val updated = preview.copy(totalAmount = parsedAmount)
+            draftPreview = updated
+            bindPreview(updated)
+            showSnackbar("Đã cập nhật tạm số tiền")
+        }
+    }
+
+    private fun showMerchantEditDialog() {
+        val preview = draftPreview ?: return
+        showTextEditDialog(
+            title = "Sửa cửa hàng/Người nhận",
+            initialValue = preview.merchant
+        ) { value ->
+            val merchant = value.trim()
+            if (merchant.isBlank()) {
+                showSnackbar("Cửa hàng/Người nhận không được để trống")
+                return@showTextEditDialog
+            }
+            val updated = preview.copy(merchant = merchant)
+            draftPreview = updated
+            bindPreview(updated)
+            showSnackbar("Đã cập nhật tạm cửa hàng")
+        }
+    }
+
     private fun showCategorySelectionDialog() {
-        val preview = currentPreview ?: return
+        val preview = draftPreview ?: return
         val categories = viewModel.categorySuggestions.value.ifEmpty {
             listOf(
                 "Thực phẩm & Đồ uống",
@@ -130,44 +273,102 @@ class ReceiptDetailFragment : Fragment() {
             .setTitle("Chọn danh mục")
             .setSingleChoiceItems(categories.toTypedArray(), selectedIndex) { dialog, which ->
                 val selectedCategory = categories[which]
-                viewModel.updateSavedReceiptAndPersist(category = selectedCategory) { success, error ->
-                    if (success) {
-                        currentPreview = preview.copy(primaryCategory = selectedCategory)
-                        binding.tvCategory.text = mapCategoryToDisplay(selectedCategory)
-                        showSnackbar("Đã cập nhật danh mục")
-                        dialog.dismiss()
-                    } else {
-                        showSnackbar("Cập nhật thất bại: ${error ?: "Không rõ lỗi"}")
-                    }
-                }
+                val updated = preview.copy(primaryCategory = selectedCategory)
+                draftPreview = updated
+                bindPreview(updated)
+                showSnackbar("Đã cập nhật tạm danh mục")
+                dialog.dismiss()
             }
             .setNegativeButton("Hủy", null)
             .show()
     }
 
-    private fun showDatePickerDialog() {
-        val preview = currentPreview ?: return
+    private fun showDateTimePickerDialog() {
+        val preview = draftPreview ?: return
         val calendar = parseIsoDate(preview.date)
+        val timeParts = preview.time?.split(":") ?: emptyList()
+        if (timeParts.size == 2) {
+            calendar.set(Calendar.HOUR_OF_DAY, timeParts[0].toIntOrNull() ?: calendar.get(Calendar.HOUR_OF_DAY))
+            calendar.set(Calendar.MINUTE, timeParts[1].toIntOrNull() ?: calendar.get(Calendar.MINUTE))
+        }
 
         DatePickerDialog(
             requireContext(),
             { _, year, month, dayOfMonth ->
-                val isoDate = "%04d-%02d-%02d".format(year, month + 1, dayOfMonth)
-                viewModel.updateSavedReceiptAndPersist(isoDate = isoDate) { success, error ->
-                    if (success) {
-                        currentPreview = preview.copy(date = isoDate)
-                        binding.tvSummaryDate.text = buildDateTimeText(isoDate, preview.time)
-                        binding.tvDate.text = buildDateTimeText(isoDate, preview.time, detailMode = true)
-                        showSnackbar("Đã cập nhật ngày giao dịch")
-                    } else {
-                        showSnackbar("Cập nhật thất bại: ${error ?: "Không rõ lỗi"}")
-                    }
-                }
+                TimePickerDialog(
+                    requireContext(),
+                    { _, hourOfDay, minute ->
+                        val isoDate = "%04d-%02d-%02d".format(year, month + 1, dayOfMonth)
+                        val formattedTime = "%02d:%02d".format(hourOfDay, minute)
+                        val updated = preview.copy(date = isoDate, time = formattedTime)
+                        draftPreview = updated
+                        bindPreview(updated)
+                        showSnackbar("Đã cập nhật tạm ngày giao dịch")
+                    },
+                    calendar.get(Calendar.HOUR_OF_DAY),
+                    calendar.get(Calendar.MINUTE),
+                    true
+                ).show()
             },
             calendar.get(Calendar.YEAR),
             calendar.get(Calendar.MONTH),
             calendar.get(Calendar.DAY_OF_MONTH)
         ).show()
+    }
+
+    private fun showPaymentMethodDialog() {
+        val preview = draftPreview ?: return
+        val selectedIndex = paymentMethodOptions.indexOfFirst {
+            it.equals(preview.paymentMethod, ignoreCase = true)
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle("Sửa phương thức thanh toán")
+            .setSingleChoiceItems(paymentMethodOptions, selectedIndex) { dialog, which ->
+                val selectedMethod = paymentMethodOptions[which]
+                val updated = preview.copy(paymentMethod = selectedMethod)
+                draftPreview = updated
+                bindPreview(updated)
+                showSnackbar("Đã cập nhật tạm phương thức thanh toán")
+                dialog.dismiss()
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+
+    private fun showNoteEditDialog() {
+        val preview = draftPreview ?: return
+        showTextEditDialog(
+            title = "Sửa ghi chú",
+            initialValue = preview.note
+        ) { value ->
+            val note = value.trim()
+            val updated = preview.copy(note = note)
+            draftPreview = updated
+            bindPreview(updated)
+            showSnackbar("Đã cập nhật tạm ghi chú")
+        }
+    }
+
+    private fun showTextEditDialog(
+        title: String,
+        initialValue: String,
+        inputType: Int = InputType.TYPE_CLASS_TEXT,
+        onSave: (String) -> Unit
+    ) {
+        val input = EditText(requireContext()).apply {
+            setText(initialValue)
+            setSelection(text.length)
+            this.inputType = inputType
+        }
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(title)
+            .setView(input)
+            .setPositiveButton("Lưu") { _, _ ->
+                onSave(input.text.toString())
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
     }
 
     private fun showDeleteConfirmDialog() {
@@ -258,6 +459,10 @@ class ReceiptDetailFragment : Fragment() {
     }
 
     private fun closeScreen() {
+        if (isEditMode) {
+            discardDraftChanges()
+            return
+        }
         try {
             findNavController().navigate(R.id.action_receiptDetail_to_receiptScan)
         } catch (_: Exception) {

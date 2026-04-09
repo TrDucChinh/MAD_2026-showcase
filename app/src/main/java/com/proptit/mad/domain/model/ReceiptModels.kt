@@ -56,6 +56,8 @@ data class TransactionToSave(
     val amount: Int,
     val type: String = "expense",
     val date: String,
+    val time: String? = null,
+    val paymentMethod: String = "Tiền mặt",
     val note: String,
     val merchant: String,
     val source: String = "ocr",
@@ -77,5 +79,5 @@ sealed class OcrUiState {
     object Processing                             : OcrUiState()
     data class Success(val result: ReceiptResponse): OcrUiState()
     data class Error(val message: String)          : OcrUiState()
-    data class Saved(val count: Int)               : OcrUiState()
+    data class Saved(val count: Int, val transactionId: String? = null) : OcrUiState()
 }
