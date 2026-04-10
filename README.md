@@ -76,32 +76,6 @@ Vào thư mục `receipt-api`:
 cd receipt-api
 ```
 
-### Cách nhanh nhất
-
-Lần đầu:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\prepare_models.ps1
-```
-
-Mỗi lần chạy API:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\run_api.ps1
-```
-
-Mặc định API chạy local trên port 8000.
-
-## 7) Nối app Android với backend OCR
-
-Bạn cần set `RECEIPT_API_BASE_URL` trong BuildConfig theo môi trường.
-
-Ví dụ local trong LAN:
-
-`http://<IP_MAY_TINH_CHAY_API>:8000`
-
-Lưu ý: trên Android emulator, localhost của máy host thường là `10.0.2.2`.
-
 ## 8) Chạy bằng URL public qua Cloudflare Tunnel (không cần deploy cloud)
 
 Trong `receipt-api`:
@@ -113,6 +87,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy_demo_cloudflare.ps1
 Script sẽ in URL dạng `https://...trycloudflare.com`.
 
 Cập nhật base URL app Android bằng URL này để scan từ điện thoại thật.
+cập nhật ở 2 file dev.properties và production.properties
 
 Lưu ý:
 
