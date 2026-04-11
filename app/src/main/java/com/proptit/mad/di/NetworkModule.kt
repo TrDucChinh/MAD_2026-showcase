@@ -33,13 +33,12 @@ object NetworkModule {
             .addInterceptor { chain ->
                 val ongoing = chain.request().newBuilder()
                 ongoing.apply {
-                    addHeader("Content-Type", "application/x-protobuf")
-                    addHeader("Accept", "*/*")
+                    addHeader("Content-Type", "application/json")
+                    addHeader("Accept", "application/json")
                 }
                 chain.proceed(ongoing.build())
             }
             .addInterceptor(interceptor)
-            .addInterceptor(HttpLoggingInterceptor())
             .readTimeout(TIME_OUT, TimeUnit.MILLISECONDS)
             .connectTimeout(TIME_OUT, TimeUnit.MILLISECONDS)
             .callTimeout(TIME_OUT, TimeUnit.MILLISECONDS)

@@ -1,0 +1,356 @@
+package com.proptit.mad.domain.repository
+
+import android.content.Context
+import android.net.Uri
+import com.cloudinary.android.MediaManager
+import com.cloudinary.android.callback.ErrorInfo
+import com.cloudinary.android.callback.UploadCallback
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ktx.firestore
+import com.google.firebase.ktx.Firebase
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.proptit.mad.BuildConfig
+import com.proptit.mad.api.ApiService
+import com.proptit.mad.domain.model.ReceiptRequest
+import com.proptit.mad.domain.model.ReceiptResponse
+import com.proptit.mad.domain.model.TextBlock
+import com.proptit.mad.domain.model.TransactionToSave
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.tasks.await
+import timber.log.Timber
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+@Singleton
+class ReceiptRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val apiService: ApiService
+) {
+
+    private val db: FirebaseFirestore = Firebase.firestore
+    private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private val receiptApiUrl: String by lazy {
+        "${BuildConfig.RECEIPT_API_BASE_URL.trimEnd('/')}/receipt"
+    }
+    private val isCloudinaryInitialized = AtomicBoolean(false)
+
+    suspend fun extractTextFromImage(imageUri: Uri): List<TextBlock> {
+        val image = InputImage.fromFilePath(context, imageUri)
+        val imageHeight = image.height.toFloat()
+        val imageWidth = image.width.toFloat()
+
+        return suspendCancellableCoroutine { cont ->
+            recognizer.process(image)
+                .addOnSuccessListener { visionText ->
+                    val blocks = visionText.textBlocks.map { block ->
+                        val box = block.boundingBox
+                        TextBlock(
+                            text = block.text,
+                            y = (box?.top?.toFloat() ?: 0f) / imageHeight,
+                            height = (box?.height()?.toFloat() ?: 0f) / imageHeight,
+                            x = (box?.left?.toFloat() ?: 0f) / imageWidth,
+                            width = (box?.width()?.toFloat() ?: 1f) / imageWidth,
+                        )
+                    }
+                    cont.resume(blocks)
+                }
+                .addOnFailureListener { e ->
+                    cont.resumeWithException(e)
+                }
+        }
+    }
+
+    suspend fun processReceipt(blocks: List<TextBlock>): ReceiptResponse {
+        val response = apiService.processReceipt(receiptApiUrl, ReceiptRequest(blocks))
+        validateReceiptResponse(response)
+        return response
+    }
+
+    suspend fun uploadImage(imageUri: Uri, userId: String): String {
+        val cloudName = BuildConfig.CLOUDINARY_CLOUD_NAME.trim()
+        val uploadPreset = BuildConfig.CLOUDINARY_UPLOAD_PRESET.trim()
+
+        if (cloudName.isBlank() || uploadPreset.isBlank()) {
+            Timber.d("Cloudinary is not configured; using local URI for OCR upload user=%s", userId)
+            return imageUri.toString()
+        }
+
+        return try {
+            ensureCloudinaryInitialized(cloudName)
+            suspendCancellableCoroutine { cont ->
+                val requestId = MediaManager.get().upload(imageUri)
+                    .unsigned(uploadPreset)
+                    .option("folder", "ocr_receipts/$userId")
+                    .callback(object : UploadCallback {
+                        override fun onStart(requestId: String?) = Unit
+
+                        override fun onProgress(requestId: String?, bytes: Long, totalBytes: Long) = Unit
+
+                        override fun onReschedule(requestId: String?, error: ErrorInfo?) = Unit
+
+                        override fun onSuccess(
+                            requestId: String?,
+                            resultData: MutableMap<Any?, Any?>?
+                        ) {
+                            val secureUrl = resultData?.get("secure_url")?.toString()
+                                ?: resultData?.get("url")?.toString()
+                            if (secureUrl.isNullOrBlank()) {
+                                cont.resume(imageUri.toString())
+                            } else {
+                                cont.resume(secureUrl)
+                            }
+                        }
+
+                        override fun onError(requestId: String?, error: ErrorInfo?) {
+                            if (cont.isActive) {
+                                cont.resumeWithException(
+                                    IllegalStateException(error?.description ?: "Cloudinary upload failed")
+                                )
+                            }
+                        }
+                    })
+                    .dispatch()
+
+                cont.invokeOnCancellation {
+                    MediaManager.get().cancelRequest(requestId)
+                }
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "Cloudinary upload failed, falling back to local OCR image reference")
+            imageUri.toString()
+        }
+    }
+
+    suspend fun resolveWalletId(userId: String): String {
+        return try {
+            // Bước 1: lấy wallet_id từ document user
+            val userSnapshot = db.collection(COLLECTION_USERS).document(userId).get().await()
+            val fromUserDoc = listOf(
+                userSnapshot.getString("default_wallet_id"),
+                userSnapshot.getString("wallet_id"),
+                userSnapshot.getString("defaultWalletId"),
+                userSnapshot.getString("walletId"),
+            ).firstOrNull { !it.isNullOrBlank() }
+            if (fromUserDoc != null) return fromUserDoc
+
+            // Bước 2: tìm trong collection wallets
+            val existingWallet = db.collection(COLLECTION_WALLETS)
+                .whereEqualTo("user_id", userId)
+                .limit(1)
+                .get()
+                .await()
+                .documents
+                .firstOrNull()
+            if (existingWallet != null) return existingWallet.id
+
+            // Bước 3: không có wallet nào — tự tạo "Ví của tôi" mặc định
+            val newWalletId = UUID.randomUUID().toString()
+            val walletData = hashMapOf(
+                "id"         to newWalletId,
+                "user_id"    to userId,
+                "name"       to "Ví của tôi",
+                "balance"    to 0.0,
+                "currency"   to "VND",
+                "type"       to "cash",
+                "created_at" to Timestamp.now(),
+                "updated_at" to Timestamp.now(),
+            )
+            db.collection(COLLECTION_WALLETS).document(newWalletId).set(walletData).await()
+            // Cập nhật lại field default_wallet_id trong users/{uid}
+            db.collection(COLLECTION_USERS).document(userId)
+                .update("default_wallet_id", newWalletId)
+                .await()
+            Timber.d("resolveWalletId: đã tạo wallet mới walletId=%s cho userId=%s", newWalletId, userId)
+            newWalletId
+        } catch (e: Exception) {
+            Timber.w(e, "resolveWalletId: lỗi khi resolve, fallback sang UUID mới")
+            // Fallback an toàn: tạo ID độc lập không gây crash
+            UUID.randomUUID().toString()
+        }
+    }
+
+    suspend fun saveTransaction(tx: TransactionToSave): String {
+        val txId = UUID.randomUUID().toString()
+        val data = hashMapOf(
+            "id"               to txId,
+            "user_id"          to tx.userId,
+            "wallet_id"        to tx.walletId,
+            "category_id"      to tx.categoryId,
+            "amount"           to tx.amount,
+            "type"             to tx.type,
+            "date"             to tx.date,
+            "time"             to (tx.time ?: ""),
+            "payment_method"   to tx.paymentMethod,
+            "note"             to tx.note,
+            "merchant"         to tx.merchant,
+            "source"           to "ocr",
+            "image_url"        to tx.imageUrl,
+            "ocr_raw_text"     to tx.ocrRawText,
+            "ocr_items"        to tx.ocrItems,
+            "ocr_breakdown"    to tx.ocrBreakdown,
+            "nlp_raw_text"     to tx.nlpRawText,
+            "nlp_confidence"   to tx.nlpConfidence,
+            "is_auto_category" to tx.isAutoCategory,
+            "is_verified"      to tx.isVerified,
+            "created_at"       to Timestamp.now(),
+            "updated_at"       to Timestamp.now(),
+        )
+        db.collection("transactions").document(txId).set(data).await()
+        return txId
+    }
+
+    suspend fun saveScanLog(
+        userId: String,
+        transactionId: String?,
+        imageUrl: String,
+        status: String,
+        errorMessage: String? = null,
+        durationMs: Long = 0
+    ) {
+        val logId = UUID.randomUUID().toString()
+        val data = hashMapOf(
+            "id" to logId,
+            "user_id" to userId,
+            "transaction_id" to transactionId,
+            "image_url" to imageUrl,
+            "status" to status,
+            "error_message" to errorMessage,
+            "duration_ms" to durationMs,
+            "scanned_at" to Timestamp.now(),
+        )
+        db.collection("ocr_scan_logs").document(logId).set(data).await()
+    }
+
+    suspend fun saveCategoryFeedback(
+        userId: String,
+        transactionId: String,
+        itemName: String,
+        predictedCategory: String,
+        correctedCategory: String,
+        confidence: Float,
+        source: String
+    ) {
+        val feedbackId = UUID.randomUUID().toString()
+        val data = hashMapOf(
+            "id" to feedbackId,
+            "user_id" to userId,
+            "transaction_id" to transactionId,
+            "item_name" to itemName,
+            "predicted_category" to predictedCategory,
+            "corrected_category" to correctedCategory,
+            "confidence" to confidence,
+            "source" to source,
+            "is_used_for_training" to false,
+            "created_at" to Timestamp.now(),
+        )
+        db.collection("ocr_category_feedbacks").document(feedbackId).set(data).await()
+    }
+
+    suspend fun updateTransactionFields(
+        transactionId: String,
+        categoryId: String? = null,
+        date: String? = null,
+        time: String? = null,
+        amount: Int? = null,
+        merchant: String? = null,
+        note: String? = null,
+        paymentMethod: String? = null
+    ) {
+        val updates = hashMapOf<String, Any>(
+            "updated_at" to Timestamp.now()
+        )
+        if (!categoryId.isNullOrBlank()) {
+            updates["category_id"] = categoryId
+        }
+        if (!date.isNullOrBlank()) {
+            updates["date"] = date
+        }
+        if (!time.isNullOrBlank()) {
+            updates["time"] = time
+        }
+        if (amount != null && amount > 0) {
+            updates["amount"] = amount
+        }
+        if (!merchant.isNullOrBlank()) {
+            updates["merchant"] = merchant
+        }
+        if (note != null) {
+            updates["note"] = note
+        }
+        if (!paymentMethod.isNullOrBlank()) {
+            updates["payment_method"] = paymentMethod
+        }
+        db.collection("transactions").document(transactionId).update(updates).await()
+    }
+
+    suspend fun deleteTransaction(transactionId: String) {
+        db.collection("transactions").document(transactionId).delete().await()
+    }
+
+    /**
+     * Lấy danh sách tên category từ collection "categories" trên Firestore.
+     * Fallback trả list rỗng nếu lỗi.
+     */
+    suspend fun getSystemCategories(): List<String> {
+        return getSystemCategoriesWithId().map { it.name }
+    }
+
+    /**
+     * Trả về danh sách {id, name, type} để lưu đúng category_id vào transactions.
+     */
+    suspend fun getSystemCategoriesWithId(): List<CategoryInfo> {
+        return try {
+            val snapshot = db.collection(COLLECTION_CATEGORIES)
+                .get()
+                .await()
+            snapshot.documents
+                .mapNotNull { doc ->
+                    val name = doc.getString("name") ?: return@mapNotNull null
+                    val type = doc.getString("type") ?: "expense"
+                    CategoryInfo(id = doc.id, name = name, type = type)
+                }
+                .filter { it.name.isNotBlank() }
+                .sortedBy { it.name }
+        } catch (e: Exception) {
+            Timber.w(e, "getSystemCategoriesWithId: failed to load from Firestore")
+            emptyList()
+        }
+    }
+
+    data class CategoryInfo(val id: String, val name: String, val type: String)
+
+    private fun validateReceiptResponse(response: ReceiptResponse) {
+        require(response.receiptType.isNotBlank()) {
+            "Receipt response is missing receiptType"
+        }
+        require(response.merchantCategory.isNotBlank()) {
+            "Receipt response is missing merchantCategory"
+        }
+    }
+
+    private fun ensureCloudinaryInitialized(cloudName: String) {
+        if (isCloudinaryInitialized.compareAndSet(false, true)) {
+            MediaManager.init(
+                context,
+                hashMapOf(
+                    "cloud_name" to cloudName
+                )
+            )
+        }
+    }
+
+    private companion object {
+        const val COLLECTION_USERS = "users"
+        const val COLLECTION_WALLETS = "wallets"
+        const val COLLECTION_CATEGORIES = "categories"
+        const val DEFAULT_WALLET_ID = "default_wallet"
+    }
+}
