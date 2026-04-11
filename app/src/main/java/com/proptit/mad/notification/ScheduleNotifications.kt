@@ -12,8 +12,21 @@ class ScheduleNotifications(private val context: Context) {
     fun scheduleNotifications() {
         println("---scheduleNotifications")
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        //Doc tu prefer ra de set lai times
-        //Pair: first = hour, second = minute
+        
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                if (!alarmManager.canScheduleExactAlarms()) {
+                    // We shouldn't automatically jump to settings from a BroadcastReceiver 
+                    // without user interaction, but if we must, we need FLAG_ACTIVITY_NEW_TASK.
+                    // Better to just log or notify the user.
+                    // requestExactAlarmPermission(context)
+                    return
+                }
+            } catch (e: Exception) {
+                // handle case where canScheduleExactAlarms might fail
+            }
+        }
+        
         val times = listOf(
             Pair(13, 59),
             Pair(5, 0),
@@ -41,24 +54,29 @@ class ScheduleNotifications(private val context: Context) {
                     add(Calendar.DAY_OF_YEAR, 1)
                 }
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (!alarmManager.canScheduleExactAlarms()) {
-                    requestExactAlarmPermission(context)
-                }
+            
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    calendar.timeInMillis,
+                    pendingIntent
+                )
+            } catch (e: Exception) {
+                // Fallback for exact alarm permission issues
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    calendar.timeInMillis,
+                    pendingIntent
+                )
             }
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                calendar.timeInMillis,
-                pendingIntent
-            )
         }
     }
 
     private fun requestExactAlarmPermission(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-        ) {
-            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
             context.startActivity(intent)
         }
     }

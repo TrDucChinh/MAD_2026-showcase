@@ -1,4 +1,4 @@
-package com.proptit.mad.ui.auth
+package com.proptit.mad.ui.main.auth
 
 import android.widget.Toast
 import androidx.navigation.NavOptions

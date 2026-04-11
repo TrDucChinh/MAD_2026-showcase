@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/home_bg">
+
+        <!-- Receipt image bg (mờ) -->
+        <ImageView
+            android:id="@+id/ivReceiptBg"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:alpha="0.25"
+            android:contentDescription="Ảnh nền hóa đơn"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Center card -->
+        <LinearLayout
+            android:id="@+id/layoutLoadingCenter"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <!-- Circular progress + icon -->
+            <FrameLayout
+                android:layout_width="88dp"
+                android:layout_height="88dp"
+                android:layout_marginBottom="28dp">
+
+                <ProgressBar
+                    android:id="@+id/progressCircle"
+                    style="?android:attr/progressBarStyleLarge"
+                    android:layout_width="88dp"
+                    android:layout_height="88dp"
+                    android:indeterminateTint="@color/home_nav_active" />
+
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Biểu tượng quét"
+                    android:src="@drawable/ic_receipt_scan_large" />
+            </FrameLayout>
+
+            <!-- Đang đọc hóa đơn... -->
+            <TextView
+                android:id="@+id/tvLoadingMain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="@font/font_semi_bold"
+                android:gravity="center"
+                android:text="Đang đọc hóa đơn..."
+                android:textColor="@color/neutral100"
+                android:textSize="20sp" />
+
+            <!-- Subtitle -->
+            <TextView
+                android:id="@+id/tvLoadingSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/font_regular"
+                android:gravity="center"
+                android:text="Vui lòng đợi trong giây lát"
+                android:textColor="@color/neutral60"
+                android:textSize="15sp" />
+
+            <!-- Progress bar tuyến tính -->
+            <ProgressBar
+                android:id="@+id/progressLinear"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="220dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="28dp"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/home_nav_active"
+                android:progressTint="@color/home_nav_active" />
+
+        </LinearLayout>
+
+        <!-- Step indicator -->
+        <TextView
+            android:id="@+id/tvStep"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="48dp"
+            android:fontFamily="@font/font_regular"
+            android:gravity="center"
+            android:text="Bước 1/2: Đọc văn bản từ ảnh"
+            android:textColor="@color/neutral60"
+            android:textSize="13sp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</layout>

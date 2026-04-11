@@ -1,4 +1,4 @@
-package com.proptit.mad.ui.auth.forgot
+package com.proptit.mad.ui.main.auth.forgot
 
 import android.widget.Toast
 import androidx.core.os.bundleOf
