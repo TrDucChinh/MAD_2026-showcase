@@ -39,6 +39,9 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
+            btnChangePassword.setOnSingleClickListener {
+                findNavController().navigate(R.id.changePasswordStartFragment)
+            }
             btnLanguage.setOnSingleClickListener {
                 findNavController().navigate(R.id.languageFragment)
             }

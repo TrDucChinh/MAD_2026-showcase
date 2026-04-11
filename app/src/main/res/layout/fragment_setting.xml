@@ -99,6 +99,39 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/btn_change_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_radius_16"
+            android:backgroundTint="@color/naviColor1"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@string/setting_change_password"
+                android:src="@drawable/ic_input_lock" />
+
+            <TextView
+                style="@style/NormalTextButton1Regular"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="@string/setting_change_password"
+                android:textColor="@color/white" />
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_gravity="center_vertical|end"
+                android:contentDescription="@string/setting"
+                android:src="@drawable/ic_arrow_forward" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/btn_language"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

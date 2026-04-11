@@ -141,6 +141,32 @@
         tools:layout="@layout/fragment_forgot_password_done" />
 
     <fragment
+        android:id="@+id/changePasswordStartFragment"
+        android:name="com.proptit.mad.ui.auth.changepassword.ChangePasswordStartFragment"
+        android:label="ChangePasswordStartFragment"
+        tools:layout="@layout/fragment_change_password_start" />
+
+    <fragment
+        android:id="@+id/changePasswordOtpFragment"
+        android:name="com.proptit.mad.ui.auth.changepassword.ChangePasswordOtpFragment"
+        android:label="ChangePasswordOtpFragment"
+        tools:layout="@layout/fragment_change_password_otp">
+        <argument
+            android:name="email"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/changePasswordNewFragment"
+        android:name="com.proptit.mad.ui.auth.changepassword.ChangePasswordNewFragment"
+        android:label="ChangePasswordNewFragment"
+        tools:layout="@layout/fragment_change_password_new">
+        <argument
+            android:name="email"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
         android:id="@+id/languageFragment"
         android:name="com.proptit.mad.ui.setting.language.LanguageFragment"
         android:label="LanguageFragment"

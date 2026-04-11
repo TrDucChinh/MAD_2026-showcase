@@ -125,6 +125,37 @@
     <string name="auth_login_error_wrong_password">Mật khẩu không đúng.</string>
     <string name="auth_login_error_email_or_password_wrong">Email hoặc mật khẩu không đúng.</string>
     <string name="auth_login_error_user_disabled">Tài khoản này đã bị vô hiệu hóa.</string>
+
+    <!-- Đổi mật khẩu (OTP email) -->
+    <string name="change_pwd_title">Đổi mật khẩu</string>
+    <string name="change_pwd_subtitle_send">Chúng tôi sẽ gửi mã OTP 6 số tới email đăng nhập của bạn.</string>
+    <string name="change_pwd_email_label">Email</string>
+    <string name="change_pwd_send_otp">Gửi mã OTP</string>
+    <string name="change_pwd_otp_sent">Đã gửi mã OTP. Vui lòng kiểm tra Gmail (hoặc hộp thư spam).</string>
+    <string name="change_pwd_otp_title">Nhập mã OTP</string>
+    <string name="change_pwd_otp_body">Nhập mã 6 số đã gửi tới %1$s</string>
+    <string name="change_pwd_confirm_otp">Xác nhận</string>
+    <string name="change_pwd_new_title">Đặt mật khẩu mới</string>
+    <string name="change_pwd_new_subtitle">Nhập mật khẩu hiện tại và mật khẩu mới để hoàn tất.</string>
+    <string name="change_pwd_current">Mật khẩu hiện tại</string>
+    <string name="change_pwd_new">Mật khẩu mới</string>
+    <string name="change_pwd_confirm">Xác nhận mật khẩu mới</string>
+    <string name="change_pwd_submit">Đổi mật khẩu</string>
+    <string name="change_pwd_success">Đổi mật khẩu thành công.</string>
+    <string name="change_pwd_email_subject">Mã OTP đổi mật khẩu</string>
+    <string name="change_pwd_email_body">Mã OTP của bạn là: %1$s. Mã có hiệu lực trong 10 phút. Nếu không phải bạn, hãy bỏ qua email này.</string>
+    <string name="change_pwd_error_not_signed_in">Bạn chưa đăng nhập hoặc tài khoản không có email.</string>
+    <string name="change_pwd_error_generic">Đã có lỗi xảy ra. Vui lòng thử lại.</string>
+    <string name="change_pwd_error_otp_length">Vui lòng nhập đủ 6 số OTP.</string>
+    <string name="change_pwd_error_no_otp">Không tìm thấy mã OTP. Hãy gửi lại mã.</string>
+    <string name="change_pwd_error_otp_mismatch">Mã OTP không khớp tài khoản.</string>
+    <string name="change_pwd_error_otp_expired">Mã OTP đã hết hạn. Vui lòng gửi lại.</string>
+    <string name="change_pwd_error_otp_wrong">Mã OTP không đúng.</string>
+    <string name="change_pwd_error_verify_otp_first">Vui lòng xác nhận OTP trước khi đổi mật khẩu.</string>
+    <string name="change_pwd_error_otp_session_expired">Phiên xác nhận OTP đã hết hạn. Vui lòng gửi lại mã.</string>
+    <string name="change_pwd_error_current_wrong">Mật khẩu hiện tại không đúng.</string>
+    <string name="change_pwd_dev_otp_hint">[Dev] Mã OTP: %1$s</string>
+    <string name="setting_change_password">Đổi mật khẩu</string>
     <string name="cd_back">Quay lại</string>
     <string name="auth_register_link">Chưa có tài khoản? Đăng ký</string>
     <string name="auth_forgot_password">Quên mật khẩu?</string>
