@@ -12,15 +12,20 @@ import javax.inject.Inject
 @HiltViewModel
 class RecognitionResultViewModel @Inject constructor() : BaseViewModel() {
 
+    private val categoryClassifier = RuleBasedCategoryClassifier()
+
     private val _uiState = MutableLiveData(RecognitionResultUiState())
     val uiState: LiveData<RecognitionResultUiState> = _uiState
 
     fun bindRecognizedText(text: String) {
         val normalizedText = text.trim()
+        val prediction = categoryClassifier.classify(normalizedText)
+
         _uiState.value = RecognitionResultUiState(
             recognizedText = normalizedText,
             amount = parseAmount(normalizedText),
-            category = suggestCategory(normalizedText),
+            category = prediction.bestCategory,
+            suggestedCategories = prediction.candidates,
             date = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()),
             note = normalizedText.ifBlank { "An trua" },
         )
@@ -40,23 +45,13 @@ class RecognitionResultViewModel @Inject constructor() : BaseViewModel() {
         }
         return amount.toString()
     }
-
-    private fun suggestCategory(text: String): String {
-        val lower = text.lowercase(Locale.getDefault())
-        return when {
-            "an" in lower || "trua" in lower || "com" in lower || "cafe" in lower || "uong" in lower -> "An uong"
-            "xe" in lower || "grab" in lower || "xang" in lower || "taxi" in lower -> "Di chuyen"
-            "mua" in lower || "shop" in lower -> "Mua sam"
-            else -> "Khac"
-        }
-    }
 }
 
 data class RecognitionResultUiState(
     val recognizedText: String = "",
     val amount: String = "35000",
     val category: String = "An uong",
+    val suggestedCategories: List<String> = listOf("An uong"),
     val date: String = "25/02/2026",
     val note: String = "An trua",
 )
-

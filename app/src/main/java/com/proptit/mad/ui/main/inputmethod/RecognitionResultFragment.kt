@@ -1,9 +1,12 @@
 package com.proptit.mad.ui.main.inputmethod
 
 import android.app.DatePickerDialog
+import android.content.Context
+import android.graphics.Rect
+import android.view.MotionEvent
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
@@ -43,10 +46,11 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
                 etDate.setText(state.date)
                 etNote.setText(state.note)
             }
+            setupCategoryDropdown(state.suggestedCategories)
         }
 
-        setupCategoryDropdown()
         setupKeyboardAwareScroll()
+        setupDismissKeyboardOnOutsideTap()
     }
 
     override fun setupListener() {
@@ -71,12 +75,14 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
         }
     }
 
-    private fun setupCategoryDropdown() {
+    private fun setupCategoryDropdown(suggestedCategories: List<String>) {
         val context = context ?: return
+        val allCategories = resources.getStringArray(R.array.recognition_result_categories).toList()
+        val orderedCategories = (suggestedCategories + allCategories).distinct()
         val dropdownAdapter = ArrayAdapter(
             context,
             android.R.layout.simple_dropdown_item_1line,
-            resources.getStringArray(R.array.recognition_result_categories),
+            orderedCategories,
         )
 
         binding?.etCategory?.apply {
@@ -137,9 +143,36 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
         ViewCompat.requestApplyInsets(rootView)
     }
 
+    private fun setupDismissKeyboardOnOutsideTap() {
+        val rootView = binding?.root ?: return
+        rootView.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                val focusedView = activity?.currentFocus
+                if (focusedView != null && isTouchOutsideView(focusedView, event.rawX.toInt(), event.rawY.toInt())) {
+                    hideKeyboardAndClearFocus(focusedView)
+                }
+            } else if (event.action == MotionEvent.ACTION_UP) {
+                rootView.performClick()
+            }
+            false
+        }
+    }
+
+    private fun isTouchOutsideView(view: View, x: Int, y: Int): Boolean {
+        val rect = Rect()
+        view.getGlobalVisibleRect(rect)
+        return !rect.contains(x, y)
+    }
+
+    private fun hideKeyboardAndClearFocus(focusedView: View) {
+        val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(focusedView.windowToken, 0)
+        focusedView.clearFocus()
+    }
+
     private fun scrollFieldAboveKeyboard(view: View) {
         val scrollView = binding?.contentScroll ?: return
-        val scrollContent = scrollView.getChildAt(0) as? View ?: return
+        val scrollContent = scrollView.getChildAt(0) ?: return
 
         scrollView.post {
             val targetTop = view.topRelativeTo(scrollContent)
