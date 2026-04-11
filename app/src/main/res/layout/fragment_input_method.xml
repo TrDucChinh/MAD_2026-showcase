@@ -176,6 +176,7 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/cardScanInput"
                     android:layout_width="match_parent"
                     android:layout_height="104dp"
                     android:layout_marginTop="18dp"

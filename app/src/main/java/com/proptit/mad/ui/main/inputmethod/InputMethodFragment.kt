@@ -27,6 +27,10 @@ class InputMethodFragment : BaseFragmentNotRequireVM<FragmentInputMethodBinding>
                 findNavController().navigate(R.id.action_inputMethodFragment_to_expendFragment)
             }
 
+            cardScanInput.setOnSingleClickListener {
+                findNavController().navigate(R.id.action_inputMethodFragment_to_receiptScanFragment)
+            }
+
             includeBottomFooter.bindFooterNavigation(findNavController())
         }
     }

@@ -2,7 +2,7 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    app:startDestination="@+id/receiptScanFragment"
+    app:startDestination="@+id/loginFragment"
     android:id="@+id/main_nav_graph">
 
     <fragment
@@ -46,6 +46,9 @@
         <action
             android:id="@+id/action_inputMethodFragment_to_expendFragment"
             app:destination="@id/expendFragment" />
+        <action
+            android:id="@+id/action_inputMethodFragment_to_receiptScanFragment"
+            app:destination="@id/receiptScanFragment" />
     </fragment>
 
     <fragment
