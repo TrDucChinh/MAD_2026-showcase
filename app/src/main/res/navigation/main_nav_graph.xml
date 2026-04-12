@@ -15,6 +15,11 @@
             app:destination="@id/onboardFragment"
             app:popUpTo="@id/splashFragment"
             app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_splashFragment_to_welcomeFragment"
+            app:destination="@id/welcomeFragment"
+            app:popUpTo="@id/splashFragment"
+            app:popUpToInclusive="true" />
     </fragment>
 
     <fragment
@@ -22,6 +27,18 @@
         android:name="com.proptit.mad.ui.setting.SettingFragment"
         android:id="@+id/settingFragment"
         android:label="settingFragment" />
+
+    <fragment
+        android:id="@+id/accountInfoFragment"
+        android:name="com.proptit.mad.ui.setting.AccountInfoFragment"
+        android:label="accountInfoFragment"
+        tools:layout="@layout/fragment_account_info" />
+
+    <fragment
+        android:id="@+id/settingsChangePasswordFragment"
+        android:name="com.proptit.mad.ui.setting.ChangePasswordFragment"
+        android:label="settingsChangePasswordFragment"
+        tools:layout="@layout/fragment_change_password_settings" />
 
     <fragment
         android:id="@+id/homeFragment"
@@ -193,6 +210,34 @@
         android:name="com.proptit.mad.ui.main.auth.forgot.ForgotPasswordDoneFragment"
         android:label="ForgotPasswordDoneFragment"
         tools:layout="@layout/fragment_forgot_password_done" />
+
+    <fragment
+        android:id="@+id/changePasswordStartFragment"
+        android:name="com.proptit.mad.ui.auth.changepassword.ChangePasswordStartFragment"
+        android:label="ChangePasswordStartFragment"
+        tools:layout="@layout/fragment_change_password_start" />
+
+    <fragment
+        android:id="@+id/changePasswordOtpFragment"
+        android:name="com.proptit.mad.ui.auth.changepassword.ChangePasswordOtpFragment"
+        android:label="ChangePasswordOtpFragment"
+        tools:layout="@layout/fragment_change_password_otp">
+        <argument
+            android:name="email"
+            app:argType="string"
+            android:defaultValue="" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/changePasswordNewFragment"
+        android:name="com.proptit.mad.ui.auth.changepassword.ChangePasswordNewFragment"
+        android:label="ChangePasswordNewFragment"
+        tools:layout="@layout/fragment_change_password_new">
+        <argument
+            android:name="email"
+            app:argType="string"
+            android:defaultValue="" />
+    </fragment>
 
     <fragment
         android:id="@+id/languageFragment"

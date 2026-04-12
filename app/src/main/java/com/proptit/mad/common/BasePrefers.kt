@@ -72,10 +72,15 @@ class BasePrefers @Inject constructor(private val context: Context) {
         set(value) = mPrefs.edit { putInt(PREFS_CHILD_LOCALE_INDEX, value) }
 
 
-    // Notification preference
+    // Notification preference (Cài đặt → Thông báo)
     var is_notification_scheduled: Boolean
         get() = mPrefs.getBoolean("is_notification_scheduled", true)
         set(value) = mPrefs.edit { putBoolean("is_notification_scheduled", value) }
+
+    /** Chế độ tối: lưu trạng thái switch Cài đặt. */
+    var settingsDarkMode: Boolean
+        get() = mPrefs.getBoolean("pref_settings_dark_mode", false)
+        set(value) = mPrefs.edit { putBoolean("pref_settings_dark_mode", value) }
 
     // Ad configuration preferences
 

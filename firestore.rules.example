@@ -1,0 +1,23 @@
+// Ví dụ rule (dán vào Firebase Console → Firestore → Rules).
+// Cần chỉnh lại cho đúng môi trường production.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /password_change_otps/{docId} {
+      allow read, update, delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    // Hàng đợi gửi email (Firebase Extension "Trigger Email from Firestore")
+    match /mail/{id} {
+      allow create: if request.auth != null;
+      allow read, update, delete: if false;
+    }
+
+    // ... các rule khác (users, v.v.)
+  }
+}

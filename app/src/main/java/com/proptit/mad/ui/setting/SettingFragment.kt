@@ -1,25 +1,27 @@
 package com.proptit.mad.ui.setting
 
-import android.annotation.SuppressLint
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.navigation.fragment.findNavController
 import com.proptit.mad.R
+import com.proptit.mad.common.BasePrefers
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentSettingBinding
-
-import com.proptit.mad.ultis.Constants
-import com.proptit.mad.ultis.getAppVerInfo
-import com.proptit.mad.ultis.openShare
+import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
-import com.proptit.mad.ultis.showInAppReview
-import com.proptit.mad.ultis.visible
-
+import com.proptit.mad.ultis.syncFooterTabHighlight
+import com.proptit.mad.ultis.signOutAndNavigateToLogin
+import timber.log.Timber
 
 class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
+
     override val layoutId: Int
         get() = R.layout.fragment_setting
+
+    private val prefs: BasePrefers
+        get() = BasePrefers.getPrefsInstance()
 
     companion object {
         fun newInstance(): SettingFragment {
@@ -28,56 +30,92 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
             fragment.arguments = args
             return fragment
         }
+
+        private const val LOCALE_VI = "vi"
+        private const val LOCALE_EN = "en"
     }
 
-    @SuppressLint("SetTextI18n")
+    override fun onResume() {
+        super.onResume()
+        // Khi quay lại từ màn con (không gọi lại setupListener), vẫn giữ highlight tab Settings
+        binding?.includeBottomFooter?.syncFooterTabHighlight(findNavController().currentDestination?.id)
+    }
+
     override fun setupUI() {
         super.setupUI()
-        binding?.tvVersion?.text = getAppVerInfo(context)
+        // Đồng bộ switch với SharedPreferences (gỡ listener tạm để tránh callback khi gán checked)
+        binding?.switchNotifications?.setOnCheckedChangeListener(null)
+        binding?.switchDarkMode?.setOnCheckedChangeListener(null)
+        binding?.switchNotifications?.isChecked = prefs.is_notification_scheduled
+        binding?.switchDarkMode?.isChecked = prefs.settingsDarkMode
     }
 
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
-            btnLanguage.setOnSingleClickListener {
-                findNavController().navigate(R.id.languageFragment)
-            }
-            btnRate.setOnSingleClickListener {
-                activity.showInAppReview()
+            // Giữ bottom bar + điều hướng tab giống Home / Nhập chi tiêu
+            includeBottomFooter.bindFooterNavigation(findNavController())
+
+            btnBack.setOnSingleClickListener {
+                findNavController().popBackStack()
             }
 
-            btnShare.setOnSingleClickListener {
-                activity.openShare()
+            // 1. Tài khoản → thông tin tài khoản
+            rowMyAccount.setOnSingleClickListener {
+                findNavController().navigate(R.id.accountInfoFragment)
             }
-            btnPolicy.setOnSingleClickListener {
-                openWebView(Constants.PRIVACY_POLICY_LINK)
+
+            // 2. Thông báo
+            switchNotifications.setOnCheckedChangeListener { _, isChecked ->
+                prefs.is_notification_scheduled = isChecked
             }
-            btnTerm.setOnSingleClickListener {
-                openWebView(Constants.TERMS_OF_USE_LINK)
+
+            // 3. Chế độ tối
+            switchDarkMode.setOnCheckedChangeListener { _, isChecked ->
+                prefs.settingsDarkMode = isChecked
+                AppCompatDelegate.setDefaultNightMode(
+                    if (isChecked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO,
+                )
             }
-            var count = 0
-            btnMediation.setOnSingleClickListener {
-                textviewDebugAd.visible()
+
+            // 4. Ngôn ngữ (chỉ lưu prefs + toast theo yêu cầu)
+            rowLanguage.setOnSingleClickListener {
+                showLanguageDialog()
+            }
+
+            // 5. Đăng xuất
+            rowLogout.setOnSingleClickListener {
+                AlertDialog.Builder(requireContext())
+                    .setMessage(R.string.auth_logout_confirm_message)
+                    .setPositiveButton(R.string.auth_logout) { _, _ ->
+                        Timber.tag("Settings").i("User confirmed logout from settings")
+                        signOutAndNavigateToLogin()
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
             }
         }
     }
 
-
-    private fun openWebView(url: String) {
-        try {
-            var webpage = Uri.parse(url)
-            if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                webpage = Uri.parse("http://$url")
+    private fun showLanguageDialog() {
+        val labels = arrayOf(
+            getString(R.string.setting_lang_display_vi),
+            getString(R.string.setting_lang_display_en),
+        )
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.setting_language_dialog_title)
+            .setItems(labels) { _, which ->
+                val code = if (which == 0) LOCALE_VI else LOCALE_EN
+                prefs.locale = code
+                val label = labels[which]
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.setting_language_saved, label),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                Timber.tag("Settings").i("Language preference saved: %s", code)
             }
-            val intent = Intent(Intent.ACTION_VIEW, webpage)
-            activity?.let {
-                if (intent.resolveActivity(it.packageManager) != null) {
-                    startActivity(intent)
-                }
-            }
-        } catch (e: Exception) {
-            //User does not have browser
-            e.printStackTrace()
-        }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 }

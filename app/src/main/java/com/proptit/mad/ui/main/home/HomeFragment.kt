@@ -11,6 +11,7 @@ import com.proptit.mad.core.mediaplayer.MediaPlayerHelper
 import com.proptit.mad.databinding.FragmentHomeBinding
 import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
+import com.proptit.mad.ultis.syncFooterTabHighlight
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -60,6 +61,11 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
 
     override fun setupData() {
         super.setupData()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        binding?.includeBottomFooter?.syncFooterTabHighlight(findNavController().currentDestination?.id)
     }
 
     override fun setupListener() {
