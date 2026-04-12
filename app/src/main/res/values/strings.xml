@@ -32,6 +32,35 @@
     <string name="input_method_scan">Quét hóa đơn</string>
     <string name="input_method_scan_desc">Chụp ảnh hóa đơn</string>
     <string name="cd_input_method_back">Quay lại</string>
+    <string name="manual_input_title">Nhập tay</string>
+    <string name="manual_input_prev_month">Tháng trước</string>
+    <string name="manual_input_next_month">Tháng sau</string>
+    <string name="manual_weekday_2">T2</string>
+    <string name="manual_weekday_3">T3</string>
+    <string name="manual_weekday_4">T4</string>
+    <string name="manual_weekday_5">T5</string>
+    <string name="manual_weekday_6">T6</string>
+    <string name="manual_weekday_7">T7</string>
+    <string name="manual_weekday_cn">CN</string>
+    <string name="manual_input_transaction_label">Tên giao dịch</string>
+    <string name="manual_input_transaction_hint">Ví dụ: Đóng tiền học phí</string>
+    <string name="manual_demo_transaction">Đóng tiền học phí</string>
+    <string name="manual_demo_amount">15000000</string>
+    <string name="manual_input_amount_label">Tổng tiền</string>
+    <string name="manual_input_amount_hint">0</string>
+    <string name="manual_input_category_label">Category</string>
+    <string name="manual_input_add_category_symbol">+</string>
+    <string name="manual_input_submit">THÊM GIAO DỊCH</string>
+    <string name="manual_category_eat">Ăn uống</string>
+    <string name="manual_category_tuition">Học phí</string>
+    <string name="add_category_name_label">Tên</string>
+    <string name="add_category_name_hint">Lặt vặt</string>
+    <string name="add_category_type_label">Category Type</string>
+    <string name="add_category_type_expense">Chi tiêu</string>
+    <string name="add_category_type_income">Thu nhập</string>
+    <string name="add_category_btn">THÊM</string>
+    <string name="manual_input_saved">Đã thêm giao dịch</string>
+    <string name="manual_month_year">Thg %1$02d - %2$d</string>
 
     <!-- Voice input -->
     <string name="voice_input_title">Sẵn sàng ghi âm</string>
