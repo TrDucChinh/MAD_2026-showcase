@@ -215,6 +215,45 @@ class PasswordChangeRepository @Inject constructor(
             }
     }
 
+    /**
+     * Đổi mật khẩu trực tiếp (không OTP): xác thực lại bằng mật khẩu hiện tại rồi [updatePassword].
+     * Dùng từ màn Cài đặt → Đổi mật khẩu.
+     */
+    fun updatePasswordWithCurrentPassword(
+        currentPassword: String,
+        newPassword: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        if (newPassword.length < 6) {
+            onError(appContext.getString(R.string.auth_error_password_short))
+            return
+        }
+        val user = auth.currentUser
+        val email = user?.email?.trim()
+        if (user == null || email.isNullOrEmpty()) {
+            onError(appContext.getString(R.string.change_pwd_error_not_signed_in))
+            return
+        }
+        val cred = EmailAuthProvider.getCredential(email, currentPassword)
+        user.reauthenticate(cred)
+            .addOnCompleteListener { r ->
+                if (!r.isSuccessful) {
+                    Timber.e(r.exception, "updatePasswordWithCurrentPassword: reauthenticate failed")
+                    onError(appContext.getString(R.string.change_pwd_error_current_wrong))
+                    return@addOnCompleteListener
+                }
+                user.updatePassword(newPassword)
+                    .addOnCompleteListener { u ->
+                        if (!u.isSuccessful) {
+                            onError(u.exception?.message ?: appContext.getString(R.string.change_pwd_error_generic))
+                            return@addOnCompleteListener
+                        }
+                        onSuccess()
+                    }
+            }
+    }
+
     companion object {
         private const val COLLECTION_OTP = "password_change_otps"
         private const val COLLECTION_MAIL_QUEUE = "mail"
