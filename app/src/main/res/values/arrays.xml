@@ -108,6 +108,15 @@
         <item>@string/setting_spain_rioplatense</item>
     </string-array>
 
+    <string-array name="recognition_result_categories">
+        <item>An uong</item>
+        <item>Di chuyen</item>
+        <item>Mua sam</item>
+        <item>Hoa don</item>
+        <item>Giai tri</item>
+        <item>Khac</item>
+    </string-array>
+
 
 
 

@@ -22,6 +22,45 @@
     <string name="cd_nav_settings">Settings</string>
     <string name="back_pressed_finish">Please press back again to quit</string>
 
+    <!-- Input method -->
+    <string name="input_method_title">Thêm giao dịch</string>
+    <string name="input_method_prompt">Chọn cách bạn muốn nhập thông tin</string>
+    <string name="input_method_voice">Nhập bằng giọng nói</string>
+    <string name="input_method_voice_desc">Nói khoản chi của bạn</string>
+    <string name="input_method_manual">Nhập tay</string>
+    <string name="input_method_manual_desc">Điền form thủ công</string>
+    <string name="input_method_scan">Quét hóa đơn</string>
+    <string name="input_method_scan_desc">Chụp ảnh hóa đơn</string>
+    <string name="cd_input_method_back">Quay lại</string>
+
+    <!-- Voice input -->
+    <string name="voice_input_title">Sẵn sàng ghi âm</string>
+    <string name="voice_input_desc">Nhấn nút và nói khoản chi của bạn</string>
+    <string name="voice_input_action">Bắt đầu ghi âm</string>
+    <string name="voice_input_action_stop">Dừng ghi âm</string>
+    <string name="voice_input_permission_denied">Cần quyền ghi âm để sử dụng tính năng này.</string>
+    <string name="voice_input_not_supported">Thiết bị này không hỗ trợ nhận dạng giọng nói.</string>
+    <string name="voice_input_listening">Đang nghe...</string>
+    <string name="voice_input_processing">Đang xử lý...</string>
+    <string name="voice_input_no_match">Không nhận diện được nội dung. Hãy thử lại.</string>
+    <string name="voice_input_error">Có lỗi xảy ra. Vui lòng thử lại.</string>
+    <string name="voice_input_cancel">Hủy</string>
+
+    <!-- AI processing -->
+    <string name="ai_processing_title">Đang xử lý giọng nói&#8230;</string>
+    <string name="ai_processing_preview_default">Hôm nay ăn trưa 35 nghìn..</string>
+    <string name="ai_processing_desc">AI đang phân tích và trích xuất thông tin từ giọng nói của bạn&#8230;</string>
+
+    <!-- Recognition result -->
+    <string name="recognition_result_title">Kết quả nhận diện</string>
+    <string name="recognition_result_quote_template">“%1$s”</string>
+    <string name="recognition_result_ai_hint">AI gợi ý danh mục dựa trên nội dung</string>
+    <string name="recognition_result_amount">Số tiền</string>
+    <string name="recognition_result_category">Danh mục</string>
+    <string name="recognition_result_date">Ngày</string>
+    <string name="recognition_result_note">Ghi chú</string>
+    <string name="recognition_result_save">Lưu giao dịch</string>
+
     <!--Setting-->
     <string name="setting_en_uk">English (UK)</string>
     <string name="setting_en_us">English (US)</string>
@@ -211,7 +250,7 @@
     <string name="update_now">Update now!</string>
     <string name="update">Update</string>
     <string name="cancel">Cancel</string>
-    <string name="loading">Loading...</string>
+    <string name="loading">Loading…</string>
     <string name="like">Like:</string>
     <string name="share">Share</string>
     <string name="preview">Preview</string>
@@ -268,7 +307,7 @@
     <string name="unfavorite">Unfavorite</string>
     <string name="merge_pdf">Merge PDF</string>
     <string name="apply">Apply</string>
-    <string name="converting">Converting...</string>
+    <string name="converting">Converting…</string>
     <string name="folder_name">Folder Name</string>
     <string name="image_selected">%d image selected</string>
     <string name="file_selected">%d file selected</string>

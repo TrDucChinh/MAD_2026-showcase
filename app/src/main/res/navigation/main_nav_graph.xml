@@ -2,7 +2,7 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    app:startDestination="@+id/splashFragment"
+    app:startDestination="@+id/loginFragment"
     android:id="@+id/main_nav_graph">
 
     <fragment
@@ -11,8 +11,8 @@
         android:label="splashFragment"
         tools:layout="@layout/fragment_splash" >
         <action
-            android:id="@+id/action_splashFragment_to_welcomeFragment"
-            app:destination="@id/welcomeFragment"
+            android:id="@+id/action_splashFragment_to_onboardFragment"
+            app:destination="@id/onboardFragment"
             app:popUpTo="@id/splashFragment"
             app:popUpToInclusive="true" />
     </fragment>
@@ -29,11 +29,61 @@
         android:label="homeFragment"
         tools:layout="@layout/fragment_home">
         <action
-            android:id="@+id/action_home_to_receiptScan"
-            app:destination="@id/receiptScanFragment"
-        />
+            android:id="@+id/action_homeFragment_to_inputMethodFragment"
+            app:destination="@id/inputMethodFragment" />
         <deepLink
             app:uri="app://home"/>
+    </fragment>
+
+    <fragment
+        android:id="@+id/inputMethodFragment"
+        android:name="com.proptit.mad.ui.main.inputmethod.InputMethodFragment"
+        android:label="inputMethodFragment"
+        tools:layout="@layout/fragment_input_method">
+        <action
+            android:id="@+id/action_inputMethodFragment_to_voiceInputFragment"
+            app:destination="@id/voiceInputFragment" />
+        <action
+            android:id="@+id/action_inputMethodFragment_to_expendFragment"
+            app:destination="@id/expendFragment" />
+        <action
+            android:id="@+id/action_inputMethodFragment_to_receiptScanFragment"
+            app:destination="@id/receiptScanFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/voiceInputFragment"
+        android:name="com.proptit.mad.ui.main.inputmethod.VoiceInputFragment"
+        android:label="voiceInputFragment"
+        tools:layout="@layout/fragment_voice_input">
+        <action
+            android:id="@+id/action_voiceInputFragment_to_aiProcessingFragment"
+            app:destination="@id/aiProcessingFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/aiProcessingFragment"
+        android:name="com.proptit.mad.ui.main.inputmethod.AiProcessingFragment"
+        android:label="aiProcessingFragment"
+        tools:layout="@layout/fragment_ai_processing">
+        <action
+            android:id="@+id/action_aiProcessingFragment_to_recognitionResultFragment"
+            app:destination="@id/recognitionResultFragment" />
+        <argument
+            android:name="recognizedText"
+            app:argType="string"
+            android:defaultValue="" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/recognitionResultFragment"
+        android:name="com.proptit.mad.ui.main.inputmethod.RecognitionResultFragment"
+        android:label="recognitionResultFragment"
+        tools:layout="@layout/fragment_recognition_result">
+        <argument
+            android:name="recognizedText"
+            app:argType="string"
+            android:defaultValue="" />
     </fragment>
 
     <fragment
@@ -143,32 +193,6 @@
         android:name="com.proptit.mad.ui.main.auth.forgot.ForgotPasswordDoneFragment"
         android:label="ForgotPasswordDoneFragment"
         tools:layout="@layout/fragment_forgot_password_done" />
-
-    <fragment
-        android:id="@+id/changePasswordStartFragment"
-        android:name="com.proptit.mad.ui.auth.changepassword.ChangePasswordStartFragment"
-        android:label="ChangePasswordStartFragment"
-        tools:layout="@layout/fragment_change_password_start" />
-
-    <fragment
-        android:id="@+id/changePasswordOtpFragment"
-        android:name="com.proptit.mad.ui.auth.changepassword.ChangePasswordOtpFragment"
-        android:label="ChangePasswordOtpFragment"
-        tools:layout="@layout/fragment_change_password_otp">
-        <argument
-            android:name="email"
-            app:argType="string" />
-    </fragment>
-
-    <fragment
-        android:id="@+id/changePasswordNewFragment"
-        android:name="com.proptit.mad.ui.auth.changepassword.ChangePasswordNewFragment"
-        android:label="ChangePasswordNewFragment"
-        tools:layout="@layout/fragment_change_password_new">
-        <argument
-            android:name="email"
-            app:argType="string" />
-    </fragment>
 
     <fragment
         android:id="@+id/languageFragment"

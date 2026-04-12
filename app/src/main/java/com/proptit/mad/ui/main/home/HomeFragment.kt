@@ -1,7 +1,6 @@
 package com.proptit.mad.ui.main.home
 
 import android.os.Bundle
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -10,8 +9,8 @@ import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragment
 import com.proptit.mad.core.mediaplayer.MediaPlayerHelper
 import com.proptit.mad.databinding.FragmentHomeBinding
+import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
-import com.proptit.mad.ultis.signOutAndNavigateToLogin
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -66,17 +65,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
-            fabAdd.setOnSingleClickListener {
-                findNavController().navigate(R.id.expendFragment)
-            }
-            navSettings.setOnSingleClickListener {
-                findNavController().navigate(R.id.settingFragment)
-            }
-            // Placeholder: report / notification — có thể nối màn sau
-            navReport.setOnSingleClickListener { }
-            navNotification.setOnSingleClickListener { }
-            navHome.setOnSingleClickListener { /* đang ở Home */ }
-            ivProfile.setOnSingleClickListener { showLogoutConfirmDialog() }
+            includeBottomFooter.bindFooterNavigation(findNavController())
             btnSavings.setOnSingleClickListener { }
             btnAlert.setOnSingleClickListener { }
             btnBudget.setOnSingleClickListener { }
@@ -125,12 +114,4 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
             categoryIcon = R.drawable.ic_entry_shopping,
         ),
     )
-
-    private fun showLogoutConfirmDialog() {
-        AlertDialog.Builder(requireContext())
-            .setMessage(R.string.auth_logout_confirm_message)
-            .setPositiveButton(R.string.auth_logout) { _, _ -> signOutAndNavigateToLogin() }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
 }
