@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.appcompat.app.AlertDialog
 import androidx.navigation.fragment.findNavController
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
@@ -14,6 +15,7 @@ import com.proptit.mad.ultis.getAppVerInfo
 import com.proptit.mad.ultis.openShare
 import com.proptit.mad.ultis.setOnSingleClickListener
 import com.proptit.mad.ultis.showInAppReview
+import com.proptit.mad.ultis.signOutAndNavigateToLogin
 import com.proptit.mad.ultis.visible
 
 
@@ -41,6 +43,13 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
         binding?.apply {
             btnChangePassword.setOnSingleClickListener {
                 findNavController().navigate(R.id.changePasswordStartFragment)
+            }
+            btnLogout.setOnSingleClickListener {
+                AlertDialog.Builder(requireContext())
+                    .setMessage(R.string.auth_logout_confirm_message)
+                    .setPositiveButton(R.string.auth_logout) { _, _ -> signOutAndNavigateToLogin() }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
             }
             btnLanguage.setOnSingleClickListener {
                 findNavController().navigate(R.id.languageFragment)

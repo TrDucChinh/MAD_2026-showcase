@@ -114,6 +114,8 @@
     <string name="auth_error_full_name_empty">Vui lòng nhập họ tên.</string>
     <string name="auth_register_success">Đăng ký thành công.</string>
     <string name="auth_login_success">Đăng nhập thành công.</string>
+    <string name="auth_logout">Đăng xuất</string>
+    <string name="auth_logout_confirm_message">Bạn có chắc muốn đăng xuất?</string>
     <string name="auth_error_generic">Đã có lỗi xảy ra. Vui lòng thử lại.</string>
     <!-- Firebase Auth: CONFIGURATION_NOT_FOUND — cần bật Email/Password trên Console -->
     <string name="auth_error_firebase_configuration">Chưa bật đăng nhập Email/Password trên Firebase. Vào Firebase Console → Authentication → Sign-in method → bật Email/Password → Lưu, rồi chạy lại app.</string>
