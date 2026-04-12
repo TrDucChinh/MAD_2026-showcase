@@ -64,9 +64,18 @@
             android:id="@+id/action_inputMethodFragment_to_expendFragment"
             app:destination="@id/expendFragment" />
         <action
+            android:id="@+id/action_inputMethodFragment_to_manualInputFragment"
+            app:destination="@id/manualInputFragment" />
+        <action
             android:id="@+id/action_inputMethodFragment_to_receiptScanFragment"
             app:destination="@id/receiptScanFragment" />
     </fragment>
+
+    <fragment
+        android:id="@+id/manualInputFragment"
+        android:name="com.proptit.mad.ui.main.inputmethod.ManualInputFragment"
+        android:label="manualInputFragment"
+        tools:layout="@layout/fragment_manual_input" />
 
     <fragment
         android:id="@+id/voiceInputFragment"

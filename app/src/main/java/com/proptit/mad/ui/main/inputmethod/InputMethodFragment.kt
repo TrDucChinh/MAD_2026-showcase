@@ -30,7 +30,7 @@ class InputMethodFragment : BaseFragmentNotRequireVM<FragmentInputMethodBinding>
             }
 
             cardManualInput.setOnSingleClickListener {
-                findNavController().navigate(R.id.action_inputMethodFragment_to_expendFragment)
+                findNavController().navigate(R.id.action_inputMethodFragment_to_manualInputFragment)
             }
 
             cardScanInput.setOnSingleClickListener {

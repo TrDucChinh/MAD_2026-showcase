@@ -69,7 +69,9 @@ fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
             navSettings.setImageResource(R.drawable.ic_home_settings_active)
             navSettings.imageTintList = null
         }
-        R.id.inputMethodFragment -> {
+        R.id.inputMethodFragment,
+        R.id.manualInputFragment,
+        -> {
             navHome.setImageResource(R.drawable.ic_home_home_inactive)
             navHome.imageTintList = null
             navSettings.setImageResource(R.drawable.ic_home_settings)
