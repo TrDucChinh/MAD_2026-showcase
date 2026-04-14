@@ -12,9 +12,7 @@ import com.proptit.mad.databinding.FragmentExpendBinding
 import com.proptit.mad.ui.main.home.LatestEntryAdapter
 import com.proptit.mad.ui.main.home.LatestEntryUi
 import com.proptit.mad.ui.widget.ExpenseCategoryChartView
-import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
-import com.proptit.mad.ultis.syncFooterTabHighlight
 
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -48,15 +46,9 @@ class ExpendFragment : BaseFragmentNotRequireVM<FragmentExpendBinding>() {
         binding?.rvExpends?.isNestedScrollingEnabled = false
     }
 
-    override fun onResume() {
-        super.onResume()
-        binding?.includeBottomFooter?.syncFooterTabHighlight(findNavController().currentDestination?.id)
-    }
-
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
-            includeBottomFooter.bindFooterNavigation(findNavController())
             btnBack.setOnSingleClickListener { findNavController().popBackStack() }
             btnPrevMonth.setOnSingleClickListener { }
             btnNextMonth.setOnSingleClickListener { }

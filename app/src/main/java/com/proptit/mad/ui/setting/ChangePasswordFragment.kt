@@ -9,9 +9,7 @@ import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.DialogPasswordUpdatedBinding
 import com.proptit.mad.databinding.FragmentChangePasswordSettingsBinding
 import com.proptit.mad.domain.repository.PasswordRepository
-import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
-import com.proptit.mad.ultis.syncFooterTabHighlight
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -27,16 +25,9 @@ class ChangePasswordFragment : BaseFragmentNotRequireVM<FragmentChangePasswordSe
     override val layoutId: Int
         get() = R.layout.fragment_change_password_settings
 
-    override fun onResume() {
-        super.onResume()
-        binding?.includeBottomFooter?.syncFooterTabHighlight(findNavController().currentDestination?.id)
-    }
-
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
-            includeBottomFooter.bindFooterNavigation(findNavController())
-
             btnBack.setOnSingleClickListener { findNavController().popBackStack() }
 
             btnSubmit.setOnSingleClickListener {

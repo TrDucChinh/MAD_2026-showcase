@@ -12,11 +12,13 @@ import androidx.navigation.NavController
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
 import com.proptit.mad.ultis.AppManager
+import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.NetworkState
 import com.proptit.mad.common.BasePrefers
 import com.proptit.mad.common.FirebaseRemoteConfig
 import com.proptit.mad.common.activity.BaseActivityNotRequireVM
 import com.proptit.mad.databinding.ActivityMainBinding
+import com.proptit.mad.ultis.syncFooterTabHighlight
 import com.proptit.mad.ui.widget.NoInternetDialogFragment
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
@@ -64,6 +66,12 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
         val navHostFragment =
             supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
         navController = navHostFragment?.navController
+        navController?.let { controller ->
+            binding?.includeBottomFooter?.bindFooterNavigation(controller)
+            controller.addOnDestinationChangedListener { _, destination, _ ->
+                binding?.includeBottomFooter?.syncFooterTabHighlight(destination.id)
+            }
+        }
         checkNetworkState()
         requestPermissionAndroid13()
         //fixme: Ver1 No Ads

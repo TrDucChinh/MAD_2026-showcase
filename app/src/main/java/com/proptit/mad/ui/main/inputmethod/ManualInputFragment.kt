@@ -14,9 +14,7 @@ import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.data.local.entity.ExpendEntity
 import com.proptit.mad.databinding.FragmentManualInputBinding
 import com.proptit.mad.domain.usecase.ExpendUseCases
-import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
-import com.proptit.mad.ultis.syncFooterTabHighlight
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -41,11 +39,6 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
     private fun dp(v: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
-    override fun onResume() {
-        super.onResume()
-        binding?.includeBottomFooter?.syncFooterTabHighlight(findNavController().currentDestination?.id)
-    }
-
     override fun setupUI() {
         super.setupUI()
         binding?.apply {
@@ -60,8 +53,6 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
-            includeBottomFooter.bindFooterNavigation(findNavController())
-
             btnBack.setOnSingleClickListener { findNavController().popBackStack() }
 
             btnMonthPrev.setOnSingleClickListener {

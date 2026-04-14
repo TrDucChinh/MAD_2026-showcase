@@ -10,9 +10,7 @@ import com.proptit.mad.R
 import com.proptit.mad.common.BasePrefers
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentSettingBinding
-import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
-import com.proptit.mad.ultis.syncFooterTabHighlight
 import com.proptit.mad.ultis.signOutAndNavigateToLogin
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -42,12 +40,6 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
         private const val LOCALE_EN = "en"
     }
 
-    override fun onResume() {
-        super.onResume()
-        // Khi quay lại từ màn con (không gọi lại setupListener), vẫn giữ highlight tab Settings
-        binding?.includeBottomFooter?.syncFooterTabHighlight(findNavController().currentDestination?.id)
-    }
-
     override fun setupUI() {
         super.setupUI()
         // Đồng bộ switch với SharedPreferences (gỡ listener tạm để tránh callback khi gán checked)
@@ -60,9 +52,6 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
-            // Giữ bottom bar + điều hướng tab giống Home / Nhập chi tiêu
-            includeBottomFooter.bindFooterNavigation(findNavController())
-
             btnBack.setOnSingleClickListener {
                 findNavController().popBackStack()
             }

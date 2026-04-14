@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/home_bg">
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:paddingBottom="32dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:paddingTop="40dp">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp">
+
+                    <ImageButton
+                        android:id="@+id/btn_back"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="start|center_vertical"
+                        android:background="@drawable/bg_home_quick_outline"
+                        android:contentDescription="@string/cd_back"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_chevron_left"
+                        app:tint="@color/home_text_title" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginHorizontal="56dp"
+                        android:gravity="center"
+                        android:text="@string/add_income_title"
+                        android:textColor="@color/home_text_title"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    app:cardBackgroundColor="@color/home_card_white"
+                    app:cardCornerRadius="24dp"
+                    app:cardElevation="2dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageButton
+                                android:id="@+id/btn_month_prev"
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:background="@drawable/bg_home_quick_outline"
+                                android:contentDescription="@string/manual_input_prev_month"
+                                android:padding="8dp"
+                                android:src="@drawable/ic_chevron_left"
+                                app:tint="@color/home_text_title" />
+
+                            <TextView
+                                android:id="@+id/tv_month_year"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:textColor="@color/home_text_title"
+                                android:textSize="14sp"
+                                android:textStyle="bold"
+                                tools:text="February - 2023" />
+
+                            <ImageButton
+                                android:id="@+id/btn_month_next"
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:background="@drawable/bg_home_quick_outline"
+                                android:contentDescription="@string/manual_input_next_month"
+                                android:padding="8dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/home_text_title" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:orientation="horizontal">
+
+                            <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_mo" android:textColor="@color/home_text_title" />
+                            <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_tu" android:textColor="@color/home_text_title" />
+                            <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_we" android:textColor="@color/home_text_title" />
+                            <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_th" android:textColor="@color/home_text_title" />
+                            <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_fr" android:textColor="@color/home_text_title" />
+                            <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_sa" android:textColor="@color/home_text_title" />
+                            <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_su" android:textColor="@color/home_text_title" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/ll_date_strip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="@string/add_income_label_title" android:textColor="@color/home_tab_unselected" android:textSize="16sp" android:textStyle="bold" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_add_income_input"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="14dp">
+
+                    <EditText
+                        android:id="@+id/et_income_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@android:color/transparent"
+                        android:inputType="text"
+                        android:text="@string/add_income_hint_title"
+                        android:textColor="@color/home_text_title"
+                        android:textSize="29px" />
+                </LinearLayout>
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/add_income_label_amount" android:textColor="@color/home_tab_unselected" android:textSize="16sp" android:textStyle="bold" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_add_income_input"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="14dp">
+
+                    <EditText
+                        android:id="@+id/et_amount"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        android:inputType="number"
+                        android:text="@string/add_income_hint_amount"
+                        android:textColor="@color/home_text_title"
+                        android:textSize="29px" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/add_income_currency"
+                        android:textColor="@color/home_tab_unselected"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/add_income_label_category" android:textColor="@color/home_tab_unselected" android:textSize="16sp" android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:id="@+id/btn_add_category"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_saving_dashed_placeholder">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="+" android:textColor="@color/home_text_muted" android:textSize="24sp" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/chip_salary"
+                        android:layout_width="76dp"
+                        android:layout_height="56dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_manual_category_chip_unselected"
+                        android:gravity="center"
+                        android:text="@string/add_income_category_salary"
+                        android:textColor="@color/home_text_title"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/chip_rewards"
+                        android:layout_width="90dp"
+                        android:layout_height="56dp"
+                        android:background="@drawable/bg_home_savings_gradient"
+                        android:gravity="center"
+                        android:text="@string/add_income_category_rewards"
+                        android:textColor="@color/white"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_submit"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="40dp"
+                    android:layout_marginBottom="20dp"
+                    android:background="@drawable/bg_home_savings_gradient"
+                    android:text="@string/add_income_submit"
+                    android:textAllCaps="true"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="135dp"
+                    android:layout_height="5dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_bottom_indicator_dark" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</layout>

@@ -7,9 +7,7 @@ import com.google.firebase.auth.UserProfileChangeRequest
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentAccountInfoBinding
-import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
-import com.proptit.mad.ultis.syncFooterTabHighlight
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -24,11 +22,6 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
 
     @Inject
     lateinit var auth: FirebaseAuth
-
-    override fun onResume() {
-        super.onResume()
-        binding?.includeBottomFooter?.syncFooterTabHighlight(findNavController().currentDestination?.id)
-    }
 
     override fun setupUI() {
         super.setupUI()
@@ -54,8 +47,6 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
-            includeBottomFooter.bindFooterNavigation(findNavController())
-
             btnBack.setOnSingleClickListener { findNavController().popBackStack() }
 
             btnEditAvatar.setOnSingleClickListener {
