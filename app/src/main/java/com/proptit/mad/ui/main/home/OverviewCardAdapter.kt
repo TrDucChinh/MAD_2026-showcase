@@ -15,9 +15,17 @@ data class OverviewCardUi(
     val title: String,
     val amount: String,
     val isGradient: Boolean,
+    val action: OverviewCardAction = OverviewCardAction.NONE,
 )
 
-class OverviewCardAdapter : ListAdapter<OverviewCardUi, OverviewCardAdapter.VH>(
+enum class OverviewCardAction {
+    NONE,
+    OPEN_TOTAL_EXPENSE,
+}
+
+class OverviewCardAdapter(
+    private val onCardClick: (OverviewCardUi) -> Unit = {},
+) : ListAdapter<OverviewCardUi, OverviewCardAdapter.VH>(
     object : DiffUtil.ItemCallback<OverviewCardUi>() {
         override fun areItemsTheSame(a: OverviewCardUi, b: OverviewCardUi) =
             a.title == b.title && a.isGradient == b.isGradient
@@ -36,7 +44,7 @@ class OverviewCardAdapter : ListAdapter<OverviewCardUi, OverviewCardAdapter.VH>(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        holder.bind(getItem(position))
+        holder.bind(getItem(position), onCardClick)
     }
 
     class VH(
@@ -45,9 +53,10 @@ class OverviewCardAdapter : ListAdapter<OverviewCardUi, OverviewCardAdapter.VH>(
 
         private val card: MaterialCardView get() = itemView as MaterialCardView
 
-        fun bind(item: OverviewCardUi) {
+        fun bind(item: OverviewCardUi, onCardClick: (OverviewCardUi) -> Unit) {
             itemBinding.tvCardLabel.text = item.title
             itemBinding.tvCardAmount.text = item.amount
+            itemView.setOnClickListener { onCardClick(item) }
             val ctx = itemView.context
             if (item.isGradient) {
                 card.setBackgroundResource(R.drawable.bg_home_gradient_blue)

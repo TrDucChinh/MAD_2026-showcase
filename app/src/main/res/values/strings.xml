@@ -20,6 +20,11 @@
     <string name="cd_home_add_transaction">Add transaction</string>
     <string name="cd_latest_entries_menu">Tùy chọn khác</string>
     <string name="cd_nav_settings">Settings</string>
+    <string name="expend_title">Tổng chi tiêu</string>
+    <string name="expend_month">Tháng 2 - 2023</string>
+    <string name="expend_summary">Bạn đã chi 60% tổng ngân sách</string>
+    <string name="expend_tab_spends">Chi tiêu</string>
+    <string name="expend_tab_categories">Danh mục</string>
     <string name="back_pressed_finish">Please press back again to quit</string>
 
     <!-- Input method -->

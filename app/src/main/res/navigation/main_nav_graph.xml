@@ -48,6 +48,9 @@
         <action
             android:id="@+id/action_homeFragment_to_inputMethodFragment"
             app:destination="@id/inputMethodFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_expendFragment"
+            app:destination="@id/expendFragment" />
         <deepLink
             app:uri="app://home"/>
     </fragment>

@@ -25,7 +25,11 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         get() = R.layout.fragment_home
     override val viewModel: HomeViewModel by viewModels()
 
-    private val overviewAdapter = OverviewCardAdapter()
+    private val overviewAdapter = OverviewCardAdapter { card ->
+        if (card.action == OverviewCardAction.OPEN_TOTAL_EXPENSE) {
+            findNavController().navigate(R.id.action_homeFragment_to_expendFragment)
+        }
+    }
     private val latestAdapter = LatestEntryAdapter()
 
     companion object {
@@ -89,6 +93,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
             title = getString(R.string.home_total_expense),
             amount = "5,050,000đ",
             isGradient = true,
+            action = OverviewCardAction.OPEN_TOTAL_EXPENSE,
         ),
         OverviewCardUi(
             title = getString(R.string.home_monthly_budget),
