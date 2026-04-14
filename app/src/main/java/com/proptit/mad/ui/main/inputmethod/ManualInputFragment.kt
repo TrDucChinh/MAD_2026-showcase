@@ -1,14 +1,18 @@
 package com.proptit.mad.ui.main.inputmethod
 
 import android.graphics.Typeface
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import com.google.android.flexbox.FlexboxLayout
 import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
@@ -18,11 +22,16 @@ import com.proptit.mad.domain.model.TransactionToSave
 import com.proptit.mad.domain.repository.CategoryRepository
 import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
+import com.proptit.mad.domain.suggestion.CategorySuggestionPort
+import com.proptit.mad.domain.usecase.settings.GetOrCreateUserSettingsUseCase
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
+
 @AndroidEntryPoint
 class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>() {
     @Inject
@@ -33,11 +42,24 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
     lateinit var walletRepository: WalletRepository
     @Inject
     lateinit var categoryRepository: CategoryRepository
+    @Inject
+    lateinit var getOrCreateUserSettings: GetOrCreateUserSettingsUseCase
+    @Inject
+    lateinit var categorySuggestionPort: CategorySuggestionPort
+
     override val layoutId: Int get() = R.layout.fragment_manual_input
     private val cal: Calendar = Calendar.getInstance()
     private var selectedDay: Int = cal.get(Calendar.DAY_OF_MONTH)
     private var selectedCategoryChip: TextView? = null
     private var selectedCategoryId: String = ""
+    private var loadedCategories: List<AppCategory> = emptyList()
+
+    /** Chỉ khi Firestore `is_auto_category == true` mới hiện khung gợi ý. Mặc định tắt cho đến khi tải xong. */
+    private var isAutoCategoryEnabled: Boolean = false
+
+    private var aiSuggestedCategoryId: String? = null
+    private var suggestJob: Job? = null
+
     private fun dp(v: Int): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
     override fun setupUI() {
@@ -47,8 +69,22 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
             etAmount.setText(getString(R.string.manual_demo_amount))
             refreshMonthLabel()
             rebuildDateStrip()
+            cardAiSuggestions.visibility = View.GONE
         }
         loadCategoriesFromFirestore()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val uid = firebaseAuth.currentUser?.uid ?: return
+        lifecycleScope.launch {
+            getOrCreateUserSettings(uid).onSuccess { isAutoCategoryEnabled = it.isAutoCategory }
+            if (!isAutoCategoryEnabled) {
+                hideAiSuggestionCard()
+            } else {
+                scheduleProcessDescriptionForAi()
+            }
+        }
     }
 
     override fun setupListener() {
@@ -69,6 +105,121 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
             }
             btnAddCategory.setOnSingleClickListener { openAddCategorySheet() }
             btnSubmit.setOnSingleClickListener { submitTransaction() }
+            setupAutoCategorySuggestionWatcher()
+        }
+    }
+
+    private fun FragmentManualInputBinding.setupAutoCategorySuggestionWatcher() {
+        etTransactionName.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                scheduleProcessDescriptionForAi()
+            }
+        })
+    }
+
+    private fun scheduleProcessDescriptionForAi() {
+        suggestJob?.cancel()
+        val b = binding ?: return
+
+        // Tắt trong Cài đặt: ẩn hẳn khung — giao diện như ban đầu
+        if (!isAutoCategoryEnabled) {
+            hideAiSuggestionCard()
+            return
+        }
+
+        b.tvAiSectionSubtitle.setText(R.string.manual_ai_suggestions_subtitle)
+        if (loadedCategories.isEmpty()) {
+            b.cardAiSuggestions.visibility = View.GONE
+            return
+        }
+
+        val text = b.etTransactionName.text?.toString()?.trim().orEmpty()
+        if (text.length < 2) {
+            hideAiSuggestionCard()
+            aiSuggestedCategoryId = null
+            return
+        }
+
+        b.cardAiSuggestions.visibility = View.VISIBLE
+        b.pbAiSuggesting.visibility = View.VISIBLE
+        b.flexAiSuggestionChips.removeAllViews()
+        b.tvAiEmpty.visibility = View.GONE
+
+        suggestJob = lifecycleScope.launch {
+            delay(450)
+            val amountStr = b.etAmount.text?.toString()?.trim().orEmpty()
+            val amount = amountStr.replace(",", "").toDoubleOrNull()
+            runCatching {
+                val ids = categorySuggestionPort.suggestCategoryIds(
+                    text,
+                    amount,
+                    loadedCategories,
+                    maxResults = 5,
+                )
+                b.pbAiSuggesting.visibility = View.GONE
+                if (ids.isEmpty()) {
+                    b.tvAiEmpty.setText(R.string.manual_ai_suggestions_need_other_category)
+                    b.tvAiEmpty.visibility = View.VISIBLE
+                    aiSuggestedCategoryId = null
+                    return@launch
+                }
+                b.tvAiEmpty.visibility = View.GONE
+                for (id in ids) {
+                    val cat = loadedCategories.find { it.id == id } ?: continue
+                    val chip = createAiSuggestionChip(cat.name, id)
+                    val lp = FlexboxLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    )
+                    lp.setMargins(0, dp(6), dp(8), 0)
+                    chip.layoutParams = lp
+                    b.flexAiSuggestionChips.addView(chip)
+                }
+                aiSuggestedCategoryId = ids.first()
+                b.selectCategoryChipById(ids.first())
+            }.onFailure {
+                b.pbAiSuggesting.visibility = View.GONE
+                b.tvAiEmpty.setText(R.string.manual_ai_suggestions_need_other_category)
+                b.tvAiEmpty.visibility = View.VISIBLE
+                aiSuggestedCategoryId = null
+            }
+        }
+    }
+
+    private fun hideAiSuggestionCard() {
+        binding?.apply {
+            cardAiSuggestions.visibility = View.GONE
+            pbAiSuggesting.visibility = View.GONE
+            flexAiSuggestionChips.removeAllViews()
+            tvAiEmpty.visibility = View.GONE
+        }
+    }
+
+    private fun createAiSuggestionChip(label: String, categoryId: String): TextView =
+        TextView(requireContext()).apply {
+            text = label
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            setBackgroundResource(R.drawable.bg_manual_category_chip_unselected)
+            setTextColor(requireContext().getColor(R.color.home_nav_active))
+            setOnSingleClickListener {
+                aiSuggestedCategoryId = categoryId
+                binding?.selectCategoryChipById(categoryId)
+            }
+        }
+
+    private fun FragmentManualInputBinding.selectCategoryChipById(categoryId: String) {
+        val row = llCategoryRow ?: return
+        for (i in 0 until row.childCount) {
+            val v = row.getChildAt(i)
+            if (v is TextView && v.tag == categoryId) {
+                selectCategoryChip(v)
+                return
+            }
         }
     }
 
@@ -113,6 +264,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
             llDateStrip.addView(tv)
         }
     }
+
     private fun createCategoryChip(category: AppCategory, selected: Boolean): TextView =
         TextView(requireContext()).apply {
             text = category.name
@@ -129,6 +281,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
             applyChipStyle(this, selected)
             setOnSingleClickListener { selectCategoryChip(this) }
         }
+
     private fun applyChipStyle(tv: TextView, selected: Boolean) {
         if (selected) {
             tv.setBackgroundResource(R.drawable.bg_home_savings_gradient)
@@ -138,12 +291,18 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
             tv.setTextColor(requireContext().getColor(R.color.home_text_title))
         }
     }
+
     private fun selectCategoryChip(tv: TextView) {
+        val tagId = (tv.tag as? String).orEmpty()
+        if (tagId.isNotEmpty() && tagId != aiSuggestedCategoryId) {
+            aiSuggestedCategoryId = null
+        }
         selectedCategoryChip?.let { applyChipStyle(it, false) }
         selectedCategoryChip = tv
         applyChipStyle(tv, true)
-        selectedCategoryId = (tv.tag as? String).orEmpty()
+        selectedCategoryId = tagId
     }
+
     private fun FragmentManualInputBinding.openAddCategorySheet() {
         val sheet = AddCategoryBottomSheet()
         sheet.onAdd = { name, type ->
@@ -157,20 +316,29 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                         Toast.makeText(requireContext(), R.string.change_pwd_error_generic, Toast.LENGTH_SHORT).show()
                         return@launch
                     }
+                    loadedCategories = loadedCategories + created
                     createCategoryChip(created, selected = false).also {
                         llCategoryRow.addView(it)
                         selectCategoryChip(it)
                     }
+                    scheduleProcessDescriptionForAi()
                 }
             }
         }
         sheet.show(childFragmentManager, AddCategoryBottomSheet::class.java.simpleName)
     }
+
     private fun loadCategoriesFromFirestore() {
         val uid = firebaseAuth.currentUser?.uid.orEmpty()
         if (uid.isBlank()) return
         lifecycleScope.launch {
+            getOrCreateUserSettings(uid)
+                .onSuccess { isAutoCategoryEnabled = it.isAutoCategory }
+                .onFailure {
+                    isAutoCategoryEnabled = false
+                }
             val categories = categoryRepository.getCategoriesForUser(uid, type = "expense")
+            loadedCategories = categories
             if (categories.isEmpty()) return@launch
             val addButton = binding?.btnAddCategory
             binding?.llCategoryRow?.removeAllViews()
@@ -183,8 +351,14 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                     selectedCategoryId = category.id
                 }
             }
+            if (!isAutoCategoryEnabled) {
+                binding?.cardAiSuggestions?.visibility = View.GONE
+            } else {
+                scheduleProcessDescriptionForAi()
+            }
         }
     }
+
     private fun FragmentManualInputBinding.submitTransaction() {
         val uid = firebaseAuth.currentUser?.uid
         if (uid.isNullOrBlank()) {
@@ -221,6 +395,9 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
         lifecycleScope.launch {
             try {
                 val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
+                val usedAiSuggestion = isAutoCategoryEnabled &&
+                    aiSuggestedCategoryId != null &&
+                    selectedCategoryId == aiSuggestedCategoryId
                 val tx = TransactionToSave(
                     userId = uid,
                     walletId = walletId,
@@ -235,7 +412,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                     source = "manual",
                     imageUrl = "",
                     ocrRawText = "",
-                    isAutoCategory = false,
+                    isAutoCategory = usedAiSuggestion,
                     isVerified = true,
                 )
                 receiptDataRepository.saveTransaction(tx)

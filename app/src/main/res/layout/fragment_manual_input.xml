@@ -235,6 +235,80 @@
                         android:textSize="15sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <!-- Gợi ý danh mục (hiện ngay dưới mô tả — dễ thấy khi gõ) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_ai_suggestions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/home_card_white"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/home_nav_active"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <TextView
+                            android:id="@+id/tv_ai_section_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/manual_ai_suggestions_title"
+                            android:textColor="@color/home_text_title"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_ai_section_subtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/manual_ai_suggestions_subtitle"
+                            android:textColor="@color/home_text_muted"
+                            android:textSize="12sp" />
+
+                        <ProgressBar
+                            android:id="@+id/pb_ai_suggesting"
+                            style="?android:attr/progressBarStyleSmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:indeterminate="true"
+                            android:visibility="gone"
+                            tools:visibility="visible" />
+
+                        <HorizontalScrollView
+                            android:id="@+id/hsv_ai_suggestions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:scrollbars="none">
+
+                            <com.google.android.flexbox.FlexboxLayout
+                                android:id="@+id/flex_ai_suggestion_chips"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                app:flexWrap="wrap"
+                                app:justifyContent="flex_start" />
+                        </HorizontalScrollView>
+
+                        <TextView
+                            android:id="@+id/tv_ai_empty"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/manual_ai_suggestions_empty"
+                            android:textColor="@color/home_text_muted"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

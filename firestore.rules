@@ -1,0 +1,57 @@
+rules_version = '2';
+
+/**
+ * Security rules cho Monex — collection `settings`:
+ * - Mỗi user chỉ đọc/ghi document có id = uid của chính họ.
+ * - Validate kiểu cơ bản: theme ∈ {light, dark}, is_auto_category là bool.
+ *
+ * Deploy: Firebase Console → Firestore → Rules, hoặc `firebase deploy --only firestore:rules`
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function validTheme(t) {
+      return t is string && (t == 'light' || t == 'dark');
+    }
+
+    function validSettingsCreate() {
+      return request.resource.data.keys().hasAll(['user_id', 'is_auto_category', 'theme', 'updated_at'])
+        && request.resource.data.user_id is string
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.is_auto_category is bool
+        && validTheme(request.resource.data.theme)
+        && request.resource.data.updated_at is timestamp;
+    }
+
+    function validSettingsUpdate() {
+      // Cho phép merge / update từng phần: chỉ kiểm tra field được gửi lên
+      let next = request.resource.data;
+      let prev = resource.data;
+      return (!('user_id' in next) || (next.user_id is string && next.user_id == request.auth.uid))
+        && (!('is_auto_category' in next) || next.is_auto_category is bool)
+        && (!('theme' in next) || validTheme(next.theme))
+        && (!('updated_at' in next) || next.updated_at is timestamp);
+    }
+
+    match /settings/{userId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId) && validSettingsCreate();
+
+      allow update: if isOwner(userId) && validSettingsUpdate();
+
+      allow delete: if isOwner(userId);
+    }
+
+    // QUAN TRỌNG: Merge file này vào rules Firestore hiện tại của bạn (wallets, categories, …).
+    // Không thêm `match /{document=**}` chặn toàn DB — sẽ làm hỏng các collection đã có.
+  }
+}

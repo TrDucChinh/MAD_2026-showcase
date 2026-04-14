@@ -1,20 +1,21 @@
 package com.proptit.mad.ui.setting
 
-import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.R
 import com.proptit.mad.common.BasePrefers
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentSettingBinding
+import com.proptit.mad.domain.model.AppTheme
 import com.proptit.mad.ultis.setOnSingleClickListener
 import com.proptit.mad.ultis.signOutAndNavigateToLogin
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import timber.log.Timber
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
@@ -28,11 +29,15 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
     @Inject
     lateinit var firebaseAuth: FirebaseAuth
 
+    private val viewModel: SettingViewModel by viewModels()
+
+    /** Tránh gọi Firebase khi đang gán switch từ ViewModel. */
+    private var suppressSwitchCallbacks = false
+
     companion object {
         fun newInstance(): SettingFragment {
-            val args = Bundle()
             val fragment = SettingFragment()
-            fragment.arguments = args
+            fragment.arguments = android.os.Bundle()
             return fragment
         }
 
@@ -42,11 +47,56 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
 
     override fun setupUI() {
         super.setupUI()
-        // Đồng bộ switch với SharedPreferences (gỡ listener tạm để tránh callback khi gán checked)
-        binding?.switchNotifications?.setOnCheckedChangeListener(null)
-        binding?.switchDarkMode?.setOnCheckedChangeListener(null)
-        binding?.switchNotifications?.isChecked = prefs.is_notification_scheduled
-        binding?.switchDarkMode?.isChecked = prefs.settingsDarkMode
+        // Trước khi Firestore trả về: theme & thông báo theo bộ nhớ cục bộ (offline / lần mở app trước).
+        binding?.apply {
+            switchNotifications.isChecked = prefs.is_notification_scheduled
+            switchDarkMode.isChecked = prefs.settingsDarkMode
+        }
+        bindViewModel()
+        viewModel.loadSettings()
+    }
+
+    private fun bindViewModel() {
+        viewModel.state.observe(viewLifecycleOwner) { st ->
+            binding?.loadingOverlay?.visibility =
+                if (st.loading) android.view.View.VISIBLE else android.view.View.GONE
+            st.settings?.let { applySettingsToSwitches(it) }
+        }
+        viewModel.successEvent.observe(viewLifecycleOwner) { ev ->
+            if (ev == SettingViewModel.SUCCESS_SAVED) {
+                Toast.makeText(
+                    requireContext(),
+                    R.string.settings_saved_firestore,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+        viewModel.errorEvent.observe(viewLifecycleOwner) { msg ->
+            val text = when (msg) {
+                SettingViewModel.ERROR_NOT_SIGNED_IN ->
+                    getString(R.string.auth_error_generic)
+
+                SettingViewModel.ERROR_LOAD ->
+                    getString(R.string.settings_error_load)
+
+                SettingViewModel.ERROR_SAVE ->
+                    getString(R.string.settings_error_save)
+
+                else -> msg
+            }
+            Toast.makeText(requireContext(), text, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun applySettingsToSwitches(settings: com.proptit.mad.domain.model.UserAppSettings) {
+        binding?.apply {
+            suppressSwitchCallbacks = true
+            switchAutoCategory.isChecked = settings.isAutoCategory
+            switchDarkMode.isChecked = settings.theme == AppTheme.DARK
+            suppressSwitchCallbacks = false
+            // Thông báo local (không Firestore) — giữ hành vi cũ
+            switchNotifications.isChecked = prefs.is_notification_scheduled
+        }
     }
 
     override fun setupListener() {
@@ -56,30 +106,34 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
                 findNavController().popBackStack()
             }
 
-            // 1. Tài khoản → thông tin tài khoản
             rowMyAccount.setOnSingleClickListener {
                 findNavController().navigate(R.id.accountInfoFragment)
             }
 
-            // 2. Thông báo
             switchNotifications.setOnCheckedChangeListener { _, isChecked ->
+                if (suppressSwitchCallbacks) return@setOnCheckedChangeListener
                 prefs.is_notification_scheduled = isChecked
             }
 
-            // 3. Chế độ tối
+            switchAutoCategory.setOnCheckedChangeListener { _, isChecked ->
+                if (suppressSwitchCallbacks) return@setOnCheckedChangeListener
+                viewModel.onAutoCategoryToggled(isChecked)
+            }
+
             switchDarkMode.setOnCheckedChangeListener { _, isChecked ->
+                if (suppressSwitchCallbacks) return@setOnCheckedChangeListener
+                // Áp dụng cục bộ ngay để UX mượt; nếu lưu Firestore lỗi ViewModel revert + applier
                 prefs.settingsDarkMode = isChecked
                 AppCompatDelegate.setDefaultNightMode(
                     if (isChecked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO,
                 )
+                viewModel.onDarkModeToggled(isChecked)
             }
 
-            // 4. Ngôn ngữ (chỉ lưu prefs + toast theo yêu cầu)
             rowLanguage.setOnSingleClickListener {
                 showLanguageDialog()
             }
 
-            // 5. Đăng xuất
             rowLogout.setOnSingleClickListener {
                 AlertDialog.Builder(requireContext())
                     .setMessage(R.string.auth_logout_confirm_message)
