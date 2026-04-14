@@ -3,6 +3,7 @@ package com.proptit.mad.ui.main.saving
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -10,8 +11,9 @@ import androidx.navigation.fragment.findNavController
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentAddIncomeBinding
+import com.proptit.mad.ui.main.inputmethod.AddCategoryBottomSheet
 import com.proptit.mad.ultis.setOnSingleClickListener
-import java.text.SimpleDateFormat
+import com.proptit.mad.ui.widget.AddSuccessDialogFragment
 import java.util.Calendar
 import java.util.Locale
 
@@ -42,17 +44,37 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
                 refreshMonthLabel()
                 rebuildWeekStrip()
             }
+            btnAddCategory.setOnSingleClickListener { showAddCategorySheet() }
             chipSalary.setOnSingleClickListener { selectCategoryChip(isRewards = false) }
             chipRewards.setOnSingleClickListener { selectCategoryChip(isRewards = true) }
             btnSubmit.setOnSingleClickListener {
-                Toast.makeText(
-                    requireContext(),
-                    getString(R.string.add_income_saved_date, formatSelectedDate()),
-                    Toast.LENGTH_SHORT,
-                ).show()
-                findNavController().popBackStack()
+                showSuccessPopup()
             }
         }
+    }
+
+    private fun showSuccessPopup() {
+        val dialog = AddSuccessDialogFragment()
+        dialog.onContinue = {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.add_income_saved_date, formatSelectedDate()),
+                Toast.LENGTH_SHORT,
+            ).show()
+            findNavController().popBackStack()
+        }
+        dialog.show(parentFragmentManager)
+    }
+
+    private fun showAddCategorySheet() {
+        val sheet = AddCategoryBottomSheet()
+        sheet.defaultTypeLabel = getString(R.string.add_category_type_income)
+        sheet.onAdd = { name, _ ->
+            val chip = createCategoryChip(name)
+            binding?.llCategoryRow?.addView(chip)
+            selectDynamicChip(chip)
+        }
+        sheet.show(childFragmentManager, AddCategoryBottomSheet::class.java.simpleName)
     }
 
     private fun selectCategoryChip(isRewards: Boolean) {
@@ -71,8 +93,43 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
         }
     }
 
+    private fun createCategoryChip(label: String): TextView {
+        return TextView(requireContext()).apply {
+            text = label
+            textSize = 14f
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(56),
+            ).apply {
+                marginEnd = dp(12)
+            }
+            setPadding(dp(20), 0, dp(20), 0)
+            setBackgroundResource(R.drawable.bg_manual_category_chip_unselected)
+            setTextColor(requireContext().getColor(R.color.home_text_title))
+            setOnSingleClickListener { selectDynamicChip(this) }
+        }
+    }
+
+    private fun selectDynamicChip(selected: TextView) {
+        binding?.apply {
+            val count = llCategoryRow.childCount
+            for (index in 0 until count) {
+                val view = llCategoryRow.getChildAt(index)
+                if (view is TextView && view.id != R.id.btn_add_category) {
+                    view.setBackgroundResource(R.drawable.bg_manual_category_chip_unselected)
+                    view.setTextColor(requireContext().getColor(R.color.home_text_title))
+                }
+            }
+            selected.setBackgroundResource(R.drawable.bg_home_savings_gradient)
+            selected.setTextColor(requireContext().getColor(R.color.white))
+        }
+    }
+
     private fun refreshMonthLabel() {
-        binding?.tvMonthYear?.text = SimpleDateFormat("MMMM - yyyy", Locale.ENGLISH).format(selectedDate.time)
+        val month = selectedDate.get(Calendar.MONTH) + 1
+        val year = selectedDate.get(Calendar.YEAR)
+        binding?.tvMonthYear?.text = getString(R.string.manual_month_year, month, year)
     }
 
     private fun rebuildWeekStrip() {
@@ -128,7 +185,13 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
     }
 
     private fun formatSelectedDate(): String {
-        return SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(selectedDate.time)
+        return String.format(
+            Locale.getDefault(),
+            "%02d/%02d/%04d",
+            selectedDate.get(Calendar.DAY_OF_MONTH),
+            selectedDate.get(Calendar.MONTH) + 1,
+            selectedDate.get(Calendar.YEAR),
+        )
     }
 
     private fun dp(value: Int): Int {

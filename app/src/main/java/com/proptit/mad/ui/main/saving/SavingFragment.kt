@@ -58,6 +58,9 @@ class SavingFragment : BaseFragmentNotRequireVM<FragmentSavingBinding>() {
             cardAddIncome.setOnSingleClickListener {
                 findNavController().navigate(R.id.action_savingFragment_to_addIncomeFragment)
             }
+            cardAddExpense.setOnSingleClickListener {
+                findNavController().navigate(R.id.action_savingFragment_to_addExpenseFragment)
+            }
         }
     }
 }

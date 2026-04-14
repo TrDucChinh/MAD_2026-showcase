@@ -54,6 +54,9 @@
         <action
             android:id="@+id/action_homeFragment_to_savingFragment"
             app:destination="@id/savingFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_addBudgetFragment"
+            app:destination="@id/addBudgetFragment" />
         <deepLink
             app:uri="app://home"/>
     </fragment>
@@ -273,6 +276,9 @@
         <action
             android:id="@+id/action_savingFragment_to_addIncomeFragment"
             app:destination="@id/addIncomeFragment" />
+        <action
+            android:id="@+id/action_savingFragment_to_addExpenseFragment"
+            app:destination="@id/addExpenseFragment" />
     </fragment>
 
     <fragment
@@ -280,6 +286,18 @@
         android:name="com.proptit.mad.ui.main.saving.AddIncomeFragment"
         android:label="Add Income Fragment"
         tools:layout="@layout/fragment_add_income" />
+
+    <fragment
+        android:id="@+id/addExpenseFragment"
+        android:name="com.proptit.mad.ui.main.saving.AddExpenseFragment"
+        android:label="Add Expense Fragment"
+        tools:layout="@layout/fragment_add_expense" />
+
+    <fragment
+        android:id="@+id/addBudgetFragment"
+        android:name="com.proptit.mad.ui.main.saving.AddBudgetFragment"
+        android:label="Add Budget Fragment"
+        tools:layout="@layout/fragment_add_budget" />
 
     <fragment
         android:id="@+id/receiptScanFragment"

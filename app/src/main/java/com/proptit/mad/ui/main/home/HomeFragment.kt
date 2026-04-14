@@ -72,7 +72,9 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
                 findNavController().navigate(R.id.action_homeFragment_to_savingFragment)
             }
             btnAlert.setOnSingleClickListener { }
-            btnBudget.setOnSingleClickListener { }
+            btnBudget.setOnSingleClickListener {
+                findNavController().navigate(R.id.action_homeFragment_to_addBudgetFragment)
+            }
             btnLatestMenu.setOnSingleClickListener { }
         }
     }

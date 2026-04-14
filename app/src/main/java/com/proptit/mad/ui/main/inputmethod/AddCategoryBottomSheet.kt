@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.Toast
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.proptit.mad.R
@@ -17,6 +16,7 @@ import com.proptit.mad.ultis.setOnSingleClickListener
 class AddCategoryBottomSheet : BottomSheetDialogFragment() {
 
     var onAdd: ((name: String, typeLabel: String) -> Unit)? = null
+    var defaultTypeLabel: String? = null
 
     private var _binding: BottomSheetAddCategoryBinding? = null
     private val binding get() = _binding!!
@@ -30,9 +30,18 @@ class AddCategoryBottomSheet : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         val expense = getString(R.string.add_category_type_expense)
         val income = getString(R.string.add_category_type_income)
-        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, listOf(expense, income))
-        binding.actCategoryType.setAdapter(adapter)
-        binding.actCategoryType.setText(expense, false)
+        var selectedType = defaultTypeLabel ?: expense
+        binding.actCategoryType.text = selectedType
+
+        binding.layoutCategoryType.setOnSingleClickListener {
+            val dialog = CategoryTypeDialogFragment()
+            dialog.selectedType = selectedType
+            dialog.onTypeSelected = { type ->
+                selectedType = type
+                binding.actCategoryType.text = type
+            }
+            dialog.show(parentFragmentManager)
+        }
 
         binding.btnAdd.setOnSingleClickListener {
             val name = binding.etCategoryName.text?.toString()?.trim().orEmpty()
@@ -40,8 +49,7 @@ class AddCategoryBottomSheet : BottomSheetDialogFragment() {
                 Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
                 return@setOnSingleClickListener
             }
-            val type = binding.actCategoryType.text?.toString().orEmpty()
-            onAdd?.invoke(name, type)
+            onAdd?.invoke(name, selectedType)
             dismiss()
         }
     }

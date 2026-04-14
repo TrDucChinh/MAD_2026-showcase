@@ -121,6 +121,7 @@
                     </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_add_expense"
                         android:layout_width="0dp"
                         android:layout_height="86dp"
                         android:layout_weight="1"
