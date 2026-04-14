@@ -284,6 +284,17 @@
     <string name="setting_language_saved">Đã lưu: %1$s</string>
     <string name="setting_lang_display_vi">Tiếng Việt</string>
     <string name="setting_lang_display_en">English</string>
+    <string name="setting_ai_category_title">Gợi ý danh mục tự động</string>
+    <string name="setting_ai_category_desc">Khi bật, app gợi ý danh mục khi bạn nhập giao dịch thủ công. Bạn vẫn có thể đổi danh mục bất cứ lúc nào.</string>
+    <string name="settings_saved_firestore">Đã lưu cài đặt</string>
+    <string name="settings_error_load">Không tải được cài đặt. Đang dùng chế độ cục bộ.</string>
+    <string name="settings_error_save">Không lưu được. Thử lại khi có mạng.</string>
+    <string name="manual_input_ai_suggested">Gợi ý: %1$s</string>
+    <string name="manual_ai_suggestions_title">Gợi ý danh mục</string>
+    <string name="manual_ai_suggestions_subtitle">Dựa trên mô tả bạn nhập — chạm chip để chọn (có thể đổi ở danh sách bên dưới).</string>
+    <string name="manual_ai_suggestions_empty">Chưa đoán được danh mục phù hợp — hãy chọn chip bên dưới.</string>
+    <string name="manual_ai_suggestions_off">Bật «Gợi ý danh mục tự động» trong Cài đặt để xem gợi ý.</string>
+    <string name="manual_ai_suggestions_need_other_category">Thêm ít nhất một danh mục tên «Khác» (hoặc tương tự) để dùng gợi ý mặc định khi không khớp từ khóa.</string>
     <string name="profile_placeholder_hint">Đây là màn hình hồ sơ (placeholder). Bạn có thể bổ sung thông tin người dùng sau.</string>
     <string name="account_info_title">Cài đặt</string>
     <string name="account_display_name_hint">Tên hiển thị</string>

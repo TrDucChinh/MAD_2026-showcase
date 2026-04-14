@@ -10,8 +10,13 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.PermissionChecker
 import androidx.navigation.NavController
 import androidx.navigation.NavOptions
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
+import com.google.firebase.auth.FirebaseAuth
+import com.proptit.mad.common.UserAppSettingsThemeApplier
+import com.proptit.mad.domain.usecase.settings.GetOrCreateUserSettingsUseCase
 import com.proptit.mad.ultis.AppManager
+import kotlinx.coroutines.launch
 import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.NetworkState
 import com.proptit.mad.common.BasePrefers
@@ -39,6 +44,15 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
 
     @Inject
     lateinit var basePrefers: BasePrefers
+
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
+
+    @Inject
+    lateinit var getOrCreateUserSettings: GetOrCreateUserSettingsUseCase
+
+    @Inject
+    lateinit var userAppSettingsThemeApplier: UserAppSettingsThemeApplier
 
     private var navController: NavController? = null
     override val layoutId: Int
@@ -74,6 +88,7 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
         }
         checkNetworkState()
         requestPermissionAndroid13()
+        syncRemoteSettingsForLoggedInUser()
         //fixme: Ver1 No Ads
 //        remoteConfig.initAdsComplete.observeTrue(this) {
 //            loadAndShowCMP {
@@ -84,6 +99,16 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
 //        }
         //fixme: Ver2 Ads
         registerBackPress()
+    }
+
+    /** Đồng bộ theme (và cache prefs) từ Firestore khi đã đăng nhập — đa thiết bị nhất quán. */
+    private fun syncRemoteSettingsForLoggedInUser() {
+        val uid = firebaseAuth.currentUser?.uid ?: return
+        lifecycleScope.launch {
+            getOrCreateUserSettings(uid).onSuccess { settings ->
+                userAppSettingsThemeApplier.apply(settings)
+            }
+        }
     }
 
     private fun registerBackPress() {

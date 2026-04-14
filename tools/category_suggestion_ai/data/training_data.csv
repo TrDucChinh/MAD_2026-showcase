@@ -1,0 +1,113 @@
+text,category
+"an com trua",Food
+"an pho sang",Food
+"bun bo hue",Food
+"tra sua tran chau",Food
+"ca phe den da",Food
+"banh mi thit",Food
+"com tam suon bi cha",Food
+"lau thai",Food
+"buffet toi",Food
+"an vat dem khuya",Food
+"goi do an",Food
+"ship grab food",Food
+"tiec sinh nhat banh kem",Food
+"nuoc ngot lon",Food
+"bia hoi",Food
+"rau cu qua cho",Food
+"thit heo thit bo",Food
+"hai san tuoi",Food
+"do hop",Food
+"mi tom",Food
+"sua tuoi hop",Food
+"keo banh snack",Food
+"do uong tra dao",Food
+"an sang buffet khach san",Food
+"tiec cuoi nha hang",Food
+"do xang xe may",Transport
+"do xang o to",Transport
+"grab di hoc",Transport
+"grab di lam",Transport
+"be xe om",Transport
+"ve xe bus thang",Transport
+"phi gui xe may",Transport
+"phi bai dau xe",Transport
+"thue xe may di choi",Transport
+"tau hoa ve que",Transport
+"ve may bay noi dia",Transport
+"taxi san bay",Transport
+"phi cau duong bot",Transport
+"xe buyt cong cong",Transport
+"metro ve ngay",Transport
+"thue o to tu lai",Transport
+"grab car di hop",Transport
+"goi xe cong nghe",Transport
+"phi bao tri xe",Transport
+"mua ao moi",Shopping
+"mua giay the thao",Shopping
+"mua tui xach",Shopping
+"sam tet quan ao",Shopping
+"mua dien thoai",Shopping
+"phu kien op lung",Shopping
+"mua laptop",Shopping
+"hang sieu thi tuan",Shopping
+"do dung ca nhan",Shopping
+"my pham cham soc da",Shopping
+"nuoc hoa",Shopping
+"do choi tre em",Shopping
+"sach vtp",Shopping
+"do gia dung nho",Shopping
+"black friday sale",Shopping
+"order shopee hang loat",Shopping
+"dong tien dien thang 3",Bills
+"dong nuoc sinh hoat",Bills
+"internet wifi nha",Bills
+"cuoc dien thoai di dong",Bills
+"phi quan ly chung cu",Bills
+"tien thue nha",Bills
+"bao hiem xe may",Bills
+"bao hiem suc khoe",Bills
+"phi ngan hang hang thang",Bills
+"netflix spotify",Bills
+"goi data di dong",Bills
+"phi bao tri dien thoai tra gop",Bills
+"gas tu bep",Bills
+"ve xem phim rap",Entertainment
+"game steam mua",Entertainment
+"karaoke ban",Entertainment
+"cong vien giai tri",Entertainment
+"ve concert",Entertainment
+"club dem",Entertainment
+"su kien ho nhac",Entertainment
+"choi bowling",Entertainment
+"xem bong da bar",Entertainment
+"thue sach online",Entertainment
+"phong gym goi thang",Health
+"kham tong quat benh vien",Health
+"mua thuoc ke don",Health
+"bo sung vitamin",Health
+"nha khoa tay trang",Health
+"mat kinh can",Health
+"tiem chung vaccine",Health
+"bac si tu van online",Health
+"vat ly tri lieu",Health
+"hoc tieng anh online",Education
+"hoc lap trinh khoa",Education
+"sach giao trinh dai hoc",Education
+"hoc phi thang",Education
+"khoa ky nang mem",Education
+"thu vien tai lieu",Education
+"du thi chung chi",Education
+"luong thang 4 chuyen khoan",Salary
+"thuong tet cong ty",Salary
+"hoa hong ban hang",Salary
+"thu nhap freelance thiet ke",Salary
+"thu lai dau tu co tuc",Salary
+"thuong du an",Salary
+"tip khach hang",Salary
+"ho tro covid luong",Salary
+"chi khac khong ro",Other
+"chuyen khoan ban be ho tro",Other
+"quyen gop tu thien",Other
+"phi le phi nho",Other
+"mat tien rac",Other

@@ -4,6 +4,11 @@
 
     <data />
 
+    <!-- Overlay loading + nội dung; đồng bộ với SettingViewModel -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <!-- Cùng pattern với fragment_input_method: home_bg + header + scroll + padding bottom cho bottom nav -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -166,7 +171,68 @@
                         android:layout_marginStart="68dp"
                         android:background="@color/neutral20" />
 
-                    <!-- 3. Chế độ tối -->
+                    <!-- 3. Gợi ý danh mục (AI) — đồng bộ Firestore settings.is_auto_category -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:minHeight="52dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="10dp">
+
+                        <FrameLayout
+                            android:layout_width="40dp"
+                            android:layout_height="40dp">
+
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_result_tag"
+                                app:tint="@color/home_text_muted" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/setting_ai_category_title"
+                                android:textColor="@color/home_text_title"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:lineSpacingExtra="2dp"
+                                android:text="@string/setting_ai_category_desc"
+                                android:textColor="@color/home_text_muted"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchAutoCategory"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="68dp"
+                        android:background="@color/neutral20" />
+
+                    <!-- 4. Chế độ tối -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -212,7 +278,7 @@
                         android:layout_marginStart="68dp"
                         android:background="@color/neutral20" />
 
-                    <!-- 4. Ngôn ngữ -->
+                    <!-- 5. Ngôn ngữ -->
                     <LinearLayout
                         android:id="@+id/rowLanguage"
                         android:layout_width="match_parent"
@@ -262,7 +328,7 @@
                         android:layout_marginStart="68dp"
                         android:background="@color/neutral20" />
 
-                    <!-- 5. Đăng xuất -->
+                    <!-- 6. Đăng xuất -->
                     <LinearLayout
                         android:id="@+id/rowLogout"
                         android:layout_width="match_parent"
@@ -303,4 +369,21 @@
         </androidx.core.widget.NestedScrollView>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <FrameLayout
+            android:id="@+id/loadingOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#33000000"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone">
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:indeterminate="true" />
+        </FrameLayout>
+    </FrameLayout>
 </layout>
