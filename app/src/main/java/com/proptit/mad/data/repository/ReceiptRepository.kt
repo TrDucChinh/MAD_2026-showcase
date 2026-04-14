@@ -6,6 +6,7 @@ import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -202,7 +203,53 @@ class ReceiptRepository @Inject constructor(
             "updated_at"       to Timestamp.now(),
         )
         db.collection("transactions").document(txId).set(data).await()
+
+        // Cập nhật các counter trên wallet document (atomic, không cần đọc trước)
+        if (tx.walletId.isNotBlank()) {
+            try {
+                val walletRef = db.collection(COLLECTION_WALLETS).document(tx.walletId)
+                val updates = hashMapOf<String, Any>()
+
+                when (tx.type) {
+                    "expense" -> {
+                        updates["total_spending"] = FieldValue.increment(tx.amount.toDouble())
+                        // monthly_spending_YYYY_MM — tính theo tháng của field date ("YYYY-MM-DD")
+                        val monthKey = monthKeyFromDate(tx.date)
+                        if (monthKey != null) {
+                            updates["monthly_spending_$monthKey"] = FieldValue.increment(tx.amount.toDouble())
+                        }
+                    }
+                    "income" -> {
+                        updates["total_income"] = FieldValue.increment(tx.amount.toDouble())
+                        updates["balance"] = FieldValue.increment(tx.amount.toDouble())
+                    }
+                }
+
+                if (updates.isNotEmpty()) {
+                    walletRef.update(updates).await()
+                    Timber.d(
+                        "saveTransaction: wallet updated type=%s amount=%d walletId=%s",
+                        tx.type, tx.amount, tx.walletId
+                    )
+                }
+            } catch (e: Exception) {
+                Timber.w(e, "saveTransaction: cập nhật wallet thất bại walletId=%s", tx.walletId)
+            }
+        }
+
         return txId
+    }
+
+    /**
+     * Trích xuất "YYYY_MM" từ date string dạng "YYYY-MM-DD".
+     * Dùng làm suffix cho field monthly_spending trên wallet.
+     */
+    private fun monthKeyFromDate(date: String): String? {
+        val parts = date.trim().split("-")
+        if (parts.size < 2) return null
+        val year = parts[0].toIntOrNull() ?: return null
+        val month = parts[1].toIntOrNull() ?: return null
+        return "%04d_%02d".format(year, month)
     }
 
     override suspend fun saveScanLog(

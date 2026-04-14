@@ -9,11 +9,13 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
-import com.proptit.mad.data.local.entity.ExpendEntity
 import com.proptit.mad.databinding.FragmentManualInputBinding
-import com.proptit.mad.domain.usecase.ExpendUseCases
+import com.proptit.mad.domain.model.TransactionToSave
+import com.proptit.mad.domain.repository.ReceiptDataRepository
+import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -22,12 +24,19 @@ import javax.inject.Inject
 
 /**
  * Nhập tay: lịch, tên giao dịch, số tiền, category (chip + thêm mới), THÊM GIAO DỊCH.
+ * Lưu lên Firestore collection "transactions" và cộng counter vào wallet document.
  */
 @AndroidEntryPoint
 class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>() {
 
     @Inject
-    lateinit var expendUseCases: ExpendUseCases
+    lateinit var firebaseAuth: FirebaseAuth
+
+    @Inject
+    lateinit var receiptDataRepository: ReceiptDataRepository
+
+    @Inject
+    lateinit var walletRepository: WalletRepository
 
     override val layoutId: Int
         get() = R.layout.fragment_manual_input
@@ -153,7 +162,6 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
     }
 
     private fun selectCategoryChip(tv: TextView) {
-        val b = binding ?: return
         selectedCategoryChip?.let { applyChipStyle(it, false) }
         selectedCategoryChip = tv
         applyChipStyle(tv, true)
@@ -170,9 +178,16 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
     }
 
     private fun FragmentManualInputBinding.submitTransaction() {
-        val title = etTransactionName.text?.toString()?.trim().orEmpty()
+        val uid = firebaseAuth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val note = etTransactionName.text?.toString()?.trim().orEmpty()
         val amountStr = etAmount.text?.toString()?.trim().orEmpty()
-        if (title.isEmpty() || amountStr.isEmpty()) {
+
+        if (note.isEmpty() || amountStr.isEmpty()) {
             Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
             return
         }
@@ -186,22 +201,41 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
             Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
             return
         }
+
         cal.set(Calendar.DAY_OF_MONTH, selectedDay)
-        cal.set(Calendar.HOUR_OF_DAY, 12)
-        cal.set(Calendar.MINUTE, 0)
-        cal.set(Calendar.SECOND, 0)
-        cal.set(Calendar.MILLISECOND, 0)
-        val expend = ExpendEntity(
-            amount = amount,
-            category = category,
-            note = title,
-            date = cal.timeInMillis,
-            time = null,
+        // Date dạng "YYYY-MM-DD" để khớp với monthKeyFromDate trong ReceiptRepository
+        val dateStr = "%04d-%02d-%02d".format(
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            selectedDay,
         )
+        val timeStr = "%02d:%02d".format(
+            cal.get(Calendar.HOUR_OF_DAY),
+            cal.get(Calendar.MINUTE),
+        )
+
         showHideLoading(true)
         lifecycleScope.launch {
             try {
-                expendUseCases.add(expend)
+                val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
+                val tx = TransactionToSave(
+                    userId = uid,
+                    walletId = walletId,
+                    categoryId = category,
+                    amount = amount.toInt(),
+                    type = "expense",
+                    date = dateStr,
+                    time = timeStr,
+                    paymentMethod = "Tiền mặt",
+                    note = note,
+                    merchant = "",
+                    source = "manual",
+                    imageUrl = "",
+                    ocrRawText = "",
+                    isAutoCategory = false,
+                    isVerified = true,
+                )
+                receiptDataRepository.saveTransaction(tx)
                 Toast.makeText(requireContext(), R.string.manual_input_saved, Toast.LENGTH_SHORT).show()
                 findNavController().popBackStack()
             } catch (e: Exception) {

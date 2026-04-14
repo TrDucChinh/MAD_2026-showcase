@@ -11,6 +11,8 @@ import com.proptit.mad.core.mediaplayer.MediaPlayerHelper
 import com.proptit.mad.databinding.FragmentHomeBinding
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
+import java.text.NumberFormat
+import java.util.Locale
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -56,13 +58,39 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
             rvLatestEntries.adapter = latestAdapter
             rvLatestEntries.isNestedScrollingEnabled = false
 
-            overviewAdapter.submitList(sampleOverviewCards())
             latestAdapter.submitList(sampleLatestEntries())
         }
     }
 
     override fun setupData() {
         super.setupData()
+
+        // Observe tổng thu nhập
+        viewModel.totalIncome.observe(viewLifecycleOwner) { income ->
+            refreshOverviewCards(
+                income = income,
+                totalSpending = viewModel.totalSpending.value ?: 0.0,
+                monthlySpending = viewModel.monthlySpending.value ?: 0.0,
+            )
+        }
+
+        // Observe tổng chi tiêu (từ wallet)
+        viewModel.totalSpending.observe(viewLifecycleOwner) { spending ->
+            refreshOverviewCards(
+                income = viewModel.totalIncome.value ?: 0.0,
+                totalSpending = spending,
+                monthlySpending = viewModel.monthlySpending.value ?: 0.0,
+            )
+        }
+
+        // Observe chi tiêu tháng
+        viewModel.monthlySpending.observe(viewLifecycleOwner) { monthly ->
+            refreshOverviewCards(
+                income = viewModel.totalIncome.value ?: 0.0,
+                totalSpending = viewModel.totalSpending.value ?: 0.0,
+                monthlySpending = monthly,
+            )
+        }
     }
 
     override fun setupListener() {
@@ -79,24 +107,38 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         }
     }
 
-    private fun sampleOverviewCards(): List<OverviewCardUi> = listOf(
-        OverviewCardUi(
-            title = getString(R.string.home_total_salary),
-            amount = "10,000,000đ",
-            isGradient = false,
-        ),
-        OverviewCardUi(
-            title = getString(R.string.home_total_expense),
-            amount = "5,050,000đ",
-            isGradient = true,
-            action = OverviewCardAction.OPEN_TOTAL_EXPENSE,
-        ),
-        OverviewCardUi(
-            title = getString(R.string.home_monthly_budget),
-            amount = "2,500,000đ",
-            isGradient = false,
-        ),
-    )
+    private fun refreshOverviewCards(
+        income: Double,
+        totalSpending: Double,
+        monthlySpending: Double,
+    ) {
+        overviewAdapter.submitList(
+            listOf(
+                OverviewCardUi(
+                    title = getString(R.string.home_total_salary),
+                    amount = formatAmount(income),
+                    isGradient = false,
+                ),
+                OverviewCardUi(
+                    title = getString(R.string.home_total_expense),
+                    amount = formatAmount(totalSpending),
+                    isGradient = true,
+                    action = OverviewCardAction.OPEN_TOTAL_EXPENSE,
+                ),
+                OverviewCardUi(
+                    title = getString(R.string.home_monthly_budget),
+                    amount = formatAmount(monthlySpending),
+                    isGradient = false,
+                ),
+            )
+        )
+    }
+
+    /** Format số tiền sang dạng "10,000,000đ" */
+    private fun formatAmount(amount: Double): String {
+        val formatter = NumberFormat.getNumberInstance(Locale("vi", "VN"))
+        return "${formatter.format(amount.toLong())}đ"
+    }
 
     private fun sampleLatestEntries(): List<LatestEntryUi> = listOf(
         LatestEntryUi(

@@ -7,6 +7,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
+import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
@@ -49,6 +50,21 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
             setupCategoryDropdown(state.suggestedCategories)
         }
 
+        viewModel.saveResult.observe(viewLifecycleOwner) { result ->
+            when (result) {
+                is SaveResult.Success -> {
+                    viewModel.clearSaveResult()
+                    Toast.makeText(requireContext(), R.string.manual_input_saved, Toast.LENGTH_SHORT).show()
+                    findNavController().popBackStack(R.id.inputMethodFragment, true)
+                }
+                is SaveResult.Error -> {
+                    viewModel.clearSaveResult()
+                    Toast.makeText(requireContext(), result.message, Toast.LENGTH_LONG).show()
+                }
+                null -> Unit
+            }
+        }
+
         setupKeyboardAwareScroll()
         setupDismissKeyboardOnOutsideTap()
     }
@@ -63,7 +79,12 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
                 findNavController().popBackStack(R.id.inputMethodFragment, false)
             }
             btnSave.setOnSingleClickListener {
-                findNavController().navigate(R.id.expendFragment)
+                viewModel.saveTransaction(
+                    amountStr = etAmount.text?.toString().orEmpty(),
+                    category = etCategory.text?.toString().orEmpty(),
+                    dateDisplay = etDate.text?.toString().orEmpty(),
+                    note = etNote.text?.toString().orEmpty(),
+                )
             }
 
             etDate.setOnSingleClickListener { showDatePicker() }

@@ -3,6 +3,7 @@ package com.proptit.mad.ui.main.receipt
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.domain.model.LineItem
 import com.proptit.mad.domain.model.OcrUiState
 import com.proptit.mad.domain.model.ReceiptCategoryAllocation
@@ -25,8 +26,13 @@ import kotlin.system.measureTimeMillis
 @HiltViewModel
 class ReceiptViewModel @Inject constructor(
     private val repository: ReceiptDataRepository,
-    private val expendRepository: ExpendRepository
+    private val expendRepository: ExpendRepository,
+    private val auth: FirebaseAuth,
 ) : ViewModel() {
+
+    /** UID của user đang đăng nhập — mọi transaction đều dùng giá trị này. */
+    private val currentUserId: String
+        get() = auth.currentUser?.uid.orEmpty()
 
     private val _uiState = MutableStateFlow<OcrUiState>(OcrUiState.Idle)
     val uiState: StateFlow<OcrUiState> = _uiState
@@ -88,7 +94,8 @@ class ReceiptViewModel @Inject constructor(
         refreshCategorySuggestions()
     }
 
-    fun scanReceipt(imageUri: Uri, userId: String) {
+    fun scanReceipt(imageUri: Uri) {
+        val userId = currentUserId
         viewModelScope.launch {
             currentImageUri = imageUri
             _uiState.value = OcrUiState.Scanning
@@ -156,7 +163,6 @@ class ReceiptViewModel @Inject constructor(
     }
 
     fun saveSingleTransaction(
-        userId: String,
         walletId: String? = null,
         categoryId: String,
         amount: Int,
@@ -165,6 +171,7 @@ class ReceiptViewModel @Inject constructor(
         date: String,
         time: String? = null
     ) {
+        val userId = currentUserId
         val result = currentResult ?: return
         viewModelScope.launch {
             try {
@@ -233,7 +240,6 @@ class ReceiptViewModel @Inject constructor(
     }
 
     fun saveMultipleTransactions(
-        userId: String,
         walletId: String? = null,
         editedItems: List<LineItem>,
         totalAmountOverride: Int? = null,
@@ -242,6 +248,7 @@ class ReceiptViewModel @Inject constructor(
         merchantName: String? = null,
         note: String = ""
     ) {
+        val userId = currentUserId
         val result = currentResult ?: return
         viewModelScope.launch {
             try {

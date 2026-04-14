@@ -10,6 +10,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.proptit.mad.R
 import com.proptit.mad.domain.repository.AuthRepository
+import com.proptit.mad.domain.repository.WalletRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -24,6 +25,7 @@ class AuthFirestoreRepository @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
+    private val walletRepository: WalletRepository,
 ) : AuthRepository {
 
     /**
@@ -160,8 +162,18 @@ class AuthFirestoreRepository @Inject constructor(
                     provider = PROVIDER_EMAIL,
                     isVerified = verified,
                     onSuccess = {
-                        Timber.d("registerUser: hoàn tất Auth + Firestore cho uid=%s", uid)
-                        onSuccess()
+                        Timber.d("registerUser: Firestore user OK uid=%s, đang tạo wallet…", uid)
+                        walletRepository.createWallet(
+                            userId = uid,
+                            onSuccess = { walletId ->
+                                Timber.d("registerUser: wallet OK walletId=%s uid=%s", walletId, uid)
+                                onSuccess()
+                            },
+                            onError = { msg ->
+                                Timber.e("registerUser: tạo wallet lỗi uid=%s — %s", uid, msg)
+                                onError(msg)
+                            },
+                        )
                     },
                     onError = { msg ->
                         Timber.e("registerUser: Auth OK nhưng Firestore lỗi — %s", msg)

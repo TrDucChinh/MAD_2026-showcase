@@ -24,7 +24,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.R
 import com.proptit.mad.databinding.FragmentOcrSupermarketResultBinding
 import com.proptit.mad.domain.model.LineItem
@@ -35,7 +34,6 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
-import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -46,9 +44,6 @@ class OcrSupermarketResultFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: ReceiptViewModel by activityViewModels()
-
-    @Inject
-    lateinit var firebaseAuth: FirebaseAuth
 
     private var croppedImageUri: Uri? = null
     private var editedMerchant: String? = null
@@ -132,10 +127,8 @@ class OcrSupermarketResultFragment : Fragment() {
                 showSnackbar("Không có kết quả OCR để lưu")
                 return@setOnClickListener
             }
-            val userId = firebaseAuth.currentUser?.uid ?: "test_user"
             val itemsToSave = buildEditedItems(result)
             viewModel.saveMultipleTransactions(
-                userId = userId,
                 walletId = "default_wallet",
                 editedItems = itemsToSave,
                 totalAmountOverride = editedTotalAmount,

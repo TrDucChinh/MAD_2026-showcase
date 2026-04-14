@@ -2,8 +2,10 @@ package com.proptit.mad.di
 
 import com.proptit.mad.data.firebase.AuthFirestoreRepository
 import com.proptit.mad.data.firebase.PasswordChangeRepository
+import com.proptit.mad.data.firebase.WalletFirestoreRepository
 import com.proptit.mad.domain.repository.AuthRepository
 import com.proptit.mad.domain.repository.PasswordRepository
+import com.proptit.mad.domain.repository.WalletRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -25,4 +27,10 @@ abstract class FirebaseRepositoryModule {
     abstract fun bindPasswordRepository(
         impl: PasswordChangeRepository,
     ): PasswordRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWalletRepository(
+        impl: WalletFirestoreRepository,
+    ): WalletRepository
 }
