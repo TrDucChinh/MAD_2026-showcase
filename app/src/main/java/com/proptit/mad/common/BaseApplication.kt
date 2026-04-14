@@ -3,6 +3,7 @@ package com.proptit.mad.common
 import android.app.Application
 import android.content.Intent
 import android.os.Process
+import androidx.appcompat.app.AppCompatDelegate
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.proptit.mad.BuildConfig
 import com.proptit.mad.MainActivity
@@ -23,9 +24,18 @@ class BaseApplication : Application() {
         super.onCreate()
 //        Fresco.initialize(this)
         BasePrefers.initPrefs(applicationContext)
+        applyStoredNightMode()
         firebaseRemoteConfig.initRemoteConfig()
         setupTimber()
         if (BuildConfig.DEBUG.not()) handleException()
+    }
+
+    /** Áp dụng chế độ sáng/tối đã lưu trong [BasePrefers] khi khởi động app. */
+    private fun applyStoredNightMode() {
+        val dark = BasePrefers.getPrefsInstance().settingsDarkMode
+        AppCompatDelegate.setDefaultNightMode(
+            if (dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO,
+        )
     }
 
     /** Setup Timber Log*/

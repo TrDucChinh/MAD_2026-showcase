@@ -16,9 +16,18 @@ fun getLocalProps(key: String): String = Properties().apply {
     if (file.exists()) load(file.inputStream())
 }[key].toString()
 
+fun getOptionalLocalProp(key: String): String {
+    val properties = Properties()
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use(properties::load)
+    }
+    return properties.getProperty(key, "")
+}
+
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.jetbrains.kotlin.android)
+    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.google.hiltAndroid)
     alias(libs.plugins.google.devtoolsKsp)
     alias(libs.plugins.google.services)
@@ -46,6 +55,8 @@ android {
             abiFilters.addAll(arrayOf("armeabi", "armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
         }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"${getOptionalLocalProp("CLOUDINARY_CLOUD_NAME")}\"")
+        buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"${getOptionalLocalProp("CLOUDINARY_UPLOAD_PRESET")}\"")
     }
     applicationVariants.all {
         val outputFileName = rootProject.name +
@@ -56,7 +67,6 @@ android {
             val output = this as? BaseVariantOutputImpl
             output?.outputFileName = "${outputFileName}.apk"
         }
-        setProperty("archivesBaseName", outputFileName)
     }
 
     signingConfigs {
@@ -82,11 +92,11 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions {
-        jvmTarget = "1.8"
+        jvmTarget = "17"
     }
 
     bundle {
@@ -96,18 +106,21 @@ android {
     }
     buildFeatures {
         dataBinding = true
+        viewBinding = true
         buildConfig = true
     }
     packaging {
+        resources {
+            excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+        }
         resources.excludes.add("META-INF/*")
-        excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
     }
     flavorDimensions += "environment"
 
     productFlavors {
         create("dev") {
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "My App [DEV]")
+            resValue("string", "app_name", "Monex")
             firebaseAppDistribution {
                 artifactType = "APK"
                 releaseNotesFile = "./app/config/groups/ReleaseNote.txt"
@@ -203,6 +216,8 @@ dependencies {
 
     //firebase
     implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth.ktx)
+    implementation(libs.firebase.firestore.ktx)
     implementation(libs.firebase.config.ktx)
     implementation(libs.firebase.analytics.ktx)
     implementation(libs.firebase.messaging.ktx)
@@ -216,12 +231,27 @@ dependencies {
     implementation(libs.logging.interceptor)
     //Room
     implementation(libs.androidx.room.runtime)
-    annotationProcessor(libs.androidx.room.compiler)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.ktx)
 
     implementation(libs.dataStore)
     implementation(libs.dataStore.preferences)
+
+    // ── ML Kit — đọc chữ từ ảnh hóa đơn ────────────────────
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+ 
+    // ── Xử lý ảnh ───────────────────────────────────────────
+    // Crop ảnh trước khi gửi OCR
+    implementation("com.github.yalantis:ucrop:2.2.8")
+ 
+    // ── Upload ảnh lên Cloudinary ────────────────────────────
+    implementation("com.cloudinary:cloudinary-android:3.0.2")
+
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
+ 
+    // ── Activity Result API (camera/gallery) ─────────────────
+    implementation("androidx.activity:activity-ktx:1.8.2")
+    implementation("androidx.fragment:fragment-ktx:1.6.2")
 }
 
 tasks.register<GradleBuild>("distributionDev") {

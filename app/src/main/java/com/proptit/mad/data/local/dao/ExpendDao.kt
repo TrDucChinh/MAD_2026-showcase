@@ -23,4 +23,11 @@ interface ExpendDao {
 
     @Query("SELECT * FROM expends WHERE budgetId = :budgetId")
     fun getExpendsByBudgetId(budgetId: Int): Flow<List<ExpendEntity>>
-} 
+
+    @Query(
+        "SELECT DISTINCT TRIM(category) FROM expends " +
+            "WHERE category IS NOT NULL AND TRIM(category) != '' " +
+            "ORDER BY category COLLATE NOCASE"
+    )
+    suspend fun getDistinctCategories(): List<String>
+}

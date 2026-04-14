@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "696209454903",
+    "project_id": "mad-2026-bb41b",
+    "storage_bucket": "mad-2026-bb41b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:696209454903:android:274ae342701d8968fd0cb2",
+        "android_client_info": {
+          "package_name": "com.proptit.mad"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "REDACTED_FIREBASE_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:696209454903:android:25117eaad4d9b80bfd0cb2",
+        "android_client_info": {
+          "package_name": "com.proptit.mad.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "REDACTED_FIREBASE_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

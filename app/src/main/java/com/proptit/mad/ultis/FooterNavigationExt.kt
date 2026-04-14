@@ -1,0 +1,89 @@
+package com.proptit.mad.ultis
+
+import androidx.navigation.NavController
+import com.proptit.mad.R
+import com.proptit.mad.databinding.IncludeBottomFooterBinding
+
+fun IncludeBottomFooterBinding.bindFooterClicks(
+    onHome: () -> Unit = {},
+    onReport: () -> Unit = {},
+    onAdd: () -> Unit = {},
+    onNotification: () -> Unit = {},
+    onSettings: () -> Unit = {},
+) {
+    navHome.setOnSingleClickListener { onHome() }
+    navReport.setOnSingleClickListener { onReport() }
+    fabAdd.setOnSingleClickListener { onAdd() }
+    navNotification.setOnSingleClickListener { onNotification() }
+    navSettings.setOnSingleClickListener { onSettings() }
+}
+
+fun IncludeBottomFooterBinding.bindFooterNavigation(navController: NavController) {
+    navHome.setOnSingleClickListener {
+        if (!navController.popBackStack(R.id.homeFragment, false)) {
+            navController.navigate(R.id.homeFragment)
+        }
+    }
+
+    fabAdd.setOnSingleClickListener {
+        if (navController.currentDestination?.id != R.id.inputMethodFragment) {
+            navController.navigate(R.id.inputMethodFragment)
+        }
+    }
+
+    navSettings.setOnSingleClickListener {
+        when (navController.currentDestination?.id) {
+            R.id.settingFragment -> Unit
+            R.id.accountInfoFragment,
+            R.id.settingsChangePasswordFragment,
+            -> navController.popBackStack(R.id.settingFragment, false)
+            else -> navController.navigate(R.id.settingFragment)
+        }
+    }
+
+    // Destinations not added to nav graph yet.
+    navReport.setOnSingleClickListener { }
+    navNotification.setOnSingleClickListener { }
+
+    syncFooterTabHighlight(navController.currentDestination?.id)
+}
+
+/**
+ * Đồng bộ icon Home / Settings (active = [home_nav_active]) theo destination hiện tại.
+ * Gọi sau [bindFooterNavigation] hoặc khi cần (ví dụ `onResume`).
+ */
+fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
+    when (destinationId) {
+        R.id.homeFragment -> {
+            navHome.setImageResource(R.drawable.ic_home_home_active)
+            navHome.imageTintList = null
+            navSettings.setImageResource(R.drawable.ic_home_settings)
+            navSettings.imageTintList = null
+        }
+        R.id.settingFragment,
+        R.id.accountInfoFragment,
+        R.id.settingsChangePasswordFragment,
+        -> {
+            navHome.setImageResource(R.drawable.ic_home_home_inactive)
+            navHome.imageTintList = null
+            navSettings.setImageResource(R.drawable.ic_home_settings_active)
+            navSettings.imageTintList = null
+        }
+        R.id.inputMethodFragment,
+        R.id.manualInputFragment,
+        -> {
+            navHome.setImageResource(R.drawable.ic_home_home_inactive)
+            navHome.imageTintList = null
+            navSettings.setImageResource(R.drawable.ic_home_settings)
+            navSettings.imageTintList = null
+        }
+        else -> {
+            navHome.setImageResource(R.drawable.ic_home_home_inactive)
+            navHome.imageTintList = null
+            navSettings.setImageResource(R.drawable.ic_home_settings)
+            navSettings.imageTintList = null
+        }
+    }
+}
+
+

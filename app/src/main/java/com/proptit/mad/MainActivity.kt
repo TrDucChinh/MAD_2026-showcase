@@ -75,7 +75,6 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
 //            }
 //        }
         //fixme: Ver2 Ads
-        navController?.navigate(R.id.homeFragment)
         registerBackPress()
     }
 

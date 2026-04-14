@@ -17,4 +17,5 @@ class ExpendRepositoryImpl @Inject constructor(
     override fun getAllExpends(): Flow<List<ExpendEntity>> = dao.getAllExpends()
     override suspend fun getExpendById(id: Int): ExpendEntity? = dao.getExpendById(id)
     override fun getExpendsByBudgetId(budgetId: Int): Flow<List<ExpendEntity>> = dao.getExpendsByBudgetId(budgetId)
+    override suspend fun getDistinctCategories(): List<String> = dao.getDistinctCategories()
 }

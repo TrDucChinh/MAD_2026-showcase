@@ -1,6 +1,94 @@
 <resources>
-    <string name="app_name" translatable="false">PDF Reader – All PDF Viewer</string>
+    <string name="app_name" translatable="false">Monex</string>
+    <string name="brand_monex" translatable="false">monex</string>
+    <string name="home_overview_title">Overview</string>
+    <string name="home_total_salary">Total Salary</string>
+    <string name="home_total_expense">Total Expense</string>
+    <string name="home_monthly_budget">Monthly Budget</string>
+    <string name="home_savings">Savings</string>
+    <string name="home_alert">Alert</string>
+    <string name="home_budget">Budget</string>
+    <string name="home_latest_entries">Latest Entries</string>
+    <string name="home_nav_report">Report</string>
+    <string name="home_category_food">Food</string>
+    <string name="home_category_transport">Uber</string>
+    <string name="home_category_shopping">Shopping</string>
+    <string name="home_payment_google_pay">Google Pay</string>
+    <string name="home_payment_cash">Cash</string>
+    <string name="home_payment_paytm">Paytm</string>
+    <string name="cd_profile_avatar">Profile</string>
+    <string name="cd_home_add_transaction">Add transaction</string>
+    <string name="cd_latest_entries_menu">More options</string>
+    <string name="cd_nav_settings">Settings</string>
     <string name="back_pressed_finish">Please press back again to quit</string>
+
+    <!-- Input method -->
+    <string name="input_method_title">Thêm giao dịch</string>
+    <string name="input_method_prompt">Chọn cách bạn muốn nhập thông tin</string>
+    <string name="input_method_voice">Nhập bằng giọng nói</string>
+    <string name="input_method_voice_desc">Nói khoản chi của bạn</string>
+    <string name="input_method_manual">Nhập tay</string>
+    <string name="input_method_manual_desc">Điền form thủ công</string>
+    <string name="input_method_scan">Quét hóa đơn</string>
+    <string name="input_method_scan_desc">Chụp ảnh hóa đơn</string>
+    <string name="cd_input_method_back">Quay lại</string>
+    <string name="manual_input_title">Nhập tay</string>
+    <string name="manual_input_prev_month">Tháng trước</string>
+    <string name="manual_input_next_month">Tháng sau</string>
+    <string name="manual_weekday_2">T2</string>
+    <string name="manual_weekday_3">T3</string>
+    <string name="manual_weekday_4">T4</string>
+    <string name="manual_weekday_5">T5</string>
+    <string name="manual_weekday_6">T6</string>
+    <string name="manual_weekday_7">T7</string>
+    <string name="manual_weekday_cn">CN</string>
+    <string name="manual_input_transaction_label">Tên giao dịch</string>
+    <string name="manual_input_transaction_hint">Ví dụ: Đóng tiền học phí</string>
+    <string name="manual_demo_transaction">Đóng tiền học phí</string>
+    <string name="manual_demo_amount">15000000</string>
+    <string name="manual_input_amount_label">Tổng tiền</string>
+    <string name="manual_input_amount_hint">0</string>
+    <string name="manual_input_category_label">Category</string>
+    <string name="manual_input_add_category_symbol">+</string>
+    <string name="manual_input_submit">THÊM GIAO DỊCH</string>
+    <string name="manual_category_eat">Ăn uống</string>
+    <string name="manual_category_tuition">Học phí</string>
+    <string name="add_category_name_label">Tên</string>
+    <string name="add_category_name_hint">Lặt vặt</string>
+    <string name="add_category_type_label">Category Type</string>
+    <string name="add_category_type_expense">Chi tiêu</string>
+    <string name="add_category_type_income">Thu nhập</string>
+    <string name="add_category_btn">THÊM</string>
+    <string name="manual_input_saved">Đã thêm giao dịch</string>
+    <string name="manual_month_year">Thg %1$02d - %2$d</string>
+
+    <!-- Voice input -->
+    <string name="voice_input_title">Sẵn sàng ghi âm</string>
+    <string name="voice_input_desc">Nhấn nút và nói khoản chi của bạn</string>
+    <string name="voice_input_action">Bắt đầu ghi âm</string>
+    <string name="voice_input_action_stop">Dừng ghi âm</string>
+    <string name="voice_input_permission_denied">Cần quyền ghi âm để sử dụng tính năng này.</string>
+    <string name="voice_input_not_supported">Thiết bị này không hỗ trợ nhận dạng giọng nói.</string>
+    <string name="voice_input_listening">Đang nghe...</string>
+    <string name="voice_input_processing">Đang xử lý...</string>
+    <string name="voice_input_no_match">Không nhận diện được nội dung. Hãy thử lại.</string>
+    <string name="voice_input_error">Có lỗi xảy ra. Vui lòng thử lại.</string>
+    <string name="voice_input_cancel">Hủy</string>
+
+    <!-- AI processing -->
+    <string name="ai_processing_title">Đang xử lý giọng nói&#8230;</string>
+    <string name="ai_processing_preview_default">Hôm nay ăn trưa 35 nghìn..</string>
+    <string name="ai_processing_desc">AI đang phân tích và trích xuất thông tin từ giọng nói của bạn&#8230;</string>
+
+    <!-- Recognition result -->
+    <string name="recognition_result_title">Kết quả nhận diện</string>
+    <string name="recognition_result_quote_template">“%1$s”</string>
+    <string name="recognition_result_ai_hint">AI gợi ý danh mục dựa trên nội dung</string>
+    <string name="recognition_result_amount">Số tiền</string>
+    <string name="recognition_result_category">Danh mục</string>
+    <string name="recognition_result_date">Ngày</string>
+    <string name="recognition_result_note">Ghi chú</string>
+    <string name="recognition_result_save">Lưu giao dịch</string>
 
     <!--Setting-->
     <string name="setting_en_uk">English (UK)</string>
@@ -59,16 +147,138 @@
 
     <!-- Onboarding -->
     <string name="the_action_may_contain_advertising">The action may contain advertising</string>
-    <string name="ob1_title">Trendy Wallpapers</string>
-    <string name="ob2_title">Personalize Wallpaper Creation</string>
-    <string name="ob3_title">Set Wallpaper</string>
+    <string name="ob1_title">Ghi lại chi tiêu dễ dàng</string>
+    <string name="ob2_title">Quản lý tiền bạc đơn giản</string>
+    <string name="ob3_title">Theo dõi và phân tích dễ dàng</string>
     <string name="ob4_title">Many interesting Categories</string>
-    <string name="ob1_description">Explore hot trend wallpapers and real-time updates. Choose and download images you love.</string>
-    <string name="ob2_description">Customize your wallpaper using unique creation tools. Design wallpapers to your liking.</string>
-    <string name="ob3_description">Easily set your favorite wallpaper on your phone. Change your wallpaper anytime you want.</string>
+    <string name="ob1_description">Theo dõi mọi khoản chi hằng ngày của bạn để quản lý tài chính tốt hơn.</string>
+    <string name="ob2_description">Nhận thông báo khi chi tiêu vượt mức đặt ra.</string>
+    <string name="ob3_description">Hiểu rõ thói quen chi tiêu của bạn để tránh vượt quá ngân sách.</string>
     <string name="ob4_description">Let\'s explore 4k wallpapers with our hot themes now.</string>
-    <string name="next">Next</string>
-    <string name="get_started_btn">Get Started</string>
+    <string name="next">Tiep tuc</string>
+    <string name="get_started_btn">Bat dau</string>
+
+    <!-- Welcome / account choice -->
+    <string name="welcome_account_question">Bạn đã có tài khoản chưa?</string>
+    <string name="welcome_not_yet">Chưa</string>
+    <string name="welcome_has_account">Có rồi</string>
+
+    <!-- Auth -->
+    <string name="auth_hint_email">Email</string>
+    <string name="auth_hint_username">Tên đăng nhập</string>
+    <string name="auth_hint_password">Mật khẩu</string>
+    <string name="auth_hint_confirm_password">Xác nhận mật khẩu</string>
+    <string name="auth_register">Đăng ký</string>
+    <string name="auth_footer_prefix">Bạn đã có tài khoản? </string>
+    <string name="auth_footer_login_link">Đăng nhập ở đây</string>
+    <string name="auth_login">Đăng nhập</string>
+    <string name="auth_login_title">Đăng nhập</string>
+    <string name="register_success_title">Đăng ký thành công!</string>
+    <string name="register_success_back_login">Quay về đăng nhập</string>
+    <string name="auth_error_fill_all">Vui lòng điền đủ thông tin.</string>
+    <string name="auth_error_email">Email không hợp lệ.</string>
+    <string name="auth_error_password_match">Mật khẩu xác nhận không khớp.</string>
+    <string name="auth_error_password_short">Mật khẩu tối thiểu 6 ký tự.</string>
+    <string name="auth_error_full_name_empty">Vui lòng nhập họ tên.</string>
+    <string name="auth_register_success">Đăng ký thành công.</string>
+    <string name="auth_login_success">Đăng nhập thành công.</string>
+    <string name="auth_logout">Đăng xuất</string>
+    <string name="auth_logout_confirm_message">Bạn có chắc muốn đăng xuất?</string>
+    <string name="auth_error_generic">Đã có lỗi xảy ra. Vui lòng thử lại.</string>
+    <!-- Firebase Auth: CONFIGURATION_NOT_FOUND — cần bật Email/Password trên Console -->
+    <string name="auth_error_firebase_configuration">Chưa bật đăng nhập Email/Password trên Firebase. Vào Firebase Console → Authentication → Sign-in method → bật Email/Password → Lưu, rồi chạy lại app.</string>
+    <string name="auth_error_firebase_operation_not_allowed">Đăng nhập Email/Password chưa được bật trên Firebase Console.</string>
+    <string name="auth_error_email_already_in_use">Email này đã được đăng ký.</string>
+    <string name="auth_error_invalid_email">Email không hợp lệ.</string>
+    <string name="auth_error_weak_password">Mật khẩu quá yếu.</string>
+    <string name="auth_login_error_user_not_found">Email chưa tồn tại hoặc chưa đăng ký.</string>
+    <string name="auth_login_error_wrong_password">Mật khẩu không đúng.</string>
+    <string name="auth_login_error_email_or_password_wrong">Email hoặc mật khẩu không đúng.</string>
+    <string name="auth_login_error_user_disabled">Tài khoản này đã bị vô hiệu hóa.</string>
+
+    <!-- Đổi mật khẩu (OTP email) -->
+    <string name="change_pwd_title">Đổi mật khẩu</string>
+    <string name="change_pwd_subtitle_send">Chúng tôi sẽ gửi mã OTP 6 số tới email đăng nhập của bạn.</string>
+    <string name="change_pwd_email_label">Email</string>
+    <string name="change_pwd_send_otp">Gửi mã OTP</string>
+    <string name="change_pwd_otp_sent">Đã gửi mã OTP. Vui lòng kiểm tra Gmail (hoặc hộp thư spam).</string>
+    <string name="change_pwd_otp_title">Nhập mã OTP</string>
+    <string name="change_pwd_otp_body">Nhập mã 6 số đã gửi tới %1$s</string>
+    <string name="change_pwd_confirm_otp">Xác nhận</string>
+    <string name="change_pwd_new_title">Đặt mật khẩu mới</string>
+    <string name="change_pwd_new_subtitle">Nhập mật khẩu hiện tại và mật khẩu mới để hoàn tất.</string>
+    <string name="change_pwd_current">Mật khẩu hiện tại</string>
+    <string name="change_pwd_new">Mật khẩu mới</string>
+    <string name="change_pwd_confirm">Xác nhận mật khẩu mới</string>
+    <string name="change_pwd_submit">Đổi mật khẩu</string>
+    <string name="change_pwd_success">Đổi mật khẩu thành công.</string>
+    <string name="change_pwd_email_subject">Mã OTP đổi mật khẩu</string>
+    <string name="change_pwd_email_body">Mã OTP của bạn là: %1$s. Mã có hiệu lực trong 10 phút. Nếu không phải bạn, hãy bỏ qua email này.</string>
+    <string name="change_pwd_error_not_signed_in">Bạn chưa đăng nhập hoặc tài khoản không có email.</string>
+    <string name="change_pwd_error_generic">Đã có lỗi xảy ra. Vui lòng thử lại.</string>
+    <string name="change_pwd_error_otp_length">Vui lòng nhập đủ 6 số OTP.</string>
+    <string name="change_pwd_error_no_otp">Không tìm thấy mã OTP. Hãy gửi lại mã.</string>
+    <string name="change_pwd_error_otp_mismatch">Mã OTP không khớp tài khoản.</string>
+    <string name="change_pwd_error_otp_expired">Mã OTP đã hết hạn. Vui lòng gửi lại.</string>
+    <string name="change_pwd_error_otp_wrong">Mã OTP không đúng.</string>
+    <string name="change_pwd_error_verify_otp_first">Vui lòng xác nhận OTP trước khi đổi mật khẩu.</string>
+    <string name="change_pwd_error_otp_session_expired">Phiên xác nhận OTP đã hết hạn. Vui lòng gửi lại mã.</string>
+    <string name="change_pwd_error_current_wrong">Mật khẩu hiện tại không đúng.</string>
+    <string name="change_pwd_dev_otp_hint">[Dev] Mã OTP: %1$s</string>
+    <string name="setting_change_password">Đổi mật khẩu</string>
+    <string name="setting_screen_title">Cài đặt</string>
+    <string name="setting_my_account">Tài khoản của tôi</string>
+    <string name="setting_notifications">Thông báo</string>
+    <string name="setting_dark_mode">Chế độ tối</string>
+    <string name="setting_language_label">Ngôn ngữ</string>
+    <string name="setting_logout">Đăng xuất</string>
+    <string name="setting_language_dialog_title">Chọn ngôn ngữ</string>
+    <string name="setting_language_saved">Đã lưu: %1$s</string>
+    <string name="setting_lang_display_vi">Tiếng Việt</string>
+    <string name="setting_lang_display_en">English</string>
+    <string name="profile_placeholder_hint">Đây là màn hình hồ sơ (placeholder). Bạn có thể bổ sung thông tin người dùng sau.</string>
+    <string name="account_info_title">Cài đặt</string>
+    <string name="account_display_name_hint">Tên hiển thị</string>
+    <string name="account_email_hint">Email</string>
+    <string name="account_field_name">Tên</string>
+    <string name="account_field_gmail">Gmail</string>
+    <string name="account_field_phone">Số điện thoại</string>
+    <string name="account_btn_update_caps">CẬP NHẬT</string>
+    <string name="account_change_password">Đổi mật khẩu</string>
+    <string name="account_update_success">Đã cập nhật thông tin.</string>
+    <string name="account_avatar_edit">Đổi ảnh đại diện</string>
+    <string name="settings_change_pwd_hint_old">Mật khẩu cũ</string>
+    <string name="settings_change_pwd_hint_new">Mật khẩu mới</string>
+    <string name="settings_change_pwd_hint_confirm">Xác nhận mật khẩu mới</string>
+    <string name="dialog_password_updated_title">Thành công</string>
+    <string name="dialog_password_updated_message">Cập nhật mật khẩu thành công</string>
+    <string name="dialog_password_updated_ok">OK</string>
+    <string name="cd_back">Quay lại</string>
+    <string name="auth_register_link">Chưa có tài khoản? Đăng ký</string>
+    <string name="auth_forgot_password">Quên mật khẩu?</string>
+
+    <!-- Forgot password flow -->
+    <string name="forgot_title">Quên mật khẩu</string>
+    <string name="forgot_email_hint">Vui lòng nhập email của bạn để đặt lại mật khẩu</string>
+    <string name="forgot_submit">Đặt lại mật khẩu</string>
+    <string name="forgot_otp_title">Kiểm tra email của bạn</string>
+    <string name="forgot_otp_body">Chúng tôi sẽ gửi một đường dẫn đặt lại mật khẩu cho %1$s, vui lòng nhập mã để xác nhận</string>
+    <string name="forgot_otp_resend_prefix">Chưa nhận được mã? </string>
+    <string name="forgot_otp_resend">Gửi lại</string>
+    <string name="forgot_otp_verify">Xác thực</string>
+    <string name="forgot_reset_intro_title">Đặt lại mật khẩu</string>
+    <string name="forgot_reset_intro_body">Mật khẩu của bạn đã được đặt lại thành công, vui lòng chọn \"Xác nhận\" để đặt mật khẩu mới.</string>
+    <string name="forgot_reset_intro_confirm">Xác nhận</string>
+    <string name="forgot_new_title">Đặt mật khẩu mới</string>
+    <string name="forgot_new_subtitle">Mật khẩu mới của bạn cần phải khác so với mật khẩu cũ</string>
+    <string name="forgot_new_password">Mật khẩu mới</string>
+    <string name="forgot_new_password_confirm">Xác nhận mật khẩu mới</string>
+    <string name="forgot_new_submit">Cập nhật</string>
+    <string name="forgot_done_title">Mật khẩu đã được cập nhật!</string>
+    <string name="forgot_done_subtitle">Mật khẩu của bạn đã cập nhật thành công</string>
+    <string name="forgot_done_back_login">Quay về đăng nhập</string>
+    <string name="forgot_error_otp">Vui lòng nhập đủ 5 số mã.</string>
+    <string name="forgot_otp_resent_toast">Đã gửi lại mã</string>
 
     <!-- Core -->
     <string name="unspecified_failure">"Unspecified Failure"</string>
@@ -96,7 +306,7 @@
     <string name="update_now">Update now!</string>
     <string name="update">Update</string>
     <string name="cancel">Cancel</string>
-    <string name="loading">Loading...</string>
+    <string name="loading">Loading…</string>
     <string name="like">Like:</string>
     <string name="share">Share</string>
     <string name="preview">Preview</string>
@@ -153,7 +363,7 @@
     <string name="unfavorite">Unfavorite</string>
     <string name="merge_pdf">Merge PDF</string>
     <string name="apply">Apply</string>
-    <string name="converting">Converting...</string>
+    <string name="converting">Converting…</string>
     <string name="folder_name">Folder Name</string>
     <string name="image_selected">%d image selected</string>
     <string name="file_selected">%d file selected</string>

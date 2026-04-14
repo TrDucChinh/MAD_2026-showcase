@@ -11,4 +11,5 @@ interface ExpendRepository {
     fun getAllExpends(): Flow<List<ExpendEntity>>
     suspend fun getExpendById(id: Int): ExpendEntity?
     fun getExpendsByBudgetId(budgetId: Int): Flow<List<ExpendEntity>>
+    suspend fun getDistinctCategories(): List<String>
 }
