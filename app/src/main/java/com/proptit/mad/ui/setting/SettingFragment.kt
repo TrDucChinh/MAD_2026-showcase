@@ -5,16 +5,18 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.navigation.fragment.findNavController
+import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.R
 import com.proptit.mad.common.BasePrefers
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentSettingBinding
-import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
-import com.proptit.mad.ultis.syncFooterTabHighlight
 import com.proptit.mad.ultis.signOutAndNavigateToLogin
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import timber.log.Timber
 
+@AndroidEntryPoint
 class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
 
     override val layoutId: Int
@@ -22,6 +24,9 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
 
     private val prefs: BasePrefers
         get() = BasePrefers.getPrefsInstance()
+
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
 
     companion object {
         fun newInstance(): SettingFragment {
@@ -33,12 +38,6 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
 
         private const val LOCALE_VI = "vi"
         private const val LOCALE_EN = "en"
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Khi quay lại từ màn con (không gọi lại setupListener), vẫn giữ highlight tab Settings
-        binding?.includeBottomFooter?.syncFooterTabHighlight(findNavController().currentDestination?.id)
     }
 
     override fun setupUI() {
@@ -53,9 +52,6 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
-            // Giữ bottom bar + điều hướng tab giống Home / Nhập chi tiêu
-            includeBottomFooter.bindFooterNavigation(findNavController())
-
             btnBack.setOnSingleClickListener {
                 findNavController().popBackStack()
             }
@@ -89,7 +85,7 @@ class SettingFragment : BaseFragmentNotRequireVM<FragmentSettingBinding>() {
                     .setMessage(R.string.auth_logout_confirm_message)
                     .setPositiveButton(R.string.auth_logout) { _, _ ->
                         Timber.tag("Settings").i("User confirmed logout from settings")
-                        signOutAndNavigateToLogin()
+                        signOutAndNavigateToLogin(firebaseAuth)
                     }
                     .setNegativeButton(R.string.cancel, null)
                     .show()

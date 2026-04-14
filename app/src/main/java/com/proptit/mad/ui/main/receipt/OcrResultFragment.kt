@@ -22,6 +22,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.google.android.material.snackbar.Snackbar
+import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.R
 import com.proptit.mad.databinding.FragmentOcrResultBinding
 import com.proptit.mad.domain.model.OcrUiState
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class OcrResultFragment : Fragment() {
@@ -39,6 +41,9 @@ class OcrResultFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: ReceiptViewModel by activityViewModels()
+
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
 
     private var croppedImageUri: Uri? = null
     private var editedAmount: Int? = null
@@ -136,8 +141,7 @@ class OcrResultFragment : Fragment() {
         }
 
         binding.btnSave.setOnClickListener {
-            val userId = com.google.firebase.auth.FirebaseAuth.getInstance()
-                .currentUser?.uid ?: "test_user"
+            val userId = firebaseAuth.currentUser?.uid ?: "test_user"
 
             val result = viewModel.currentResultSnapshot ?: run {
                 showSnackbar("Không có dữ liệu hóa đơn để lưu")

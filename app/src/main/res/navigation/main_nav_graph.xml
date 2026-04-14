@@ -2,7 +2,7 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    app:startDestination="@+id/loginFragment"
+    app:startDestination="@+id/homeFragment"
     android:id="@+id/main_nav_graph">
 
     <fragment
@@ -48,6 +48,15 @@
         <action
             android:id="@+id/action_homeFragment_to_inputMethodFragment"
             app:destination="@id/inputMethodFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_expendFragment"
+            app:destination="@id/expendFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_savingFragment"
+            app:destination="@id/savingFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_addBudgetFragment"
+            app:destination="@id/addBudgetFragment" />
         <deepLink
             app:uri="app://home"/>
     </fragment>
@@ -258,6 +267,37 @@
         android:id="@+id/expendFragment"
         android:name="com.proptit.mad.ui.ExpendFragment"
         android:label="Expend Fragment" />
+
+    <fragment
+        android:id="@+id/savingFragment"
+        android:name="com.proptit.mad.ui.main.saving.SavingFragment"
+        android:label="Saving Fragment"
+        tools:layout="@layout/fragment_saving">
+        <action
+            android:id="@+id/action_savingFragment_to_addIncomeFragment"
+            app:destination="@id/addIncomeFragment" />
+        <action
+            android:id="@+id/action_savingFragment_to_addExpenseFragment"
+            app:destination="@id/addExpenseFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/addIncomeFragment"
+        android:name="com.proptit.mad.ui.main.saving.AddIncomeFragment"
+        android:label="Add Income Fragment"
+        tools:layout="@layout/fragment_add_income" />
+
+    <fragment
+        android:id="@+id/addExpenseFragment"
+        android:name="com.proptit.mad.ui.main.saving.AddExpenseFragment"
+        android:label="Add Expense Fragment"
+        tools:layout="@layout/fragment_add_expense" />
+
+    <fragment
+        android:id="@+id/addBudgetFragment"
+        android:name="com.proptit.mad.ui.main.saving.AddBudgetFragment"
+        android:label="Add Budget Fragment"
+        tools:layout="@layout/fragment_add_budget" />
 
     <fragment
         android:id="@+id/receiptScanFragment"

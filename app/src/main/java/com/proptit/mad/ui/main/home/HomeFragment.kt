@@ -9,9 +9,7 @@ import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragment
 import com.proptit.mad.core.mediaplayer.MediaPlayerHelper
 import com.proptit.mad.databinding.FragmentHomeBinding
-import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
-import com.proptit.mad.ultis.syncFooterTabHighlight
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -25,7 +23,11 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         get() = R.layout.fragment_home
     override val viewModel: HomeViewModel by viewModels()
 
-    private val overviewAdapter = OverviewCardAdapter()
+    private val overviewAdapter = OverviewCardAdapter { card ->
+        if (card.action == OverviewCardAction.OPEN_TOTAL_EXPENSE) {
+            findNavController().navigate(R.id.action_homeFragment_to_expendFragment)
+        }
+    }
     private val latestAdapter = LatestEntryAdapter()
 
     companion object {
@@ -63,18 +65,16 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         super.setupData()
     }
 
-    override fun onResume() {
-        super.onResume()
-        binding?.includeBottomFooter?.syncFooterTabHighlight(findNavController().currentDestination?.id)
-    }
-
     override fun setupListener() {
         super.setupListener()
         binding?.apply {
-            includeBottomFooter.bindFooterNavigation(findNavController())
-            btnSavings.setOnSingleClickListener { }
+            btnSavings.setOnSingleClickListener {
+                findNavController().navigate(R.id.action_homeFragment_to_savingFragment)
+            }
             btnAlert.setOnSingleClickListener { }
-            btnBudget.setOnSingleClickListener { }
+            btnBudget.setOnSingleClickListener {
+                findNavController().navigate(R.id.action_homeFragment_to_addBudgetFragment)
+            }
             btnLatestMenu.setOnSingleClickListener { }
         }
     }
@@ -89,6 +89,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
             title = getString(R.string.home_total_expense),
             amount = "5,050,000đ",
             isGradient = true,
+            action = OverviewCardAction.OPEN_TOTAL_EXPENSE,
         ),
         OverviewCardUi(
             title = getString(R.string.home_monthly_budget),
@@ -100,22 +101,22 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
     private fun sampleLatestEntries(): List<LatestEntryUi> = listOf(
         LatestEntryUi(
             categoryName = getString(R.string.home_category_food),
-            dateLabel = "Today, 10:30 AM",
-            amountSigned = "+50,000đ",
+            dateLabel = "20 Thg 2 2024",
+            amountSigned = "+200,000đ",
             paymentMethod = getString(R.string.home_payment_google_pay),
             categoryIcon = R.drawable.ic_entry_food,
         ),
         LatestEntryUi(
             categoryName = getString(R.string.home_category_transport),
-            dateLabel = "Yesterday, 6:20 PM",
-            amountSigned = "-120,000đ",
+            dateLabel = "13 Thg 3 2024",
+            amountSigned = "-50,000đ",
             paymentMethod = getString(R.string.home_payment_cash),
             categoryIcon = R.drawable.ic_entry_transport,
         ),
         LatestEntryUi(
             categoryName = getString(R.string.home_category_shopping),
-            dateLabel = "Mon, 3 Mar 2025",
-            amountSigned = "-350,000đ",
+            dateLabel = "11 Thg 3 2024",
+            amountSigned = "-5,000,000đ",
             paymentMethod = getString(R.string.home_payment_paytm),
             categoryIcon = R.drawable.ic_entry_shopping,
         ),

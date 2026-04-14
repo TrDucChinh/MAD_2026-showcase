@@ -21,6 +21,9 @@ class SplashFragment : BaseFragmentNotRequireVM<FragmentSplashBinding>() {
     @Inject
     lateinit var basePrefers: BasePrefers
 
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
+
     override val layoutId: Int
         get() = R.layout.fragment_splash
 
@@ -29,7 +32,7 @@ class SplashFragment : BaseFragmentNotRequireVM<FragmentSplashBinding>() {
         binding?.apply {
             imgLogo.playAnimation(randomAnimIn(), duration = 3000L, loop = true)
             root.postDelayed({
-                if (FirebaseAuth.getInstance().currentUser != null) {
+                if (firebaseAuth.currentUser != null) {
                     basePrefers.doneWelcome = true
                     findNavController().navigate(
                         R.id.homeFragment,

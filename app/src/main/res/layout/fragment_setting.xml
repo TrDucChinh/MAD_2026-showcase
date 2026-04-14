@@ -302,15 +302,5 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <!-- Cùng Home / InputMethod: footer nằm trên NavHost destination, luôn hiện khi ở tab Cài đặt -->
-        <include
-            android:id="@+id/include_bottom_footer"
-            layout="@layout/include_bottom_footer"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
-
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>
