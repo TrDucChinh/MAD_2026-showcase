@@ -8,10 +8,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="PLACEHOLDER" />
-                  <option name="mobileSdkAppId" value="" />
-                  <option name="projectId" value="" />
-                  <option name="projectNumber" value="" />
+                  <option name="appId" value="com.proptit.mad.dev" />
+                  <option name="mobileSdkAppId" value="1:696209454903:android:25117eaad4d9b80bfd0cb2" />
+                  <option name="projectId" value="mad-2026-bb41b" />
+                  <option name="projectNumber" value="696209454903" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />
