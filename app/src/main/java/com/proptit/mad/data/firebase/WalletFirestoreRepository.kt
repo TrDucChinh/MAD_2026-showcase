@@ -1,27 +1,25 @@
 package com.proptit.mad.data.firebase
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
+import com.proptit.mad.domain.model.HomeWalletSnapshot
+import com.proptit.mad.domain.model.RecentTransaction
 import com.proptit.mad.domain.model.Wallet
 import com.proptit.mad.domain.repository.WalletRepository
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import timber.log.Timber
+import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Tạo và quản lý wallet của người dùng trên Cloud Firestore.
- * Collection: "wallets" — Document ID do Firestore tự sinh (auto-id).
- * Mỗi user có đúng 1 wallet, được tạo ngay khi đăng ký thành công.
- */
 @Singleton
 class WalletFirestoreRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
 ) : WalletRepository {
-
-    /**
-     * Tạo wallet mặc định cho [userId] với số dư ban đầu = 0.
-     * [onSuccess] trả về walletId (document ID) vừa được tạo.
-     */
     override fun createWallet(
         userId: String,
         onSuccess: (walletId: String) -> Unit,
@@ -35,7 +33,6 @@ class WalletFirestoreRepository @Inject constructor(
             KEY_BALANCE to DEFAULT_BALANCE,
             KEY_TOTAL_SPENDING to DEFAULT_BALANCE,
         )
-
         docRef.set(data)
             .addOnCompleteListener { task ->
                 if (!task.isSuccessful) {
@@ -49,10 +46,6 @@ class WalletFirestoreRepository @Inject constructor(
             }
     }
 
-    /**
-     * Lấy wallet của [userId]. Trả về null nếu chưa có hoặc lỗi.
-     * totalSpending được tính từ collection "transactions" cùng lúc.
-     */
     override suspend fun getWalletByUserId(userId: String): Wallet? {
         return try {
             val walletDoc = firestore.collection(COLLECTION_WALLETS)
@@ -62,9 +55,7 @@ class WalletFirestoreRepository @Inject constructor(
                 .await()
                 .documents
                 .firstOrNull() ?: return null
-
             val walletId = walletDoc.getString(KEY_ID) ?: walletDoc.id
-
             Wallet(
                 id = walletId,
                 userId = walletDoc.getString(KEY_USER_ID).orEmpty(),
@@ -78,9 +69,6 @@ class WalletFirestoreRepository @Inject constructor(
         }
     }
 
-    /**
-     * Tổng chi tiêu — đọc từ field "total_spending" được cộng dồn atomic trên wallet document.
-     */
     override suspend fun getTotalSpending(walletId: String): Double {
         return try {
             firestore.collection(COLLECTION_WALLETS)
@@ -94,7 +82,6 @@ class WalletFirestoreRepository @Inject constructor(
         }
     }
 
-    /** Tổng thu nhập — đọc từ field "total_income" được cộng dồn atomic trên wallet document */
     override suspend fun getTotalIncome(walletId: String): Double {
         return try {
             val doc = firestore.collection(COLLECTION_WALLETS)
@@ -108,11 +95,6 @@ class WalletFirestoreRepository @Inject constructor(
         }
     }
 
-    /**
-     * Tổng chi tiêu trong tháng [month]/[year] của wallet.
-     * Đọc trực tiếp từ field "monthly_spending_YYYY_MM" trên document wallet
-     * — field này được cộng dồn atomic mỗi khi saveTransaction được gọi.
-     */
     override suspend fun getMonthlySpending(walletId: String, month: Int, year: Int): Double {
         return try {
             val fieldKey = "monthly_spending_%04d_%02d".format(year, month)
@@ -127,11 +109,136 @@ class WalletFirestoreRepository @Inject constructor(
         }
     }
 
+    override suspend fun getRecentTransactions(userId: String, limit: Long): List<RecentTransaction> {
+        return try {
+            firestore.collection(COLLECTION_TRANSACTIONS)
+                .whereEqualTo("user_id", userId)
+                .orderBy("created_at", Query.Direction.DESCENDING)
+                .limit(limit)
+                .get()
+                .await()
+                .documents
+                .map { doc ->
+                    RecentTransaction(
+                        id            = doc.getString("id").orEmpty(),
+                        categoryId    = doc.getString("category_id").orEmpty(),
+                        amount        = doc.getLong("amount")?.toInt()
+                                     ?: doc.getDouble("amount")?.toInt()
+                                     ?: 0,
+                        type          = doc.getString("type") ?: "expense",
+                        date          = doc.getString("date").orEmpty(),
+                        time          = doc.getString("time").orEmpty(),
+                        paymentMethod = doc.getString("payment_method").orEmpty(),
+                        note          = doc.getString("note").orEmpty(),
+                        merchant      = doc.getString("merchant").orEmpty(),
+                        source        = doc.getString("source").orEmpty(),
+                    )
+                }
+        } catch (e: Exception) {
+            Timber.e(e, "getRecentTransactions: lỗi userId=%s", userId)
+            emptyList()
+        }
+    }
+
+    override fun observeHomeWalletSnapshot(userId: String, limit: Long): Flow<HomeWalletSnapshot> = callbackFlow {
+        val month = Calendar.getInstance().get(Calendar.MONTH) + 1
+        val year = Calendar.getInstance().get(Calendar.YEAR)
+        val monthlyField = "monthly_spending_%04d_%02d".format(year, month)
+        var totalIncome = 0.0
+        var totalSpending = 0.0
+        var monthlySpending = 0.0
+        var recentTransactions: List<RecentTransaction> = emptyList()
+        val emitSnapshot = {
+            trySend(
+                HomeWalletSnapshot(
+                    totalIncome = totalIncome,
+                    totalSpending = totalSpending,
+                    monthlySpending = monthlySpending,
+                    recentTransactions = recentTransactions,
+                )
+            )
+        }
+
+        val walletRegistration = firestore.collection(COLLECTION_WALLETS)
+            .whereEqualTo(KEY_USER_ID, userId)
+            .limit(1)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Timber.e(error, "observeHomeWalletSnapshot wallet listener lỗi userId=%s", userId)
+                    return@addSnapshotListener
+                }
+                val walletDoc = snapshot?.documents?.firstOrNull() ?: return@addSnapshotListener
+                totalIncome = walletDoc.getDouble(KEY_TOTAL_INCOME) ?: 0.0
+                totalSpending = walletDoc.getDouble(KEY_TOTAL_SPENDING) ?: 0.0
+                monthlySpending = walletDoc.getDouble(monthlyField) ?: 0.0
+                emitSnapshot()
+            }
+
+        val transactionRegistration = firestore.collection(COLLECTION_TRANSACTIONS)
+            .whereEqualTo("user_id", userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Timber.e(error, "observeHomeWalletSnapshot transaction listener lỗi userId=%s", userId)
+                    return@addSnapshotListener
+                }
+                recentTransactions = snapshot
+                    .toRecentTransactions()
+                    .sortedByDescending { it.timeSortableKey() }
+                    .take(limit.toInt())
+                emitSnapshot()
+            }
+        awaitClose {
+            walletRegistration.remove()
+            transactionRegistration.remove()
+        }
+    }
+
+    override fun observeRecentTransactionsByType(userId: String, type: String, limit: Long): Flow<List<RecentTransaction>> = callbackFlow {
+        val registration = firestore.collection(COLLECTION_TRANSACTIONS)
+            .whereEqualTo("user_id", userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Timber.e(error, "observeRecentTransactionsByType listener lỗi userId=%s type=%s", userId, type)
+                    return@addSnapshotListener
+                }
+                val transactions = snapshot
+                    .toRecentTransactions()
+                    .filter { it.type.equals(type, ignoreCase = true) }
+                    .sortedByDescending { it.timeSortableKey() }
+                    .take(limit.toInt())
+                trySend(transactions)
+            }
+        awaitClose { registration.remove() }
+    }
+    private fun QuerySnapshot?.toRecentTransactions(): List<RecentTransaction> {
+        if (this == null) return emptyList()
+        return documents.map { doc ->
+            RecentTransaction(
+                id = doc.getString("id").orEmpty(),
+                categoryId = doc.getString("category_id").orEmpty(),
+                amount = doc.getLong("amount")?.toInt()
+                    ?: doc.getDouble("amount")?.toInt()
+                    ?: 0,
+                type = doc.getString("type") ?: "expense",
+                date = doc.getString("date").orEmpty(),
+                time = doc.getString("time").orEmpty(),
+                paymentMethod = doc.getString("payment_method").orEmpty(),
+                note = doc.getString("note").orEmpty(),
+                merchant = doc.getString("merchant").orEmpty(),
+                source = doc.getString("source").orEmpty(),
+            )
+        }
+    }
+    private fun RecentTransaction.timeSortableKey(): String {
+        val dateKey = date.ifBlank { "0000-00-00" }
+        val timeKey = time.ifBlank { "00:00" }
+        return "$dateKey $timeKey"
+    }
     companion object {
         private const val COLLECTION_WALLETS = "wallets"
+        private const val COLLECTION_TRANSACTIONS = "transactions"
         private const val DEFAULT_WALLET_NAME = "Ví của tôi"
         private const val DEFAULT_BALANCE = 0.0
-
         const val KEY_ID = "id"
         const val KEY_USER_ID = "user_id"
         const val KEY_NAME = "name"
@@ -140,4 +247,3 @@ class WalletFirestoreRepository @Inject constructor(
         const val KEY_TOTAL_INCOME = "total_income"
     }
 }
-

@@ -83,6 +83,7 @@
                             android:src="@drawable/ic_chevron_left" />
 
                         <TextView
+                            android:id="@+id/tv_month_year"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -117,13 +118,13 @@
                         <TextView style="@style/ExpendDayHeader" android:text="Sa" />
                         <TextView style="@style/ExpendDayHeader" android:text="Su" />
 
-                        <TextView style="@style/ExpendDayMuted" android:text="29" />
-                        <TextView style="@style/ExpendDayMuted" android:text="30" />
-                        <TextView style="@style/ExpendDayNormal" android:text="1" />
-                        <TextView style="@style/ExpendDayNormal" android:text="2" />
-                        <TextView style="@style/ExpendDaySelected" android:text="3" />
-                        <TextView style="@style/ExpendDayNormal" android:text="4" />
-                        <TextView style="@style/ExpendDayNormal" android:text="5" />
+                        <TextView android:id="@+id/tv_day_1" style="@style/ExpendDayMuted" android:text="29" />
+                        <TextView android:id="@+id/tv_day_2" style="@style/ExpendDayMuted" android:text="30" />
+                        <TextView android:id="@+id/tv_day_3" style="@style/ExpendDayNormal" android:text="1" />
+                        <TextView android:id="@+id/tv_day_4" style="@style/ExpendDayNormal" android:text="2" />
+                        <TextView android:id="@+id/tv_day_5" style="@style/ExpendDaySelected" android:text="3" />
+                        <TextView android:id="@+id/tv_day_6" style="@style/ExpendDayNormal" android:text="4" />
+                        <TextView android:id="@+id/tv_day_7" style="@style/ExpendDayNormal" android:text="5" />
                     </GridLayout>
                 </LinearLayout>
 
@@ -145,6 +146,7 @@
                         android:background="@drawable/bg_expend_ring_mid" />
 
                     <TextView
+                        android:id="@+id/tv_total_month_amount"
                         android:layout_width="151dp"
                         android:layout_height="151dp"
                         android:layout_gravity="center"

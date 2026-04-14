@@ -8,10 +8,14 @@ import androidx.recyclerview.widget.RecyclerView
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragment
 import com.proptit.mad.core.mediaplayer.MediaPlayerHelper
+import com.proptit.mad.domain.model.AppCategory
 import com.proptit.mad.databinding.FragmentHomeBinding
+import com.proptit.mad.domain.model.RecentTransaction
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
@@ -31,6 +35,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         }
     }
     private val latestAdapter = LatestEntryAdapter()
+    private var categoriesById: Map<String, AppCategory> = emptyMap()
 
     companion object {
         fun newInstance(): HomeFragment {
@@ -57,39 +62,22 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
             rvLatestEntries.layoutManager = LinearLayoutManager(requireContext())
             rvLatestEntries.adapter = latestAdapter
             rvLatestEntries.isNestedScrollingEnabled = false
-
-            latestAdapter.submitList(sampleLatestEntries())
         }
     }
 
     override fun setupData() {
         super.setupData()
 
-        // Observe tổng thu nhập
-        viewModel.totalIncome.observe(viewLifecycleOwner) { income ->
-            refreshOverviewCards(
-                income = income,
-                totalSpending = viewModel.totalSpending.value ?: 0.0,
-                monthlySpending = viewModel.monthlySpending.value ?: 0.0,
-            )
+        viewModel.totalIncome.observe(viewLifecycleOwner) { refreshOverviewCards() }
+        viewModel.totalSpending.observe(viewLifecycleOwner) { refreshOverviewCards() }
+        viewModel.monthlySpending.observe(viewLifecycleOwner) { refreshOverviewCards() }
+        viewModel.categories.observe(viewLifecycleOwner) { categories ->
+            categoriesById = categories.associateBy { it.id }
+            latestAdapter.submitList(viewModel.recentTransactions.value.orEmpty().map { it.toUi(categoriesById) })
         }
 
-        // Observe tổng chi tiêu (từ wallet)
-        viewModel.totalSpending.observe(viewLifecycleOwner) { spending ->
-            refreshOverviewCards(
-                income = viewModel.totalIncome.value ?: 0.0,
-                totalSpending = spending,
-                monthlySpending = viewModel.monthlySpending.value ?: 0.0,
-            )
-        }
-
-        // Observe chi tiêu tháng
-        viewModel.monthlySpending.observe(viewLifecycleOwner) { monthly ->
-            refreshOverviewCards(
-                income = viewModel.totalIncome.value ?: 0.0,
-                totalSpending = viewModel.totalSpending.value ?: 0.0,
-                monthlySpending = monthly,
-            )
+        viewModel.recentTransactions.observe(viewLifecycleOwner) { transactions ->
+            latestAdapter.submitList(transactions.map { it.toUi(categoriesById) })
         }
     }
 
@@ -107,27 +95,23 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         }
     }
 
-    private fun refreshOverviewCards(
-        income: Double,
-        totalSpending: Double,
-        monthlySpending: Double,
-    ) {
+    private fun refreshOverviewCards() {
         overviewAdapter.submitList(
             listOf(
                 OverviewCardUi(
                     title = getString(R.string.home_total_salary),
-                    amount = formatAmount(income),
+                    amount = formatAmount(viewModel.totalIncome.value ?: 0.0),
                     isGradient = false,
                 ),
                 OverviewCardUi(
                     title = getString(R.string.home_total_expense),
-                    amount = formatAmount(totalSpending),
+                    amount = formatAmount(viewModel.totalSpending.value ?: 0.0),
                     isGradient = true,
                     action = OverviewCardAction.OPEN_TOTAL_EXPENSE,
                 ),
                 OverviewCardUi(
                     title = getString(R.string.home_monthly_budget),
-                    amount = formatAmount(monthlySpending),
+                    amount = formatAmount(viewModel.monthlySpending.value ?: 0.0),
                     isGradient = false,
                 ),
             )
@@ -140,27 +124,44 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         return "${formatter.format(amount.toLong())}đ"
     }
 
-    private fun sampleLatestEntries(): List<LatestEntryUi> = listOf(
-        LatestEntryUi(
-            categoryName = getString(R.string.home_category_food),
-            dateLabel = "20 Thg 2 2024",
-            amountSigned = "+200,000đ",
-            paymentMethod = getString(R.string.home_payment_google_pay),
-            categoryIcon = R.drawable.ic_entry_food,
-        ),
-        LatestEntryUi(
-            categoryName = getString(R.string.home_category_transport),
-            dateLabel = "13 Thg 3 2024",
-            amountSigned = "-50,000đ",
-            paymentMethod = getString(R.string.home_payment_cash),
-            categoryIcon = R.drawable.ic_entry_transport,
-        ),
-        LatestEntryUi(
-            categoryName = getString(R.string.home_category_shopping),
-            dateLabel = "11 Thg 3 2024",
-            amountSigned = "-5,000,000đ",
-            paymentMethod = getString(R.string.home_payment_paytm),
-            categoryIcon = R.drawable.ic_entry_shopping,
-        ),
-    )
+    /** Chuyển domain model → UI model cho adapter */
+    private fun RecentTransaction.toUi(categories: Map<String, AppCategory>): LatestEntryUi {
+        val sign = if (type == "income") "+" else "-"
+        val amountStr = "$sign${formatAmount(amount.toDouble())}"
+
+        // "YYYY-MM-DD" → "dd Thg MM YYYY"
+        val dateLabel = runCatching {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            val out = SimpleDateFormat("dd 'Thg' MM yyyy", Locale.getDefault())
+            out.format(sdf.parse(date) ?: Date())
+        }.getOrElse { date }
+
+        val matchedCategory = categories[categoryId]
+            ?: categories.values.firstOrNull { it.name.equals(categoryId, ignoreCase = true) }
+        val displayName = merchant.ifBlank {
+            matchedCategory?.name ?: categoryId.ifBlank { note }
+        }
+        val icon = categoryToIcon(matchedCategory?.icon ?: matchedCategory?.name ?: categoryId)
+
+        return LatestEntryUi(
+            id            = id,
+            categoryName  = displayName,
+            dateLabel     = dateLabel,
+            amountSigned  = amountStr,
+            paymentMethod = paymentMethod.ifBlank { source },
+            categoryIcon  = icon,
+        )
+    }
+
+    /** Map category name → icon drawable (fallback ic_entry_shopping) */
+    private fun categoryToIcon(category: String): Int {
+        val key = category.trim().lowercase(Locale.getDefault())
+        return when {
+            key.contains("ăn") || key.contains("an uong") || key.contains("food") || key.contains("restaurant") ->
+                R.drawable.ic_entry_food
+            key.contains("đi lại") || key.contains("di lai") || key.contains("transport") || key.contains("car") ->
+                R.drawable.ic_entry_transport
+            else -> R.drawable.ic_entry_shopping
+        }
+    }
 }

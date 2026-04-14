@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.proptit.mad.databinding.ItemLatestEntryBinding
 
 data class LatestEntryUi(
+    val id: String,
     val categoryName: String,
     val dateLabel: String,
     val amountSigned: String,
@@ -18,9 +19,7 @@ data class LatestEntryUi(
 
 class LatestEntryAdapter : ListAdapter<LatestEntryUi, LatestEntryAdapter.VH>(
     object : DiffUtil.ItemCallback<LatestEntryUi>() {
-        override fun areItemsTheSame(a: LatestEntryUi, b: LatestEntryUi) =
-            a.categoryName == b.categoryName && a.dateLabel == b.dateLabel
-
+        override fun areItemsTheSame(a: LatestEntryUi, b: LatestEntryUi) = a.id == b.id
         override fun areContentsTheSame(a: LatestEntryUi, b: LatestEntryUi) = a == b
     },
 ) {

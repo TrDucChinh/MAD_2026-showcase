@@ -407,19 +407,7 @@ class OcrSupermarketResultFragment : Fragment() {
     }
 
     private fun mapCategoryToDisplay(category: String?): String {
-        val normalized = category?.trim().orEmpty().replace('_', ' ')
-        if (normalized.isBlank()) return "Khác"
-        return when (normalized.lowercase()) {
-            "food", "an uong", "ăn uống" -> "Ăn uống"
-            "shopping", "mua sam", "mua sắm" -> "Mua sắm"
-            "transport", "di chuyen", "di chuyển", "di lai", "đi lại" -> "Di chuyển"
-            "health", "suc khoe", "sức khỏe" -> "Sức khỏe"
-            "entertainment", "giai tri", "giải trí" -> "Giải trí"
-            "utilities", "tien ich", "tiện ích" -> "Tiện ích"
-            "education", "giao duc", "giáo dục" -> "Giáo dục"
-            "khac", "khác", "other" -> "Khác"
-            else -> normalized.replaceFirstChar { it.uppercase() }
-        }
+        return category?.trim()?.replace('_', ' ')?.takeIf { it.isNotBlank() } ?: "Khác"
     }
 
     private fun dpToPx(dp: Int): Int {

@@ -1,15 +1,32 @@
 package com.proptit.mad.ui.main.saving
 
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentSavingBinding
+import com.proptit.mad.domain.model.RecentTransaction
+import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.ui.main.home.LatestEntryAdapter
 import com.proptit.mad.ui.main.home.LatestEntryUi
 import com.proptit.mad.ultis.setOnSingleClickListener
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class SavingFragment : BaseFragmentNotRequireVM<FragmentSavingBinding>() {
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
+
+    @Inject
+    lateinit var walletRepository: WalletRepository
 
     override val layoutId: Int
         get() = R.layout.fragment_saving
@@ -22,31 +39,7 @@ class SavingFragment : BaseFragmentNotRequireVM<FragmentSavingBinding>() {
             adapter = latestAdapter
             isNestedScrollingEnabled = false
         }
-        latestAdapter.submitList(
-            listOf(
-                LatestEntryUi(
-                    categoryName = getString(R.string.saving_salary),
-                    dateLabel = "20 Feb 2024",
-                    amountSigned = "+ 5,000,000đ",
-                    paymentMethod = getString(R.string.home_payment_google_pay),
-                    categoryIcon = R.drawable.ic_result_money,
-                ),
-                LatestEntryUi(
-                    categoryName = getString(R.string.saving_cashback),
-                    dateLabel = "13 Mar 2024",
-                    amountSigned = "+ 500,000đ",
-                    paymentMethod = getString(R.string.home_payment_cash),
-                    categoryIcon = R.drawable.ic_reward,
-                ),
-                LatestEntryUi(
-                    categoryName = getString(R.string.saving_prize_money),
-                    dateLabel = "03 Jun 2024",
-                    amountSigned = "+ 1,000,000đ",
-                    paymentMethod = getString(R.string.home_payment_paytm),
-                    categoryIcon = R.drawable.ic_result_tag,
-                ),
-            ),
-        )
+        observeIncomeTransactions()
     }
 
     override fun setupListener() {
@@ -62,5 +55,33 @@ class SavingFragment : BaseFragmentNotRequireVM<FragmentSavingBinding>() {
                 findNavController().navigate(R.id.action_savingFragment_to_addExpenseFragment)
             }
         }
+    }
+
+    private fun observeIncomeTransactions() {
+        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        if (uid.isBlank()) return
+        lifecycleScope.launch {
+            walletRepository.observeHomeWalletSnapshot(uid, limit = 30).collect { snapshot ->
+                latestAdapter.submitList(snapshot.recentTransactions.map { it.toUi() })
+            }
+        }
+    }
+
+    private fun RecentTransaction.toUi(): LatestEntryUi {
+        val dateLabel = runCatching {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            val out = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+            out.format(sdf.parse(date) ?: Date())
+        }.getOrElse { date }
+        val sign = if (type.equals("income", ignoreCase = true)) "+" else "-"
+        val amountText = "$sign${NumberFormat.getNumberInstance(Locale("vi", "VN")).format(amount)}đ"
+        return LatestEntryUi(
+            id = id,
+            categoryName = note.ifBlank { merchant.ifBlank { categoryId } },
+            dateLabel = dateLabel,
+            amountSigned = amountText,
+            paymentMethod = paymentMethod.ifBlank { source },
+            categoryIcon = R.drawable.ic_entry_shopping,
+        )
     }
 }

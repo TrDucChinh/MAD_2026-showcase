@@ -253,7 +253,7 @@ class OcrResultFragment : Fragment() {
 
     private fun showCategorySelectionDialog() {
         val categories = viewModel.categorySuggestions.value
-            .ifEmpty { listOf("Thực phẩm & Đồ uống", "Mua sắm", "Di chuyển", "Khác") }
+            .ifEmpty { listOf("Khác") }
         val selectedIndex = categories.indexOfFirst {
             it.equals(viewModel.normalizeCategoryName(editedCategory).orEmpty(), ignoreCase = true) ||
                 it.equals(binding.tvCategory.text.toString(), ignoreCase = true)
@@ -411,19 +411,7 @@ class OcrResultFragment : Fragment() {
     private fun getCurrentTimeString(): String = formatCalendarTime(Calendar.getInstance())
 
     private fun mapCategoryToDisplay(category: String?): String {
-        val normalized = category?.trim().orEmpty().replace('_', ' ')
-        if (normalized.isBlank()) return "Khác"
-        return when (normalized.lowercase()) {
-            "food", "an uong", "ăn uống", "thực phẩm & đồ uống", "thuc pham & do uong" -> "Thực phẩm & Đồ uống"
-            "shopping", "mua sam" -> "Mua sắm"
-            "transport", "di chuyen", "di lai" -> "Di chuyển"
-            "health", "suc khoe" -> "Sức khỏe"
-            "entertainment", "giai tri" -> "Giải trí"
-            "utilities", "tien ich" -> "Tiện ích"
-            "education", "giao duc" -> "Giáo dục"
-            "khac", "other" -> "Khác"
-            else -> normalized
-        }
+        return category?.trim()?.replace('_', ' ')?.takeIf { it.isNotBlank() } ?: "Khác"
     }
 
     override fun onDestroyView() {

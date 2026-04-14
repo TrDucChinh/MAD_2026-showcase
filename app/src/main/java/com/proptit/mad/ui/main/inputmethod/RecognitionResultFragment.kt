@@ -98,8 +98,10 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
 
     private fun setupCategoryDropdown(suggestedCategories: List<String>) {
         val context = context ?: return
-        val allCategories = resources.getStringArray(R.array.recognition_result_categories).toList()
-        val orderedCategories = (suggestedCategories + allCategories).distinct()
+        val orderedCategories = suggestedCategories
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
         val dropdownAdapter = ArrayAdapter(
             context,
             android.R.layout.simple_dropdown_item_1line,

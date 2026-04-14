@@ -15,7 +15,7 @@ import com.proptit.mad.ultis.setOnSingleClickListener
  */
 class AddCategoryBottomSheet : BottomSheetDialogFragment() {
 
-    var onAdd: ((name: String, typeLabel: String) -> Unit)? = null
+    var onAdd: ((name: String, type: String) -> Unit)? = null
     var defaultTypeLabel: String? = null
 
     private var _binding: BottomSheetAddCategoryBinding? = null
@@ -49,7 +49,8 @@ class AddCategoryBottomSheet : BottomSheetDialogFragment() {
                 Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
                 return@setOnSingleClickListener
             }
-            onAdd?.invoke(name, selectedType)
+            val typeKey = if (selectedType == income) "income" else "expense"
+            onAdd?.invoke(name, typeKey)
             dismiss()
         }
     }

@@ -3,31 +3,54 @@ package com.proptit.mad.ui.main.saving
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentAddIncomeBinding
+import com.proptit.mad.domain.model.AppCategory
+import com.proptit.mad.domain.model.TransactionToSave
+import com.proptit.mad.domain.repository.CategoryRepository
+import com.proptit.mad.domain.repository.ReceiptDataRepository
+import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.ui.main.inputmethod.AddCategoryBottomSheet
 import com.proptit.mad.ultis.setOnSingleClickListener
 import com.proptit.mad.ui.widget.AddSuccessDialogFragment
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
-
-    override val layoutId: Int
-        get() = R.layout.fragment_add_income
-
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
+    @Inject
+    lateinit var categoryRepository: CategoryRepository
+    @Inject
+    lateinit var receiptDataRepository: ReceiptDataRepository
+    @Inject
+    lateinit var walletRepository: WalletRepository
+    override val layoutId: Int get() = R.layout.fragment_add_income
     private val selectedDate = Calendar.getInstance()
+    private val categoryAdapter = CategoryChipAdapter { }
 
     override fun setupUI() {
         super.setupUI()
+        binding?.rvCategory?.apply {
+            layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+            adapter = categoryAdapter
+            setHasFixedSize(false)
+        }
         refreshMonthLabel()
         rebuildWeekStrip()
+        loadCategoriesFromFirestore()
     }
 
     override fun setupListener() {
@@ -45,10 +68,8 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
                 rebuildWeekStrip()
             }
             btnAddCategory.setOnSingleClickListener { showAddCategorySheet() }
-            chipSalary.setOnSingleClickListener { selectCategoryChip(isRewards = false) }
-            chipRewards.setOnSingleClickListener { selectCategoryChip(isRewards = true) }
             btnSubmit.setOnSingleClickListener {
-                showSuccessPopup()
+                saveIncome()
             }
         }
     }
@@ -56,11 +77,7 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
     private fun showSuccessPopup() {
         val dialog = AddSuccessDialogFragment()
         dialog.onContinue = {
-            Toast.makeText(
-                requireContext(),
-                getString(R.string.add_income_saved_date, formatSelectedDate()),
-                Toast.LENGTH_SHORT,
-            ).show()
+            Toast.makeText(requireContext(), getString(R.string.add_income_saved_date, formatSelectedDate()), Toast.LENGTH_SHORT).show()
             findNavController().popBackStack()
         }
         dialog.show(parentFragmentManager)
@@ -69,60 +86,81 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
     private fun showAddCategorySheet() {
         val sheet = AddCategoryBottomSheet()
         sheet.defaultTypeLabel = getString(R.string.add_category_type_income)
-        sheet.onAdd = { name, _ ->
-            val chip = createCategoryChip(name)
-            binding?.llCategoryRow?.addView(chip)
-            selectDynamicChip(chip)
+        sheet.onAdd = { name, type ->
+            val uid = firebaseAuth.currentUser?.uid.orEmpty()
+            if (uid.isBlank()) {
+                Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
+            } else {
+                lifecycleScope.launch {
+                    val created = categoryRepository.createCategory(uid, name, type)
+                    if (created == null) {
+                        Toast.makeText(requireContext(), R.string.change_pwd_error_generic, Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
+                    categoryAdapter.addCategory(created)
+                }
+            }
         }
         sheet.show(childFragmentManager, AddCategoryBottomSheet::class.java.simpleName)
     }
 
-    private fun selectCategoryChip(isRewards: Boolean) {
-        binding?.apply {
-            if (isRewards) {
-                chipRewards.setBackgroundResource(R.drawable.bg_home_savings_gradient)
-                chipRewards.setTextColor(requireContext().getColor(R.color.white))
-                chipSalary.setBackgroundResource(R.drawable.bg_manual_category_chip_unselected)
-                chipSalary.setTextColor(requireContext().getColor(R.color.home_text_title))
-            } else {
-                chipSalary.setBackgroundResource(R.drawable.bg_home_savings_gradient)
-                chipSalary.setTextColor(requireContext().getColor(R.color.white))
-                chipRewards.setBackgroundResource(R.drawable.bg_manual_category_chip_unselected)
-                chipRewards.setTextColor(requireContext().getColor(R.color.home_text_title))
-            }
+    private fun loadCategoriesFromFirestore() {
+        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        if (uid.isBlank()) return
+        lifecycleScope.launch {
+            val categories = categoryRepository.getCategoriesForUser(uid, type = "income")
+            categoryAdapter.submitCategories(categories, selectFirst = true)
         }
     }
 
-    private fun createCategoryChip(label: String): TextView {
-        return TextView(requireContext()).apply {
-            text = label
-            textSize = 14f
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                dp(56),
-            ).apply {
-                marginEnd = dp(12)
-            }
-            setPadding(dp(20), 0, dp(20), 0)
-            setBackgroundResource(R.drawable.bg_manual_category_chip_unselected)
-            setTextColor(requireContext().getColor(R.color.home_text_title))
-            setOnSingleClickListener { selectDynamicChip(this) }
+    private fun saveIncome() {
+        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        if (uid.isBlank()) {
+            Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
+            return
         }
-    }
+        val categoryId = categoryAdapter.selectedCategoryId.orEmpty()
+        if (categoryId.isBlank()) {
+            Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val title = binding?.etIncomeTitle?.text?.toString()?.trim().orEmpty()
+        val amount = binding?.etAmount?.text?.toString()?.trim()?.replace(",", "")?.toIntOrNull()
+        if (title.isBlank() || amount == null || amount <= 0) {
+            Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val dateIso = "%04d-%02d-%02d".format(selectedDate.get(Calendar.YEAR), selectedDate.get(Calendar.MONTH) + 1, selectedDate.get(Calendar.DAY_OF_MONTH))
+        val time = "%02d:%02d".format(selectedDate.get(Calendar.HOUR_OF_DAY), selectedDate.get(Calendar.MINUTE))
 
-    private fun selectDynamicChip(selected: TextView) {
-        binding?.apply {
-            val count = llCategoryRow.childCount
-            for (index in 0 until count) {
-                val view = llCategoryRow.getChildAt(index)
-                if (view is TextView && view.id != R.id.btn_add_category) {
-                    view.setBackgroundResource(R.drawable.bg_manual_category_chip_unselected)
-                    view.setTextColor(requireContext().getColor(R.color.home_text_title))
-                }
+        showHideLoading(true)
+        lifecycleScope.launch {
+            try {
+                val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
+                receiptDataRepository.saveTransaction(
+                    TransactionToSave(
+                        userId = uid,
+                        walletId = walletId,
+                        categoryId = categoryId,
+                        amount = amount,
+                        type = "income",
+                        date = dateIso,
+                        time = time,
+                        note = title,
+                        merchant = "",
+                        source = "manual",
+                        imageUrl = "",
+                        ocrRawText = "",
+                        isAutoCategory = false,
+                        isVerified = true,
+                    ),
+                )
+                showSuccessPopup()
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), e.message ?: getString(R.string.change_pwd_error_generic), Toast.LENGTH_SHORT).show()
+            } finally {
+                showHideLoading(false)
             }
-            selected.setBackgroundResource(R.drawable.bg_home_savings_gradient)
-            selected.setTextColor(requireContext().getColor(R.color.white))
         }
     }
 
@@ -180,25 +218,14 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
     }
 
     private fun sameDay(a: Calendar, b: Calendar): Boolean {
-        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
-            a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
     }
 
     private fun formatSelectedDate(): String {
-        return String.format(
-            Locale.getDefault(),
-            "%02d/%02d/%04d",
-            selectedDate.get(Calendar.DAY_OF_MONTH),
-            selectedDate.get(Calendar.MONTH) + 1,
-            selectedDate.get(Calendar.YEAR),
-        )
+        return String.format(Locale.getDefault(), "%02d/%02d/%04d", selectedDate.get(Calendar.DAY_OF_MONTH), selectedDate.get(Calendar.MONTH) + 1, selectedDate.get(Calendar.YEAR))
     }
 
     private fun dp(value: Int): Int {
-        return TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            value.toFloat(),
-            resources.displayMetrics,
-        ).toInt()
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
     }
 }

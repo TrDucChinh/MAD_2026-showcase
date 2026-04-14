@@ -5,17 +5,23 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.common.BaseViewModel
+import com.proptit.mad.domain.model.AppCategory
+import com.proptit.mad.domain.model.RecentTransaction
+import com.proptit.mad.domain.repository.CategoryRepository
 import com.proptit.mad.domain.repository.WalletRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.util.Calendar
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val auth: FirebaseAuth,
+    private val categoryRepository: CategoryRepository,
     private val walletRepository: WalletRepository,
 ) : BaseViewModel() {
+    private var observeJob: Job? = null
 
     private val _totalIncome = MutableLiveData(0.0)
     val totalIncome: LiveData<Double> = _totalIncome
@@ -26,31 +32,38 @@ class HomeViewModel @Inject constructor(
     private val _monthlySpending = MutableLiveData(0.0)
     val monthlySpending: LiveData<Double> = _monthlySpending
 
+    private val _recentTransactions = MutableLiveData<List<RecentTransaction>>(emptyList())
+    val recentTransactions: LiveData<List<RecentTransaction>> = _recentTransactions
+
+    private val _categories = MutableLiveData<List<AppCategory>>(emptyList())
+    val categories: LiveData<List<AppCategory>> = _categories
+
     init {
-        loadWalletSummary()
+        observeWalletSummary()
+        loadCategories()
     }
 
     fun loadWalletSummary() {
+        observeWalletSummary()
+    }
+
+    private fun observeWalletSummary() {
+        val uid = auth.currentUser?.uid ?: return
+        observeJob?.cancel()
+        observeJob = viewModelScope.launch {
+            walletRepository.observeHomeWalletSnapshot(uid, limit = 10).collectLatest { snapshot ->
+                _totalIncome.value = snapshot.totalIncome
+                _totalSpending.value = snapshot.totalSpending
+                _monthlySpending.value = snapshot.monthlySpending
+                _recentTransactions.value = snapshot.recentTransactions
+            }
+        }
+    }
+
+    private fun loadCategories() {
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
-            showLoading()
-            try {
-                val wallet = walletRepository.getWalletByUserId(uid) ?: return@launch
-
-                _totalSpending.value = wallet.totalSpending
-
-                val now = Calendar.getInstance()
-                val month = now.get(Calendar.MONTH) + 1
-                val year = now.get(Calendar.YEAR)
-
-                val income = walletRepository.getTotalIncome(wallet.id)
-                val monthly = walletRepository.getMonthlySpending(wallet.id, month, year)
-
-                _totalIncome.value = income
-                _monthlySpending.value = monthly
-            } finally {
-                hideLoading()
-            }
+            _categories.value = categoryRepository.getCategoriesForUser(uid)
         }
     }
 }
