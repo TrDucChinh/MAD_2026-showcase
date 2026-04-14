@@ -1,24 +1,24 @@
 <resources>
     <string name="app_name" translatable="false">Monex</string>
     <string name="brand_monex" translatable="false">monex</string>
-    <string name="home_overview_title">Overview</string>
-    <string name="home_total_salary">Total Salary</string>
-    <string name="home_total_expense">Total Expense</string>
-    <string name="home_monthly_budget">Monthly Budget</string>
-    <string name="home_savings">Savings</string>
-    <string name="home_alert">Alert</string>
-    <string name="home_budget">Budget</string>
-    <string name="home_latest_entries">Latest Entries</string>
+    <string name="home_overview_title">Tổng quan</string>
+    <string name="home_total_salary">Tổng thu nhập</string>
+    <string name="home_total_expense">Tổng chi tiêu</string>
+    <string name="home_monthly_budget">Chi tiêu tháng</string>
+    <string name="home_savings">Tiết kiệm</string>
+    <string name="home_alert">Nhắc nhở</string>
+    <string name="home_budget">Ngân sách</string>
+    <string name="home_latest_entries">Giao dịch mới nhất</string>
     <string name="home_nav_report">Report</string>
-    <string name="home_category_food">Food</string>
+    <string name="home_category_food">Ăn uống</string>
     <string name="home_category_transport">Uber</string>
-    <string name="home_category_shopping">Shopping</string>
+    <string name="home_category_shopping">Mua sắm</string>
     <string name="home_payment_google_pay">Google Pay</string>
-    <string name="home_payment_cash">Cash</string>
-    <string name="home_payment_paytm">Paytm</string>
-    <string name="cd_profile_avatar">Profile</string>
+    <string name="home_payment_cash">Tiền mặt</string>
+    <string name="home_payment_paytm">Ví Paytm</string>
+    <string name="cd_profile_avatar">Ảnh đại diện</string>
     <string name="cd_home_add_transaction">Add transaction</string>
-    <string name="cd_latest_entries_menu">More options</string>
+    <string name="cd_latest_entries_menu">Tùy chọn khác</string>
     <string name="cd_nav_settings">Settings</string>
     <string name="back_pressed_finish">Please press back again to quit</string>
 

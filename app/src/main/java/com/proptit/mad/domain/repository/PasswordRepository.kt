@@ -4,7 +4,7 @@ interface PasswordRepository {
     fun sendOtpToEmail(
         onSuccess: () -> Unit,
         onError: (String) -> Unit,
-        onDevOtp: ((String) -> Unit)? = null,
+        onDevOtp: ((String) -> Unit),
     )
 
     fun verifyOtp(

@@ -210,8 +210,8 @@ class ReceiptRepository @Inject constructor(
         transactionId: String?,
         imageUrl: String,
         status: String,
-        errorMessage: String? = null,
-        durationMs: Long = 0
+        errorMessage: String?,
+        durationMs: Long
     ) {
         val logId = UUID.randomUUID().toString()
         val data = hashMapOf(
@@ -254,13 +254,13 @@ class ReceiptRepository @Inject constructor(
 
     override suspend fun updateTransactionFields(
         transactionId: String,
-        categoryId: String? = null,
-        date: String? = null,
-        time: String? = null,
-        amount: Int? = null,
-        merchant: String? = null,
-        note: String? = null,
-        paymentMethod: String? = null
+        categoryId: String?,
+        date: String? ,
+        time: String? ,
+        amount: Int?,
+        merchant: String? ,
+        note: String? ,
+        paymentMethod: String?
     ) {
         val updates = hashMapOf<String, Any>(
             "updated_at" to Timestamp.now()

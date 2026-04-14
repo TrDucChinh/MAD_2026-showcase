@@ -37,13 +37,13 @@ interface ReceiptDataRepository {
 
     suspend fun updateTransactionFields(
         transactionId: String,
-        categoryId: String? = null,
-        date: String? = null,
-        time: String? = null,
-        amount: Int? = null,
-        merchant: String? = null,
-        note: String? = null,
-        paymentMethod: String? = null,
+        categoryId: String?,
+        date: String?,
+        time: String?,
+        amount: Int?,
+        merchant: String?,
+        note: String?,
+        paymentMethod: String?,
     )
 
     suspend fun deleteTransaction(transactionId: String)

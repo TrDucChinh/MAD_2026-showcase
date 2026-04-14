@@ -100,22 +100,22 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
     private fun sampleLatestEntries(): List<LatestEntryUi> = listOf(
         LatestEntryUi(
             categoryName = getString(R.string.home_category_food),
-            dateLabel = "Today, 10:30 AM",
-            amountSigned = "+50,000đ",
+            dateLabel = "20 Thg 2 2024",
+            amountSigned = "+200,000đ",
             paymentMethod = getString(R.string.home_payment_google_pay),
             categoryIcon = R.drawable.ic_entry_food,
         ),
         LatestEntryUi(
             categoryName = getString(R.string.home_category_transport),
-            dateLabel = "Yesterday, 6:20 PM",
-            amountSigned = "-120,000đ",
+            dateLabel = "13 Thg 3 2024",
+            amountSigned = "-50,000đ",
             paymentMethod = getString(R.string.home_payment_cash),
             categoryIcon = R.drawable.ic_entry_transport,
         ),
         LatestEntryUi(
             categoryName = getString(R.string.home_category_shopping),
-            dateLabel = "Mon, 3 Mar 2025",
-            amountSigned = "-350,000đ",
+            dateLabel = "11 Thg 3 2024",
+            amountSigned = "-5,000,000đ",
             paymentMethod = getString(R.string.home_payment_paytm),
             categoryIcon = R.drawable.ic_entry_shopping,
         ),
