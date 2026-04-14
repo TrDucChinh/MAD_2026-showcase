@@ -1,8 +1,9 @@
 package com.proptit.mad.ui.main.inputmethod
 
-import android.app.DatePickerDialog
 import android.content.Context
 import android.graphics.Rect
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
@@ -12,14 +13,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragment
 import com.proptit.mad.databinding.FragmentRecognitionResultBinding
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
-import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 @AndroidEntryPoint
 class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding, RecognitionResultViewModel>() {
@@ -28,6 +31,8 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
         get() = R.layout.fragment_recognition_result
 
     override val viewModel: RecognitionResultViewModel by viewModels()
+
+    private var isFormattingAmount = false
 
     override fun setupData() {
         super.setupData()
@@ -42,7 +47,11 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
                 } else {
                     getString(R.string.recognition_result_quote_template, getString(R.string.ai_processing_preview_default))
                 }
-                etAmount.setText(state.amount)
+                val formattedAmount = formatAmountForDisplay(state.amount)
+                if (etAmount.text?.toString() != formattedAmount) {
+                    etAmount.setText(formattedAmount)
+                    etAmount.setSelection(amountCursorPosition(formattedAmount))
+                }
                 etCategory.setText(state.category, false)
                 etDate.setText(state.date)
                 etNote.setText(state.note)
@@ -93,7 +102,39 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
             ivCategoryDropdown.setOnSingleClickListener {
                 etCategory.showDropDown()
             }
+
+            etAmount.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+
+                override fun afterTextChanged(s: Editable?) {
+                    if (isFormattingAmount) return
+                    val raw = s?.toString().orEmpty()
+                    val formatted = formatAmountForDisplay(raw)
+                    if (raw == formatted) return
+
+                    isFormattingAmount = true
+                    etAmount.setText(formatted)
+                    etAmount.setSelection(amountCursorPosition(formatted))
+                    isFormattingAmount = false
+                }
+            })
         }
+    }
+
+    private fun formatAmountForDisplay(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        if (digits.isBlank()) return ""
+
+        val reversed = digits.reversed()
+        val grouped = reversed.chunked(3).joinToString(".")
+        return "${grouped.reversed()}đ"
+    }
+
+    private fun amountCursorPosition(formatted: String): Int {
+        if (formatted.isBlank()) return 0
+        return if (formatted.endsWith("đ")) formatted.length - 1 else formatted.length
     }
 
     private fun setupCategoryDropdown(suggestedCategories: List<String>) {
@@ -119,26 +160,26 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
     }
 
     private fun showDatePicker() {
-        val context = context ?: return
-        val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-        val calendar = Calendar.getInstance()
+        val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
 
         val currentText = binding?.etDate?.text?.toString().orEmpty()
-        runCatching { format.parse(currentText) }
+        val initialSelection = runCatching { format.parse(currentText)?.time }
             .getOrNull()
-            ?.let { calendar.time = it }
+            ?: MaterialDatePicker.todayInUtcMilliseconds()
 
-        DatePickerDialog(
-            context,
-            { _, year, month, dayOfMonth ->
-                binding?.etDate?.setText(
-                    String.format(Locale.getDefault(), "%02d/%02d/%04d", dayOfMonth, month + 1, year),
-                )
-            },
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH),
-        ).show()
+        val picker = MaterialDatePicker.Builder.datePicker()
+            .setTitleText(getString(R.string.recognition_result_date))
+            .setTheme(R.style.ThemeOverlay_MAD_MaterialDatePicker)
+            .setSelection(initialSelection)
+            .build()
+
+        picker.addOnPositiveButtonClickListener { selection ->
+            binding?.etDate?.setText(format.format(Date(selection)))
+        }
+
+        picker.show(childFragmentManager, "recognition_date_picker")
     }
 
     private fun setupKeyboardAwareScroll() {

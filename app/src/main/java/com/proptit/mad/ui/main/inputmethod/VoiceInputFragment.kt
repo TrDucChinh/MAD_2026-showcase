@@ -1,13 +1,17 @@
 package com.proptit.mad.ui.main.inputmethod
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.view.Gravity
 import android.view.View
+import android.view.animation.LinearInterpolator
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -18,6 +22,7 @@ import com.proptit.mad.common.fragment.BaseFragment
 import com.proptit.mad.databinding.FragmentVoiceInputBinding
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
+import kotlin.math.abs
 
 @AndroidEntryPoint
 class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputViewModel>() {
@@ -25,11 +30,18 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
     private var speechRecognizer: SpeechRecognizer? = null
     private var speechIntent: Intent? = null
     private val waveBars = mutableListOf<View>()
+    private val waveBarBaseHeights = mutableListOf<Int>()
     private var smoothedAmplitude = 0f
+    private var targetAmplitude = 0f
+    private var rmsStaleFrames = 0
+    private var waveAnimator: ValueAnimator? = null
 
     private val idleWaveScale = 1f
     private val speechLocaleTag = "vi-VN"
-    private val maxWaveScale = 2.2f
+    private val maxWaveScale = 2.85f
+    private val minListeningAmplitude = 0.28f
+    private val idleBarHeightDp = 44
+    private val minBarHeightDp = 28
     private val wavePattern = floatArrayOf(
         0.55f, 0.75f, 0.95f, 1.15f, 1.35f, 1.5f, 1.75f,
         1.5f, 1.35f, 1.15f, 0.95f, 0.75f, 0.55f
@@ -74,11 +86,13 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
     }
 
     override fun onDestroyView() {
+        stopWaveAnimator()
         resetWaveBars()
         super.onDestroyView()
         speechRecognizer?.destroy()
         speechRecognizer = null
         waveBars.clear()
+        waveBarBaseHeights.clear()
     }
 
     private fun observeUiState() {
@@ -97,7 +111,10 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
             )
 
             if (!isListening) {
+                stopWaveAnimator()
                 resetWaveBars()
+            } else {
+                startWaveAnimator()
             }
         }
 
@@ -124,12 +141,13 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
                 override fun onReadyForSpeech(params: Bundle?) {
                     viewModel.setListening(true)
                     viewModel.setStatusMessage(R.string.voice_input_listening)
+                    startWaveAnimator()
                 }
 
                 override fun onBeginningOfSpeech() = Unit
 
                 override fun onRmsChanged(rmsdB: Float) {
-                    updateWaveBars(rmsdB)
+                    ingestRms(rmsdB)
                 }
 
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
@@ -222,9 +240,11 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
             resetWaveBars()
             viewModel.setListening(true)
             viewModel.setStatusMessage(R.string.voice_input_listening)
+            startWaveAnimator()
             recognizer.startListening(intent)
         } catch (_: Exception) {
             viewModel.setListening(false)
+            stopWaveAnimator()
             viewModel.setStatusMessage(R.string.voice_input_error)
         }
     }
@@ -235,40 +255,101 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
         } catch (_: Exception) {
             Toast.makeText(requireContext(), R.string.voice_input_error, Toast.LENGTH_SHORT).show()
         }
+        stopWaveAnimator()
         resetWaveBars()
         viewModel.setListening(false)
     }
 
     private fun initWaveBars() {
         val container = binding?.waveContainer ?: return
+        container.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        container.clipChildren = false
+        container.clipToPadding = false
         waveBars.clear()
+        waveBarBaseHeights.clear()
+        val idleHeight = dpToPx(idleBarHeightDp)
         for (index in 0 until container.childCount) {
             val child = container.getChildAt(index)
-            child.pivotY = child.layoutParams.height.toFloat()
+            val params = child.layoutParams
+            params.height = idleHeight
+            child.layoutParams = params
+            child.pivotY = idleHeight.toFloat()
             child.scaleY = idleWaveScale
             waveBars.add(child)
+            waveBarBaseHeights.add(idleHeight)
         }
     }
 
-    private fun updateWaveBars(rmsdB: Float) {
+    private fun ingestRms(rmsdB: Float) {
+        // Calibrated for SpeechRecognizer RMS on laptops (often around -2..10).
+        val normalized = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+        val boosted = (normalized * 1.45f).coerceIn(0f, 1f)
+        targetAmplitude = maxOf(targetAmplitude * 0.6f, boosted)
+        rmsStaleFrames = 0
+    }
+
+    private fun startWaveAnimator() {
+        if (waveAnimator != null || waveBars.isEmpty()) return
+
+        waveAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 42L
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                if (viewModel.isListening.value != true) return@addUpdateListener
+
+                val attack = if (targetAmplitude > smoothedAmplitude) 0.48f else 0.2f
+                smoothedAmplitude += (targetAmplitude - smoothedAmplitude) * attack
+                rmsStaleFrames += 1
+                targetAmplitude *= if (rmsStaleFrames < 3) 0.95f else 0.82f
+
+                val baseAmplitude = (smoothedAmplitude + minListeningAmplitude).coerceIn(0f, 1f)
+                updateWaveBars(baseAmplitude)
+            }
+            start()
+        }
+    }
+
+    private fun stopWaveAnimator() {
+        waveAnimator?.cancel()
+        waveAnimator = null
+    }
+
+    private fun updateWaveBars(baseAmplitude: Float) {
         if (waveBars.isEmpty()) return
 
-        // RMS on many laptops is relatively low; remap + boost so UI still reacts clearly.
-        val normalized = ((rmsdB - 1f) / 7f).coerceIn(0f, 1f)
-        smoothedAmplitude = (smoothedAmplitude * 0.6f) + (normalized * 0.4f)
-        val boosted = (smoothedAmplitude * 1.8f).coerceIn(0f, 1f)
+        val minHeight = dpToPx(minBarHeightDp)
 
         waveBars.forEachIndexed { index, bar ->
             val pattern = wavePattern.getOrElse(index) { wavePattern.last() }
-            val nextScale = idleWaveScale + (boosted * pattern * 1.2f)
-            bar.scaleY = nextScale.coerceIn(idleWaveScale, maxWaveScale)
+            val normalizedIndex = if (waveBars.size <= 1) 0f else index.toFloat() / (waveBars.size - 1).toFloat()
+            val centerBoost = 1f + (1f - abs(0.5f - normalizedIndex) * 2f) * 0.22f
+            val nextScale = 0.95f + (baseAmplitude * pattern * centerBoost * 1.22f)
+            val baseHeight = waveBarBaseHeights.getOrElse(index) { dpToPx(idleBarHeightDp) }
+            val targetHeight = (baseHeight * nextScale.coerceIn(0.65f, maxWaveScale)).toInt().coerceAtLeast(minHeight)
+
+            val params = bar.layoutParams
+            if (params.height != targetHeight) {
+                params.height = targetHeight
+                bar.layoutParams = params
+            }
         }
     }
 
     private fun resetWaveBars() {
         smoothedAmplitude = 0f
-        waveBars.forEach { it.scaleY = idleWaveScale }
+        targetAmplitude = 0f
+        rmsStaleFrames = 0
+        val idleHeight = dpToPx(idleBarHeightDp)
+        waveBars.forEachIndexed { index, bar ->
+            bar.scaleY = idleWaveScale
+            val params = bar.layoutParams
+            params.height = waveBarBaseHeights.getOrElse(index) { idleHeight }
+            bar.layoutParams = params
+        }
     }
+
+    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt().coerceAtLeast(1)
 
     private fun navigateToAiProcessing(recognizedText: String) {
         val navController = findNavController()
