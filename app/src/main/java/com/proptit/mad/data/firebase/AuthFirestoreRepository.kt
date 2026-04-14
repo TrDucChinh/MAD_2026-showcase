@@ -9,6 +9,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.proptit.mad.R
+import com.proptit.mad.domain.repository.AuthRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -21,11 +22,9 @@ import javax.inject.Singleton
 @Singleton
 class AuthFirestoreRepository @Inject constructor(
     @ApplicationContext private val appContext: Context,
-) {
-
-    // Khởi tạo Firebase (singleton mặc định của SDK — dùng trực tiếp trong project)
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val auth: FirebaseAuth,
+    private val firestore: FirebaseFirestore,
+) : AuthRepository {
 
     /**
      * Chuẩn hóa lỗi Firebase Auth (ví dụ CONFIGURATION_NOT_FOUND khi chưa bật Email/Password trên Console).
@@ -130,7 +129,7 @@ class AuthFirestoreRepository @Inject constructor(
     /**
      * Đăng ký email/password → lưu [saveUserToFirestore] với document id = uid.
      */
-    fun registerUser(
+    override fun registerUser(
         email: String,
         password: String,
         fullName: String,
@@ -175,7 +174,7 @@ class AuthFirestoreRepository @Inject constructor(
     /**
      * Ghi document `users/{uid}` — id chính là document id, không lưu field `id` riêng.
      */
-    fun saveUserToFirestore(
+    override fun saveUserToFirestore(
         uid: String,
         email: String,
         fullName: String,
@@ -211,7 +210,7 @@ class AuthFirestoreRepository @Inject constructor(
     /**
      * Đăng nhập → lấy UID → nếu chưa có `users/{uid}` thì tạo mới, ngược lại vào app bình thường.
      */
-    fun loginUser(
+    override fun loginUser(
         email: String,
         password: String,
         onSuccess: () -> Unit,

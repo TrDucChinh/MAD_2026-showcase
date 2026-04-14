@@ -1,20 +1,29 @@
 package com.proptit.mad.di
 
-import com.proptit.mad.data.local.dao.ExpendDao
 import com.proptit.mad.data.local.repository.ExpendRepositoryImpl
+import com.proptit.mad.data.repository.ReceiptRepository
 import com.proptit.mad.domain.repository.ExpendRepository
+import com.proptit.mad.domain.repository.ReceiptDataRepository
+import dagger.Binds
 import dagger.Module
-import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object RepositoryModule {
+abstract class RepositoryModule {
 
+    @Binds
     @Singleton
-    @Provides
-    fun provideExpendRepository(dao: ExpendDao): ExpendRepository = ExpendRepositoryImpl(dao)
+    abstract fun bindExpendRepository(
+        impl: ExpendRepositoryImpl,
+    ): ExpendRepository
 
-} 
+    @Binds
+    @Singleton
+    abstract fun bindReceiptRepository(
+        impl: ReceiptRepository,
+    ): ReceiptDataRepository
+
+}

@@ -6,8 +6,8 @@ import androidx.navigation.fragment.findNavController
 import com.proptit.mad.R
 import com.proptit.mad.common.BasePrefers
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
-import com.proptit.mad.data.firebase.AuthFirestoreRepository
 import com.proptit.mad.databinding.FragmentLoginBinding
+import com.proptit.mad.domain.repository.AuthRepository
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -19,7 +19,7 @@ class LoginFragment : BaseFragmentNotRequireVM<FragmentLoginBinding>() {
     lateinit var basePrefers: BasePrefers
 
     @Inject
-    lateinit var authFirestoreRepository: AuthFirestoreRepository
+    lateinit var authFirestoreRepository: AuthRepository
 
     override val layoutId: Int
         get() = R.layout.fragment_login

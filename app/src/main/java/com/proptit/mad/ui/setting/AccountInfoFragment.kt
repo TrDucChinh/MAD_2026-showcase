@@ -10,16 +10,20 @@ import com.proptit.mad.databinding.FragmentAccountInfoBinding
 import com.proptit.mad.ultis.bindFooterNavigation
 import com.proptit.mad.ultis.setOnSingleClickListener
 import com.proptit.mad.ultis.syncFooterTabHighlight
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * Thông tin tài khoản (Tài khoản của tôi): avatar, tên, email, SĐT, Cập nhật, Đổi mật khẩu.
  */
+@AndroidEntryPoint
 class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>() {
 
     override val layoutId: Int
         get() = R.layout.fragment_account_info
 
-    private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
+    @Inject
+    lateinit var auth: FirebaseAuth
 
     override fun onResume() {
         super.onResume()

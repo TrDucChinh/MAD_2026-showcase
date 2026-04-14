@@ -1,4 +1,4 @@
-package com.proptit.mad.domain.repository
+package com.proptit.mad.data.repository
 
 import android.content.Context
 import android.net.Uri
@@ -7,8 +7,6 @@ import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.ktx.Firebase
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -18,6 +16,7 @@ import com.proptit.mad.domain.model.ReceiptRequest
 import com.proptit.mad.domain.model.ReceiptResponse
 import com.proptit.mad.domain.model.TextBlock
 import com.proptit.mad.domain.model.TransactionToSave
+import com.proptit.mad.domain.repository.ReceiptDataRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
@@ -32,17 +31,16 @@ import kotlin.coroutines.resumeWithException
 @Singleton
 class ReceiptRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val apiService: ApiService
-) {
-
-    private val db: FirebaseFirestore = Firebase.firestore
+    private val apiService: ApiService,
+    private val db: FirebaseFirestore,
+) : ReceiptDataRepository {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private val receiptApiUrl: String by lazy {
         "${BuildConfig.RECEIPT_API_BASE_URL.trimEnd('/')}/receipt"
     }
     private val isCloudinaryInitialized = AtomicBoolean(false)
 
-    suspend fun extractTextFromImage(imageUri: Uri): List<TextBlock> {
+    override suspend fun extractTextFromImage(imageUri: Uri): List<TextBlock> {
         val image = InputImage.fromFilePath(context, imageUri)
         val imageHeight = image.height.toFloat()
         val imageWidth = image.width.toFloat()
@@ -68,13 +66,13 @@ class ReceiptRepository @Inject constructor(
         }
     }
 
-    suspend fun processReceipt(blocks: List<TextBlock>): ReceiptResponse {
+    override suspend fun processReceipt(blocks: List<TextBlock>): ReceiptResponse {
         val response = apiService.processReceipt(receiptApiUrl, ReceiptRequest(blocks))
         validateReceiptResponse(response)
         return response
     }
 
-    suspend fun uploadImage(imageUri: Uri, userId: String): String {
+    override suspend fun uploadImage(imageUri: Uri, userId: String): String {
         val cloudName = BuildConfig.CLOUDINARY_CLOUD_NAME.trim()
         val uploadPreset = BuildConfig.CLOUDINARY_UPLOAD_PRESET.trim()
 
@@ -129,7 +127,7 @@ class ReceiptRepository @Inject constructor(
         }
     }
 
-    suspend fun resolveWalletId(userId: String): String {
+    override suspend fun resolveWalletId(userId: String): String {
         return try {
             // Bước 1: lấy wallet_id từ document user
             val userSnapshot = db.collection(COLLECTION_USERS).document(userId).get().await()
@@ -177,7 +175,7 @@ class ReceiptRepository @Inject constructor(
         }
     }
 
-    suspend fun saveTransaction(tx: TransactionToSave): String {
+    override suspend fun saveTransaction(tx: TransactionToSave): String {
         val txId = UUID.randomUUID().toString()
         val data = hashMapOf(
             "id"               to txId,
@@ -207,7 +205,7 @@ class ReceiptRepository @Inject constructor(
         return txId
     }
 
-    suspend fun saveScanLog(
+    override suspend fun saveScanLog(
         userId: String,
         transactionId: String?,
         imageUrl: String,
@@ -229,7 +227,7 @@ class ReceiptRepository @Inject constructor(
         db.collection("ocr_scan_logs").document(logId).set(data).await()
     }
 
-    suspend fun saveCategoryFeedback(
+    override suspend fun saveCategoryFeedback(
         userId: String,
         transactionId: String,
         itemName: String,
@@ -254,7 +252,7 @@ class ReceiptRepository @Inject constructor(
         db.collection("ocr_category_feedbacks").document(feedbackId).set(data).await()
     }
 
-    suspend fun updateTransactionFields(
+    override suspend fun updateTransactionFields(
         transactionId: String,
         categoryId: String? = null,
         date: String? = null,
@@ -291,7 +289,7 @@ class ReceiptRepository @Inject constructor(
         db.collection("transactions").document(transactionId).update(updates).await()
     }
 
-    suspend fun deleteTransaction(transactionId: String) {
+    override suspend fun deleteTransaction(transactionId: String) {
         db.collection("transactions").document(transactionId).delete().await()
     }
 
@@ -299,14 +297,14 @@ class ReceiptRepository @Inject constructor(
      * Lấy danh sách tên category từ collection "categories" trên Firestore.
      * Fallback trả list rỗng nếu lỗi.
      */
-    suspend fun getSystemCategories(): List<String> {
+    override suspend fun getSystemCategories(): List<String> {
         return getSystemCategoriesWithId().map { it.name }
     }
 
     /**
      * Trả về danh sách {id, name, type} để lưu đúng category_id vào transactions.
      */
-    suspend fun getSystemCategoriesWithId(): List<CategoryInfo> {
+    override suspend fun getSystemCategoriesWithId(): List<ReceiptDataRepository.CategoryInfo> {
         return try {
             val snapshot = db.collection(COLLECTION_CATEGORIES)
                 .get()
@@ -315,7 +313,7 @@ class ReceiptRepository @Inject constructor(
                 .mapNotNull { doc ->
                     val name = doc.getString("name") ?: return@mapNotNull null
                     val type = doc.getString("type") ?: "expense"
-                    CategoryInfo(id = doc.id, name = name, type = type)
+                    ReceiptDataRepository.CategoryInfo(id = doc.id, name = name, type = type)
                 }
                 .filter { it.name.isNotBlank() }
                 .sortedBy { it.name }
@@ -324,8 +322,6 @@ class ReceiptRepository @Inject constructor(
             emptyList()
         }
     }
-
-    data class CategoryInfo(val id: String, val name: String, val type: String)
 
     private fun validateReceiptResponse(response: ReceiptResponse) {
         require(response.receiptType.isNotBlank()) {

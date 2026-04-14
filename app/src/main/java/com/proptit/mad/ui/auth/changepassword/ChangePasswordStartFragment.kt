@@ -7,8 +7,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.BuildConfig
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
-import com.proptit.mad.data.firebase.PasswordChangeRepository
 import com.proptit.mad.databinding.FragmentChangePasswordStartBinding
+import com.proptit.mad.domain.repository.PasswordRepository
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -17,14 +17,17 @@ import javax.inject.Inject
 class ChangePasswordStartFragment : BaseFragmentNotRequireVM<FragmentChangePasswordStartBinding>() {
 
     @Inject
-    lateinit var passwordChangeRepository: PasswordChangeRepository
+    lateinit var passwordChangeRepository: PasswordRepository
+
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
 
     override val layoutId: Int
         get() = R.layout.fragment_change_password_start
 
     override fun setupUI() {
         super.setupUI()
-        val email = FirebaseAuth.getInstance().currentUser?.email.orEmpty()
+        val email = firebaseAuth.currentUser?.email.orEmpty()
         binding?.tvEmail?.text = email
         if (email.isEmpty()) {
             Toast.makeText(requireContext(), R.string.change_pwd_error_not_signed_in, Toast.LENGTH_LONG).show()
@@ -36,7 +39,7 @@ class ChangePasswordStartFragment : BaseFragmentNotRequireVM<FragmentChangePassw
         binding?.apply {
             btnBack.setOnSingleClickListener { findNavController().popBackStack() }
             btnSendOtp.setOnSingleClickListener {
-                val email = FirebaseAuth.getInstance().currentUser?.email?.trim().orEmpty()
+                val email = firebaseAuth.currentUser?.email?.trim().orEmpty()
                 if (email.isEmpty()) {
                     Toast.makeText(requireContext(), R.string.change_pwd_error_not_signed_in, Toast.LENGTH_SHORT).show()
                     return@setOnSingleClickListener

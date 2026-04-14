@@ -10,7 +10,7 @@ import com.proptit.mad.domain.model.ReceiptResponse
 import com.proptit.mad.domain.model.SavedReceiptPreview
 import com.proptit.mad.domain.model.TransactionToSave
 import com.proptit.mad.domain.repository.ExpendRepository
-import com.proptit.mad.domain.repository.ReceiptRepository
+import com.proptit.mad.domain.repository.ReceiptDataRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +24,7 @@ import kotlin.system.measureTimeMillis
 
 @HiltViewModel
 class ReceiptViewModel @Inject constructor(
-    private val repository: ReceiptRepository,
+    private val repository: ReceiptDataRepository,
     private val expendRepository: ExpendRepository
 ) : ViewModel() {
 

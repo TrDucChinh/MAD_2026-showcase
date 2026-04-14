@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.snackbar.Snackbar
+import com.google.firebase.auth.FirebaseAuth
 import com.yalantis.ucrop.UCrop
 import com.proptit.mad.R
 import com.proptit.mad.domain.model.OcrUiState
@@ -28,6 +29,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class ReceiptScanFragment : Fragment() {
@@ -36,6 +38,9 @@ class ReceiptScanFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: ReceiptViewModel by activityViewModels()
+
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
 
     // URI ảnh chụp từ camera
     private var cameraImageUri: Uri? = null
@@ -204,8 +209,7 @@ class ReceiptScanFragment : Fragment() {
      * Bắt đầu quét OCR → navigate sang Loading screen
      */
     private fun startOcr(imageUri: Uri) {
-        val userId = com.google.firebase.auth.FirebaseAuth.getInstance()
-            .currentUser?.uid ?: "test_user"
+        val userId = firebaseAuth.currentUser?.uid ?: "test_user"
         viewModel.scanReceipt(imageUri, userId)
     }
 

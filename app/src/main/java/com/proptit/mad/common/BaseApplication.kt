@@ -20,6 +20,9 @@ class BaseApplication : Application() {
     @Inject
     lateinit var firebaseRemoteConfig: FirebaseRemoteConfig
 
+    @Inject
+    lateinit var firebaseCrashlytics: FirebaseCrashlytics
+
     override fun onCreate() {
         super.onCreate()
 //        Fresco.initialize(this)
@@ -49,8 +52,8 @@ class BaseApplication : Application() {
 
     private fun handleException() {
         Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
-            FirebaseCrashlytics.getInstance().log("handleException : ${throwable.message}")
-            FirebaseCrashlytics.getInstance().recordException(throwable)
+            firebaseCrashlytics.log("handleException : ${throwable.message}")
+            firebaseCrashlytics.recordException(throwable)
             Timber.tag("MyApp").e(throwable, "Uncaught exception: %s", throwable.message)
             val intent = Intent(this, MainActivity::class.java)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.proptit.mad.BuildConfig
+import com.proptit.mad.domain.repository.PasswordRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.util.Locale
@@ -21,10 +22,9 @@ import com.proptit.mad.R
 @Singleton
 class PasswordChangeRepository @Inject constructor(
     @ApplicationContext private val appContext: Context,
-) {
-
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val auth: FirebaseAuth,
+    private val firestore: FirebaseFirestore,
+) : PasswordRepository {
 
     fun emailToDocId(email: String): String =
         email.lowercase(Locale.US).replace("@", "_at_").replace(".", "_dot_")
@@ -33,7 +33,7 @@ class PasswordChangeRepository @Inject constructor(
      * Tạo OTP 6 số, ghi Firestore + (tuỳ chọn) hàng đợi gửi mail.
      * [onDevOtp] chỉ gọi khi [BuildConfig.DEBUG] (hiển thị mã khi chưa cài Extension gửi mail).
      */
-    fun sendOtpToEmail(
+    override fun sendOtpToEmail(
         onSuccess: () -> Unit,
         onError: (String) -> Unit,
         onDevOtp: ((String) -> Unit)? = null,
@@ -98,7 +98,7 @@ class PasswordChangeRepository @Inject constructor(
             }
     }
 
-    fun verifyOtp(
+    override fun verifyOtp(
         email: String,
         code: String,
         onSuccess: () -> Unit,
@@ -156,7 +156,7 @@ class PasswordChangeRepository @Inject constructor(
     /**
      * [reauthenticate] bằng mật khẩu hiện tại, kiểm tra OTP đã xác nhận, rồi [updatePassword].
      */
-    fun changePasswordAfterOtpVerified(
+    override fun changePasswordAfterOtpVerified(
         email: String,
         currentPassword: String,
         newPassword: String,
@@ -219,7 +219,7 @@ class PasswordChangeRepository @Inject constructor(
      * Đổi mật khẩu trực tiếp (không OTP): xác thực lại bằng mật khẩu hiện tại rồi [updatePassword].
      * Dùng từ màn Cài đặt → Đổi mật khẩu.
      */
-    fun updatePasswordWithCurrentPassword(
+    override fun updatePasswordWithCurrentPassword(
         currentPassword: String,
         newPassword: String,
         onSuccess: () -> Unit,

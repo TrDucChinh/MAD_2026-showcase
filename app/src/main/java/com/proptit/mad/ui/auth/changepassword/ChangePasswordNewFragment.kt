@@ -4,8 +4,8 @@ import android.widget.Toast
 import androidx.navigation.fragment.findNavController
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
-import com.proptit.mad.data.firebase.PasswordChangeRepository
 import com.proptit.mad.databinding.FragmentChangePasswordNewBinding
+import com.proptit.mad.domain.repository.PasswordRepository
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -14,7 +14,7 @@ import javax.inject.Inject
 class ChangePasswordNewFragment : BaseFragmentNotRequireVM<FragmentChangePasswordNewBinding>() {
 
     @Inject
-    lateinit var passwordChangeRepository: PasswordChangeRepository
+    lateinit var passwordChangeRepository: PasswordRepository
 
     override val layoutId: Int
         get() = R.layout.fragment_change_password_new

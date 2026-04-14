@@ -8,8 +8,8 @@ import com.proptit.mad.R
 /**
  * Đăng xuất Firebase và đưa người dùng về màn đăng nhập, xóa toàn bộ back stack trong [R.id.main_nav_graph].
  */
-fun Fragment.signOutAndNavigateToLogin() {
-    FirebaseAuth.getInstance().signOut()
+fun Fragment.signOutAndNavigateToLogin(firebaseAuth: FirebaseAuth) {
+    firebaseAuth.signOut()
     val nav = findNavControllerSafely() ?: return
     val options = NavOptions.Builder()
         .setPopUpTo(R.id.main_nav_graph, true)

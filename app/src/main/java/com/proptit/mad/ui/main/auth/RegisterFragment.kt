@@ -5,8 +5,8 @@ import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
-import com.proptit.mad.data.firebase.AuthFirestoreRepository
 import com.proptit.mad.databinding.FragmentRegisterBinding
+import com.proptit.mad.domain.repository.AuthRepository
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -15,7 +15,7 @@ import javax.inject.Inject
 class RegisterFragment : BaseFragmentNotRequireVM<FragmentRegisterBinding>() {
 
     @Inject
-    lateinit var authFirestoreRepository: AuthFirestoreRepository
+    lateinit var authFirestoreRepository: AuthRepository
 
     override val layoutId: Int
         get() = R.layout.fragment_register
