@@ -85,6 +85,9 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
             btnBudget.setOnSingleClickListener {
                 findNavController().navigate(R.id.budgetOverviewFragment)
             }
+            btnViewAllTransactions.setOnSingleClickListener {
+                findNavController().navigate(R.id.action_homeFragment_to_transactionListFragment)
+            }
         }
     }
 

@@ -9,6 +9,7 @@
     <string name="home_alert">Nhắc nhở</string>
     <string name="home_budget">Ngân sách</string>
     <string name="home_latest_entries">Giao dịch mới nhất</string>
+    <string name="home_view_all_transactions">Xem danh sách giao dịch</string>
     <string name="home_nav_report">Report</string>
     <string name="home_category_food">Ăn uống</string>
     <string name="home_category_transport">Uber</string>
@@ -80,6 +81,26 @@
     <string name="expend_summary">Bạn đã chi 60% tổng ngân sách</string>
     <string name="expend_tab_spends">Chi tiêu</string>
     <string name="expend_tab_categories">Danh mục</string>
+    <string name="transaction_list_title">Danh sách giao dịch</string>
+    <string name="transaction_search_hint">Tìm kiếm giao dịch</string>
+    <string name="transaction_filter">Bộ lọc</string>
+    <string name="transaction_filter_time">Thời gian</string>
+    <string name="transaction_filter_category">Category</string>
+    <string name="transaction_filter_wallet">Ví</string>
+    <string name="transaction_filter_type">Loại</string>
+    <string name="transaction_filter_apply">LỌC</string>
+    <string name="transaction_empty">Không có giao dịch phù hợp</string>
+    <string name="transaction_detail_title">Chi tiết giao dịch</string>
+    <string name="transaction_info_detail">Thông tin chi tiết</string>
+    <string name="transaction_field_date">Ngày</string>
+    <string name="transaction_field_time">Giờ</string>
+    <string name="transaction_field_merchant">Người nhận / Cửa hàng</string>
+    <string name="transaction_field_source">Nguồn nhập</string>
+    <string name="transaction_type_income">Thu nhập</string>
+    <string name="transaction_type_expense">Chi tiêu</string>
+    <string name="transaction_unknown">Không rõ</string>
+    <string name="transaction_note_empty">Không có ghi chú</string>
+    <string name="transaction_default_name">Giao dịch</string>
     <string name="back_pressed_finish">Please press back again to quit</string>
 
     <!-- Input method -->

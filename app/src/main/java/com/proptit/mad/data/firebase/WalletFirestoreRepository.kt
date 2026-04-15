@@ -210,6 +210,23 @@ class WalletFirestoreRepository @Inject constructor(
             }
         awaitClose { registration.remove() }
     }
+
+    override fun observeAllTransactions(userId: String): Flow<List<RecentTransaction>> = callbackFlow {
+        val registration = firestore.collection(COLLECTION_TRANSACTIONS)
+            .whereEqualTo("user_id", userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Timber.e(error, "observeAllTransactions listener lỗi userId=%s", userId)
+                    return@addSnapshotListener
+                }
+                val transactions = snapshot
+                    .toRecentTransactions()
+                    .sortedByDescending { it.timeSortableKey() }
+                trySend(transactions)
+            }
+        awaitClose { registration.remove() }
+    }
+
     private fun QuerySnapshot?.toRecentTransactions(): List<RecentTransaction> {
         if (this == null) return emptyList()
         return documents.map { doc ->

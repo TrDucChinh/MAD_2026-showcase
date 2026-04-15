@@ -34,4 +34,7 @@ interface WalletRepository {
         type: String,
         limit: Long = 20,
     ): Flow<List<RecentTransaction>>
+
+    /** Stream realtime toàn bộ transaction của [userId] */
+    fun observeAllTransactions(userId: String): Flow<List<RecentTransaction>>
 }
