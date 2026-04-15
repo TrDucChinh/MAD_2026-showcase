@@ -53,7 +53,7 @@ class RecognitionResultViewModel @Inject constructor(
             amount = parsedAmount,
             transactionType = currentTransactionType,
             date = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()),
-            note = buildNoteWithFormattedAmount(normalizedText, parsedAmount),
+            note = buildNoteWithoutAmount(normalizedText, parsedAmount),
         )
 
         viewModelScope.launch {
@@ -186,7 +186,8 @@ class RecognitionResultViewModel @Inject constructor(
                     merchant = "",
                     source = "voice",
                     imageUrl = "",
-                    ocrRawText = _uiState.value?.recognizedText.orEmpty(),
+                    ocrRawText = "",
+                    nlpRawText = _uiState.value?.recognizedText.orEmpty(),
                     isAutoCategory = true,
                     isVerified = true,
                 )
@@ -308,21 +309,20 @@ class RecognitionResultViewModel @Inject constructor(
         return resolveCategoryId(categoryName)
     }
 
-    private fun buildNoteWithFormattedAmount(rawText: String, amountDigits: String): String {
+    private fun buildNoteWithoutAmount(rawText: String, amountDigits: String): String {
         val base = rawText.ifBlank { "An trua" }
         val amount = amountDigits.toLongOrNull() ?: return base
         if (amount <= 0L) return base
 
-        val formattedAmount = formatWithDots(amount)
-        val noteWithReplacedAmount = replaceAmountSegment(base, formattedAmount, amount.toString())
-        return noteWithReplacedAmount.ifBlank { base }
+        return removeAmountSegment(base, amount.toString())
     }
 
-    private fun replaceAmountSegment(input: String, formattedAmount: String, targetAmountDigits: String): String {
+    private fun removeAmountSegment(input: String, targetAmountDigits: String): String {
         val tokenSpans = Regex("\\S+").findAll(input).toList()
         if (tokenSpans.isEmpty()) return input
 
-        var bestRange: IntRange? = null
+        var bestStartTokenIndex = -1
+        var bestEndTokenIndex = -1
         var bestLength = Int.MAX_VALUE
 
         for (start in tokenSpans.indices) {
@@ -334,22 +334,43 @@ class RecognitionResultViewModel @Inject constructor(
                 val parsed = VoiceAmountExtractor.parseAmountDigits(candidate)
                 if (parsed == targetAmountDigits) {
                     val length = candidateRange.last - candidateRange.first + 1
-                    val bestStart = bestRange?.first ?: Int.MAX_VALUE
+                    val bestStart = if (bestStartTokenIndex >= 0) tokenSpans[bestStartTokenIndex].range.first else Int.MAX_VALUE
                     if (length < bestLength || (length == bestLength && candidateRange.first > bestStart)) {
                         bestLength = length
-                        bestRange = candidateRange
+                        bestStartTokenIndex = start
+                        bestEndTokenIndex = end
                     }
                 }
             }
         }
 
-        val matchedRange = bestRange ?: return normalizeNoteWhitespace(input)
-        val replaced = buildString {
-            append(input.substring(0, matchedRange.first))
-            append(formattedAmount)
-            append(input.substring(matchedRange.last + 1))
+        if (bestStartTokenIndex < 0 || bestEndTokenIndex < 0) return normalizeNoteWhitespace(input)
+
+        var removeStartTokenIndex = bestStartTokenIndex
+        while (removeStartTokenIndex > 0 && shouldAbsorbPreviousAmountToken(
+                currentToken = input.substring(tokenSpans[removeStartTokenIndex].range),
+                previousToken = input.substring(tokenSpans[removeStartTokenIndex - 1].range),
+            )) {
+            removeStartTokenIndex -= 1
         }
-        return normalizeNoteWhitespace(replaced)
+
+        var removeStart = tokenSpans[removeStartTokenIndex].range.first
+        val removeEnd = tokenSpans[bestEndTokenIndex].range.last
+
+        // Remove filler connector before amount, e.g. "het", so note keeps only core content.
+        val previousTokenIndex = removeStartTokenIndex - 1
+        if (previousTokenIndex >= 0) {
+            val previousToken = input.substring(tokenSpans[previousTokenIndex].range)
+            if (previousToken.isAmountConnectorWord()) {
+                removeStart = tokenSpans[previousTokenIndex].range.first
+            }
+        }
+
+        val withoutAmount = buildString {
+            append(input.substring(0, removeStart))
+            append(input.substring(removeEnd + 1))
+        }
+        return normalizeNoteWhitespace(withoutAmount)
     }
 
     private fun String.isAmountLikeSpan(): Boolean {
@@ -372,8 +393,49 @@ class RecognitionResultViewModel @Inject constructor(
         }
     }
 
+    private fun String.isAmountConnectorWord(): Boolean {
+        val clean = lowercase(Locale.getDefault())
+            .replace("^[,.;:!?()\\[\\]{}'\"“”‘’]+|[,.;:!?()\\[\\]{}'\"“”‘’]+$".toRegex(), "")
+            .trim()
+        if (clean.isBlank()) return false
+
+        val noAccent = Normalizer.normalize(clean, Normalizer.Form.NFD)
+            .replace("\\p{M}+".toRegex(), "")
+
+        return noAccent in setOf("het", "mat", "khoang", "tam", "gan")
+    }
+
+    private fun shouldAbsorbPreviousAmountToken(currentToken: String, previousToken: String): Boolean {
+        val current = currentToken.normalizedMoneyToken()
+        val previous = previousToken.normalizedMoneyToken()
+        if (current.isBlank() || previous.isBlank()) return false
+
+        val startsWithImplicitUnit = current in setOf(
+            "tram", "muoi", "chuc", "nghin", "ngan", "k", "trieu", "ty", "lit", "ruoi",
+        )
+        if (!startsWithImplicitUnit) return false
+
+        return previous.any { it.isDigit() } || previous in setOf(
+            "khong", "mot", "mots", "m", "hai", "ba", "bon", "tu", "nam", "lam", "sau", "bay", "tam", "chin",
+            "linh", "le", "va",
+        )
+    }
+
+    private fun String.normalizedMoneyToken(): String {
+        if (isBlank()) return ""
+        val clean = lowercase(Locale.getDefault())
+            .replace("^[,.;:!?()\\[\\]{}'\"“”‘’]+|[,.;:!?()\\[\\]{}'\"“”‘’]+$".toRegex(), "")
+            .trim()
+        if (clean.isBlank()) return ""
+
+        return Normalizer.normalize(clean, Normalizer.Form.NFD)
+            .replace("\\p{M}+".toRegex(), "")
+            .trim()
+    }
+
     private fun normalizeNoteWhitespace(text: String): String {
         return text
+            .replace(Regex("(?iu)\\b(h[eế]t|m[aấ]t|kho[aả]ng|t[aầ]m|g[aầ]n)\\s*([,.;:!?])?\\s*$"), "")
             .replace(Regex("\\s+"), " ")
             .replace(Regex("\\s+([,.;:!?])"), "$1")
             .trim()
@@ -417,6 +479,10 @@ data class SavedTransactionSummary(
 
 const val TYPE_EXPENSE = "expense"
 const val TYPE_INCOME = "income"
+
+
+
+
 
 
 
