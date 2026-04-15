@@ -122,6 +122,22 @@
     <string name="voice_input_no_match">Không nhận diện được nội dung. Hãy thử lại.</string>
     <string name="voice_input_error">Có lỗi xảy ra. Vui lòng thử lại.</string>
     <string name="voice_input_cancel">Hủy</string>
+    <string name="voice_error_close">Đóng</string>
+    <string name="voice_error_title">Không thể nhận diện</string>
+    <string name="voice_error_desc">Không nghe rõ hoặc không thể trích xuất số tiền. Vui lòng thử lại hoặc nhập thông tin thủ công.</string>
+    <string name="voice_error_tip_title">Lỗi: Âm thanh không rõ ràng, vui lòng:</string>
+    <string name="voice_error_tip_1">• Nói rõ từng từ</string>
+    <string name="voice_error_tip_2">• Giảm tiếng ồn xung quanh</string>
+    <string name="voice_error_tip_3">• Tiếp cận gần hơn với microphone</string>
+    <string name="voice_error_desc_speech">Không nghe rõ giọng nói của bạn. Vui lòng thử lại hoặc nhập thông tin thủ công.</string>
+    <string name="voice_error_desc_amount">Đã nghe được nội dung nhưng chưa trích xuất được số tiền. Vui lòng thử lại hoặc nhập thông tin thủ công.</string>
+    <string name="voice_error_tip_title_speech">Lỗi: Âm thanh không rõ ràng, vui lòng:</string>
+    <string name="voice_error_tip_title_amount">Lỗi: Chưa nhận được số tiền hợp lệ, vui lòng:</string>
+    <string name="voice_error_tip_amount_1">• Nói rõ phần số tiền (ví dụ: 250 nghìn)</string>
+    <string name="voice_error_tip_amount_2">• Tránh nói quá nhanh hoặc ngắt quãng</string>
+    <string name="voice_error_tip_amount_3">• Đảm bảo câu có chứa đơn vị tiền</string>
+    <string name="voice_error_retry">Thử lại</string>
+    <string name="voice_error_manual_entry">Nhập thông tin thủ công</string>
 
     <!-- AI processing -->
     <string name="ai_processing_title">Đang xử lý giọng nói&#8230;</string>
@@ -137,6 +153,15 @@
     <string name="recognition_result_date">Ngày</string>
     <string name="recognition_result_note">Ghi chú</string>
     <string name="recognition_result_save">Lưu giao dịch</string>
+    <string name="recognition_save_success_title">Giao dịch đã lưu!</string>
+    <string name="recognition_save_success_desc">Thông tin của bạn đã được lưu thành công</string>
+    <string name="recognition_save_success_check">✓</string>
+    <string name="recognition_save_success_amount">Số tiền:</string>
+    <string name="recognition_save_success_category">Danh mục:</string>
+    <string name="recognition_save_success_date">Ngày:</string>
+    <string name="recognition_save_success_note">Ghi chú:</string>
+    <string name="recognition_save_success_new_transaction">Thêm giao dịch mới</string>
+    <string name="recognition_save_success_view_list">Xem danh sách giao dịch</string>
 
     <!--Setting-->
     <string name="setting_en_uk">English (UK)</string>

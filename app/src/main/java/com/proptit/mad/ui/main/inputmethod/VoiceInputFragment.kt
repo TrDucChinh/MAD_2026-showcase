@@ -64,9 +64,19 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
 
     override fun setupData() {
         super.setupData()
+        viewModel.resetForIdleState()
         initWaveBars()
         initSpeechRecognizer()
         observeUiState()
+    }
+
+    override fun onPause() {
+        // Cancel active recognition when screen is not foreground to avoid stale callbacks.
+        runCatching { speechRecognizer?.cancel() }
+        viewModel.setListening(false)
+        stopWaveAnimator()
+        resetWaveBars()
+        super.onPause()
     }
 
     override fun setupListener() {
@@ -78,7 +88,12 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
         binding?.btnStartRecord?.setOnSingleClickListener {
             if (viewModel.isListening.value == true) {
                 stopListening()
-                navigateToAiProcessing(viewModel.recognizedText.value.orEmpty())
+                val recognizedText = viewModel.recognizedText.value.orEmpty()
+                if (recognizedText.isBlank()) {
+                    navigateToVoiceInputError(VoiceInputErrorFragment.ERROR_TYPE_SPEECH)
+                } else {
+                    navigateToAiProcessing(recognizedText)
+                }
             } else {
                 ensureAudioPermissionAndStart()
             }
@@ -88,6 +103,7 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
     override fun onDestroyView() {
         stopWaveAnimator()
         resetWaveBars()
+        runCatching { speechRecognizer?.cancel() }
         super.onDestroyView()
         speechRecognizer?.destroy()
         speechRecognizer = null
@@ -161,11 +177,7 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
                 override fun onError(error: Int) {
                     viewModel.setListening(false)
                     resetWaveBars()
-                    if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                        viewModel.setStatusMessage(R.string.voice_input_no_match)
-                    } else {
-                        viewModel.setStatusMessage(R.string.voice_input_error)
-                    }
+                    navigateToVoiceInputError(VoiceInputErrorFragment.ERROR_TYPE_SPEECH)
                 }
 
                 override fun onResults(results: Bundle?) {
@@ -180,7 +192,7 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
                         viewModel.setRecognizedText(text)
                         navigateToAiProcessing(text)
                     } else {
-                        viewModel.setStatusMessage(R.string.voice_input_no_match)
+                        navigateToVoiceInputError(VoiceInputErrorFragment.ERROR_TYPE_SPEECH)
                     }
                 }
 
@@ -238,6 +250,7 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
         try {
             recognizer.cancel()
             resetWaveBars()
+            viewModel.setRecognizedText("")
             viewModel.setListening(true)
             viewModel.setStatusMessage(R.string.voice_input_listening)
             startWaveAnimator()
@@ -245,7 +258,7 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
         } catch (_: Exception) {
             viewModel.setListening(false)
             stopWaveAnimator()
-            viewModel.setStatusMessage(R.string.voice_input_error)
+            navigateToVoiceInputError(VoiceInputErrorFragment.ERROR_TYPE_SPEECH)
         }
     }
 
@@ -359,6 +372,15 @@ class VoiceInputFragment : BaseFragment<FragmentVoiceInputBinding, VoiceInputVie
             putString(AiProcessingFragment.ARG_RECOGNIZED_TEXT, recognizedText)
         }
         navController.navigate(R.id.action_voiceInputFragment_to_aiProcessingFragment, bundle)
+    }
+
+    private fun navigateToVoiceInputError(errorType: String) {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.voiceInputFragment) return
+        val bundle = Bundle().apply {
+            putString(VoiceInputErrorFragment.ARG_ERROR_TYPE, errorType)
+        }
+        navController.navigate(R.id.action_voiceInputFragment_to_voiceInputErrorFragment, bundle)
     }
 }
 

@@ -104,6 +104,26 @@
         <action
             android:id="@+id/action_voiceInputFragment_to_aiProcessingFragment"
             app:destination="@id/aiProcessingFragment" />
+        <action
+            android:id="@+id/action_voiceInputFragment_to_voiceInputErrorFragment"
+            app:destination="@id/voiceInputErrorFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/voiceInputErrorFragment"
+        android:name="com.proptit.mad.ui.main.inputmethod.VoiceInputErrorFragment"
+        android:label="voiceInputErrorFragment"
+        tools:layout="@layout/fragment_voice_input_error">
+        <argument
+            android:name="errorType"
+            app:argType="string"
+            android:defaultValue="speech" />
+        <action
+            android:id="@+id/action_voiceInputErrorFragment_to_voiceInputFragment"
+            app:destination="@id/voiceInputFragment" />
+        <action
+            android:id="@+id/action_voiceInputErrorFragment_to_manualInputFragment"
+            app:destination="@id/manualInputFragment" />
     </fragment>
 
     <fragment
@@ -114,6 +134,9 @@
         <action
             android:id="@+id/action_aiProcessingFragment_to_recognitionResultFragment"
             app:destination="@id/recognitionResultFragment" />
+        <action
+            android:id="@+id/action_aiProcessingFragment_to_voiceInputErrorFragment"
+            app:destination="@id/voiceInputErrorFragment" />
         <argument
             android:name="recognizedText"
             app:argType="string"
@@ -125,10 +148,32 @@
         android:name="com.proptit.mad.ui.main.inputmethod.RecognitionResultFragment"
         android:label="recognitionResultFragment"
         tools:layout="@layout/fragment_recognition_result">
+        <action
+            android:id="@+id/action_recognitionResult_to_saveSuccess"
+            app:destination="@id/recognitionSaveSuccessFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out" />
         <argument
             android:name="recognizedText"
             app:argType="string"
             android:defaultValue="" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/recognitionSaveSuccessFragment"
+        android:name="com.proptit.mad.ui.main.inputmethod.RecognitionSaveSuccessFragment"
+        android:label="recognitionSaveSuccessFragment"
+        tools:layout="@layout/fragment_recognition_save_success">
+        <action
+            android:id="@+id/action_recognitionSaveSuccess_to_inputMethod"
+            app:destination="@id/inputMethodFragment"
+            app:popUpTo="@id/inputMethodFragment"
+            app:popUpToInclusive="false" />
+        <action
+            android:id="@+id/action_recognitionSaveSuccess_to_expend"
+            app:destination="@id/expendFragment"
+            app:popUpTo="@id/homeFragment"
+            app:popUpToInclusive="false" />
     </fragment>
 
     <fragment

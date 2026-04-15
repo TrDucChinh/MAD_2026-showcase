@@ -13,8 +13,6 @@ import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.domain.suggestion.CategorySuggestionPort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -40,7 +38,7 @@ class RecognitionResultViewModel @Inject constructor(
 
     fun bindRecognizedText(text: String) {
         val normalizedText = text.trim()
-        val parsedAmount = parseAmount(normalizedText)
+        val parsedAmount = VoiceAmountExtractor.parseAmountDigits(normalizedText)
         _uiState.value = RecognitionResultUiState(
             recognizedText = normalizedText,
             amount = parsedAmount,
@@ -117,7 +115,14 @@ class RecognitionResultViewModel @Inject constructor(
                     isVerified = true,
                 )
                 receiptDataRepository.saveTransaction(tx)
-                _saveResult.value = SaveResult.Success
+                _saveResult.value = SaveResult.Success(
+                    summary = SavedTransactionSummary(
+                        amount = "${formatWithDots(amount.toLong())} đ",
+                        category = category.trim(),
+                        date = dateDisplay.trim(),
+                        note = note.trim().ifBlank { "-" },
+                    )
+                )
             } catch (e: Exception) {
                 _saveResult.value = SaveResult.Error(e.message ?: "Lưu thất bại")
             } finally {
@@ -135,7 +140,7 @@ class RecognitionResultViewModel @Inject constructor(
 
         cacheCategoryMappings(categories)
 
-        val amount = parseAmount(transactionNote).toDoubleOrNull()
+        val amount = VoiceAmountExtractor.parseAmountDigits(transactionNote).toDoubleOrNull()
         val suggestedIds = categorySuggestionPort.suggestCategoryIds(
             transactionNote = transactionNote,
             amount = amount,
@@ -198,192 +203,6 @@ class RecognitionResultViewModel @Inject constructor(
         _saveResult.value = null
     }
 
-    private fun parseAmount(text: String): String {
-        val normalized = normalizeAmountText(text)
-
-        parseVietnameseAmount(normalized)?.let { return it.toString() }
-        parseNumericAmount(normalized)?.let { return it.toString() }
-
-        return "0"
-    }
-
-    private fun parseVietnameseAmount(normalizedText: String): Long? {
-        if (normalizedText.isBlank()) return null
-
-        val numberWords = mapOf(
-            "khong" to 0L,
-            "mot" to 1L,
-            "mots" to 1L,
-            "m" to 1L,
-            "hai" to 2L,
-            "ba" to 3L,
-            "bon" to 4L,
-            "tu" to 4L,
-            "nam" to 5L,
-            "lam" to 5L,
-            "sau" to 6L,
-            "bay" to 7L,
-            "tam" to 8L,
-            "chin" to 9L,
-        )
-
-        var total = 0L
-        var current = 0L
-        var pending: Long? = null
-        var hasAmountSignal = false
-        var lastLargeUnit = 0L
-
-        fun pushStandaloneNumeric(parsed: Long?) {
-            if (parsed == null) return
-            hasAmountSignal = true
-
-            val prev = pending
-            val shouldMergeAsTail = prev != null && current == 0L && prev >= 1_000L && parsed < 1_000L
-            if (shouldMergeAsTail) {
-                current += prev
-            }
-
-            pending = parsed
-        }
-
-        val tokens = normalizedText.split(" ").filter { it.isNotBlank() }
-        for (token in tokens) {
-            when {
-                Regex("^\\d{1,3}([.,]\\d{3})+$").matches(token) -> {
-                    pushStandaloneNumeric(parseFlexibleNumber(token)?.setScale(0, RoundingMode.HALF_UP)?.toLong())
-                }
-
-                token.all { it.isDigit() } -> {
-                    pushStandaloneNumeric(token.toLongOrNull())
-                }
-
-                token in numberWords -> {
-                    pending = numberWords[token]
-                    hasAmountSignal = true
-                }
-
-                token == "tram" -> {
-                    hasAmountSignal = true
-                    val value = pending ?: 1L
-                    current += value * 100L
-                    pending = null
-                }
-
-                token == "muoi" || token == "chuc" -> {
-                    hasAmountSignal = true
-                    val value = pending ?: 1L
-                    current += value * 10L
-                    pending = null
-                }
-
-                token == "nghin" || token == "ngan" || token == "k" -> {
-                    hasAmountSignal = true
-                    val value = (current + (pending ?: 0L)).takeIf { it > 0L } ?: 1L
-                    total += value * 1_000L
-                    current = 0L
-                    pending = null
-                    lastLargeUnit = 1_000L
-                }
-
-                token == "trieu" -> {
-                    hasAmountSignal = true
-                    val value = (current + (pending ?: 0L)).takeIf { it > 0L } ?: 1L
-                    total += value * 1_000_000L
-                    current = 0L
-                    pending = null
-                    lastLargeUnit = 1_000_000L
-                }
-
-                token == "ty" -> {
-                    hasAmountSignal = true
-                    val value = (current + (pending ?: 0L)).takeIf { it > 0L } ?: 1L
-                    total += value * 1_000_000_000L
-                    current = 0L
-                    pending = null
-                    lastLargeUnit = 1_000_000_000L
-                }
-
-                token == "linh" || token == "le" || token == "va" || token == "dong" -> {
-                    hasAmountSignal = hasAmountSignal || total > 0L || current > 0L || pending != null
-                }
-
-                token == "ruoi" -> {
-                    hasAmountSignal = true
-                    if (lastLargeUnit > 1L) {
-                        total += lastLargeUnit / 2L
-                    }
-                }
-            }
-        }
-
-        total += current + (pending ?: 0L)
-        return total.takeIf { hasAmountSignal && it > 0L }
-    }
-
-    private fun parseNumericAmount(normalizedText: String): Long? {
-        val numberToken = Regex("(\\d+[\\d.,]*)").find(normalizedText)?.value ?: return null
-        val number = parseFlexibleNumber(numberToken) ?: return null
-
-        val multiplier = when {
-            Regex("\\bty\\b").containsMatchIn(normalizedText) -> BigDecimal("1000000000")
-            Regex("\\btrieu\\b").containsMatchIn(normalizedText) -> BigDecimal("1000000")
-            Regex("\\b(nghin|ngan|k)\\b").containsMatchIn(normalizedText) -> BigDecimal("1000")
-            else -> BigDecimal.ONE
-        }
-
-        var amount = number.multiply(multiplier)
-        if (Regex("\\bruoi\\b").containsMatchIn(normalizedText) && multiplier > BigDecimal.ONE) {
-            amount = amount.add(multiplier.divide(BigDecimal("2"), 0, RoundingMode.HALF_UP))
-        }
-
-        return amount.setScale(0, RoundingMode.HALF_UP).toLong()
-    }
-
-    private fun parseFlexibleNumber(rawToken: String): BigDecimal? {
-        val token = rawToken.trim()
-        if (token.isBlank()) return null
-
-        // Example: 1,725.000 or 1.725,000 should be treated as grouped thousands.
-        if (Regex("^\\d{1,3}([.,]\\d{3})+$").matches(token)) {
-            return token.replace("[.,]".toRegex(), "").toBigDecimalOrNull()
-        }
-
-        val hasComma = token.contains(',')
-        val hasDot = token.contains('.')
-        val normalized = when {
-            hasComma && hasDot -> {
-                val decimalSep = if (token.lastIndexOf(',') > token.lastIndexOf('.')) ',' else '.'
-                val thousandsSep = if (decimalSep == ',') '.' else ','
-                token.replace(thousandsSep.toString(), "").replace(decimalSep, '.')
-            }
-
-            hasComma || hasDot -> {
-                val sep = if (hasComma) ',' else '.'
-                val parts = token.split(sep)
-                if (parts.size == 2 && parts[1].length in 1..2) {
-                    token.replace(sep, '.')
-                } else {
-                    token.replace(sep.toString(), "")
-                }
-            }
-
-            else -> token
-        }
-
-        return normalized.toBigDecimalOrNull()
-    }
-
-    private fun normalizeAmountText(rawText: String): String {
-        val noAccent = Normalizer.normalize(rawText.lowercase(Locale.getDefault()), Normalizer.Form.NFD)
-            .replace("\\p{M}+".toRegex(), "")
-        return noAccent
-            .replace("([0-9])([a-z])".toRegex(), "$1 $2")
-            .replace("([a-z])([0-9])".toRegex(), "$1 $2")
-            .replace("[^a-z0-9.,\\s]".toRegex(), " ")
-            .replace("\\s+".toRegex(), " ")
-            .trim()
-    }
-
     private fun buildNoteWithFormattedAmount(rawText: String, amountDigits: String): String {
         val base = rawText.ifBlank { "An trua" }
         val amount = amountDigits.toLongOrNull() ?: return base
@@ -395,26 +214,64 @@ class RecognitionResultViewModel @Inject constructor(
     }
 
     private fun replaceAmountSegment(input: String, formattedAmount: String, targetAmountDigits: String): String {
-        val amountToken = """\d[\d.,]*(?:\s*[dđ])?|khong|không|mot|một|hai|ba|bon|bốn|tu|tư|nam|năm|lam|lăm|sau|sáu|bay|bảy|tam|tám|chin|chín|muoi|mười|tram|trăm|nghin|nghìn|ngan|ngàn|trieu|triệu|ty|tỷ|k|ruoi|rưỡi|linh|le|lẻ|va|và|dong|đồng|d|đ"""
-        val amountPattern = Regex("""(?iu)(?:$amountToken)(?:\s+(?:$amountToken))*""")
-        val numericLedAmountPattern = Regex("""(?iu)\d[\d.,]*(?:\s*[dđ])?(?:\s+(?:$amountToken))*""")
+        val tokenSpans = Regex("\\S+").findAll(input).toList()
+        if (tokenSpans.isEmpty()) return input
 
-        var bestMatch: MatchResult? = null
-        for (match in amountPattern.findAll(input)) {
-            val candidate = match.value.trim()
-            val parsed = parseAmount(candidate)
-            if (parsed == targetAmountDigits) {
-                if (bestMatch == null || candidate.length > bestMatch.value.length) {
-                    bestMatch = match
+        var bestRange: IntRange? = null
+        var bestLength = Int.MAX_VALUE
+
+        for (start in tokenSpans.indices) {
+            for (end in start until tokenSpans.size) {
+                val candidateRange = tokenSpans[start].range.first..tokenSpans[end].range.last
+                val candidate = input.substring(candidateRange)
+                if (!candidate.isAmountLikeSpan()) continue
+
+                val parsed = VoiceAmountExtractor.parseAmountDigits(candidate)
+                if (parsed == targetAmountDigits) {
+                    val length = candidateRange.last - candidateRange.first + 1
+                    val bestStart = bestRange?.first ?: Int.MAX_VALUE
+                    if (length < bestLength || (length == bestLength && candidateRange.first > bestStart)) {
+                        bestLength = length
+                        bestRange = candidateRange
+                    }
                 }
             }
         }
-        if (bestMatch != null) {
-            return input.replaceRange(bestMatch.range, formattedAmount)
-        }
 
-        val numericLed = numericLedAmountPattern.find(input) ?: return input
-        return input.replaceRange(numericLed.range, formattedAmount)
+        val matchedRange = bestRange ?: return normalizeNoteWhitespace(input)
+        val replaced = buildString {
+            append(input.substring(0, matchedRange.first))
+            append(formattedAmount)
+            append(input.substring(matchedRange.last + 1))
+        }
+        return normalizeNoteWhitespace(replaced)
+    }
+
+    private fun String.isAmountLikeSpan(): Boolean {
+        val amountWordPattern = Regex("(?iu)^(khong|không|mot|một|hai|ba|bon|bốn|tu|tư|nam|năm|lam|lăm|sau|sáu|bay|bảy|tam|tám|chin|chín|muoi|mười|tram|trăm|nghin|nghìn|ngan|ngàn|trieu|triệu|ty|tỷ|k|ruoi|rưỡi|linh|le|lẻ|va|và|dong|đồng|d|đ)$")
+        val strippedTokens = trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (strippedTokens.isEmpty()) return false
+
+        return strippedTokens.all { token ->
+            val clean = token
+                .lowercase(Locale.getDefault())
+                .replace("^[,.;:!?()\\[\\]{}'\"“”‘’]+|[,.;:!?()\\[\\]{}'\"“”‘’]+$".toRegex(), "")
+                .trim()
+
+            clean.isNotBlank() && (
+                clean.any { it.isDigit() } ||
+                    amountWordPattern.matches(clean) ||
+                    clean.contains('.', ignoreCase = true) ||
+                    clean.contains(',', ignoreCase = true)
+                )
+        }
+    }
+
+    private fun normalizeNoteWhitespace(text: String): String {
+        return text
+            .replace(Regex("\\s+"), " ")
+            .replace(Regex("\\s+([,.;:!?])"), "$1")
+            .trim()
     }
 
     private fun formatWithDots(amount: Long): String {
@@ -434,6 +291,14 @@ data class RecognitionResultUiState(
 )
 
 sealed class SaveResult {
-    object Success : SaveResult()
+    data class Success(val summary: SavedTransactionSummary) : SaveResult()
     data class Error(val message: String) : SaveResult()
 }
+
+data class SavedTransactionSummary(
+    val amount: String,
+    val category: String,
+    val date: String,
+    val note: String,
+)
+

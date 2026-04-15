@@ -62,9 +62,16 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
         viewModel.saveResult.observe(viewLifecycleOwner) { result ->
             when (result) {
                 is SaveResult.Success -> {
+                    val summary = result.summary
                     viewModel.clearSaveResult()
-                    Toast.makeText(requireContext(), R.string.manual_input_saved, Toast.LENGTH_SHORT).show()
-                    findNavController().popBackStack(R.id.inputMethodFragment, true)
+
+                    val bundle = android.os.Bundle().apply {
+                        putString(RecognitionSaveSuccessFragment.ARG_AMOUNT, summary.amount)
+                        putString(RecognitionSaveSuccessFragment.ARG_CATEGORY, summary.category)
+                        putString(RecognitionSaveSuccessFragment.ARG_DATE, summary.date)
+                        putString(RecognitionSaveSuccessFragment.ARG_NOTE, summary.note)
+                    }
+                    findNavController().navigate(R.id.action_recognitionResult_to_saveSuccess, bundle)
                 }
                 is SaveResult.Error -> {
                     viewModel.clearSaveResult()
@@ -82,7 +89,10 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
         super.setupListener()
         binding?.apply {
             btnBack.setOnSingleClickListener {
-                findNavController().popBackStack()
+                val navController = findNavController()
+                if (!navController.popBackStack(R.id.voiceInputFragment, false)) {
+                    navController.popBackStack()
+                }
             }
             btnCancel.setOnSingleClickListener {
                 findNavController().popBackStack(R.id.inputMethodFragment, false)
