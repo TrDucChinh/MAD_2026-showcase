@@ -114,7 +114,8 @@ class BudgetOverviewFragment : BaseFragmentNotRequireVM<FragmentBudgetOverviewBi
                 .filter { it.date >= budget.fromDate && it.date <= budget.toDate }
                 .sumOf { it.amount }
             val categoryName = categoryNames[budget.categoryId].orEmpty().ifBlank { budget.categoryId }
-            val displayName = "${budget.budgetName.ifBlank { getString(R.string.home_budget) }} - Danh Mục: $categoryName"
+            val budgetDisplayName = budget.budgetName.ifBlank { getString(R.string.home_budget) }
+            val displayName = "$budgetDisplayName ($categoryName)"
             BudgetOverviewUi(
                 id = budget.id,
                 categoryName = displayName,

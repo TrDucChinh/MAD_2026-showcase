@@ -193,11 +193,16 @@ class ReceiptRepository @Inject constructor(
                     val toDate = doc.getString("to_date").orEmpty()
                     if (fromDate.isBlank() || toDate.isBlank()) return@mapNotNull null
                     if (dateIso < fromDate || dateIso > toDate) return@mapNotNull null
-                    Triple(doc.id, fromDate, toDate)
+                    val createdAt = doc.getTimestamp("created_at")?.seconds ?: 0L
+                    BudgetCandidate(doc.id, fromDate, toDate, createdAt)
                 }
-                .sortedWith(compareByDescending<Triple<String, String, String>> { it.second }.thenByDescending { it.third })
+                .sortedWith(
+                    compareByDescending<BudgetCandidate> { it.fromDate }
+                        .thenByDescending { it.toDate }
+                        .thenByDescending { it.createdAt }
+                )
                 .firstOrNull()
-                ?.first
+                ?.id
         } catch (e: Exception) {
             Timber.w(e, "resolveBudgetId: failed userId=%s categoryId=%s date=%s", userId, categoryId, dateIso)
             null
@@ -521,6 +526,13 @@ class ReceiptRepository @Inject constructor(
         const val COLLECTION_CATEGORIES = "categories"
         const val DEFAULT_WALLET_ID = "default_wallet"
     }
+
+    private data class BudgetCandidate(
+        val id: String,
+        val fromDate: String,
+        val toDate: String,
+        val createdAt: Long,
+    )
 
     private data class BudgetAlertPayload(
         val userId: String,

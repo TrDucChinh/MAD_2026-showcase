@@ -54,6 +54,8 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
     private var selectedCategoryChip: TextView? = null
     private var selectedCategoryId: String = ""
     private var loadedCategories: List<AppCategory> = emptyList()
+    private var selectedBudgetId: String? = null
+    private var selectedBudgetName: String? = null
 
     /** Chỉ khi Firestore `is_auto_category == true` mới hiện khung gợi ý. Mặc định tắt cho đến khi tải xong. */
     private var isAutoCategoryEnabled: Boolean = false
@@ -106,6 +108,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                 rebuildDateStrip()
             }
             btnAddCategory.setOnSingleClickListener { openAddCategorySheet() }
+            cardBudgetSelection.setOnSingleClickListener { showBudgetSelectionSheet() }
             btnSubmit.setOnSingleClickListener { submitTransaction() }
             setupAutoCategorySuggestionWatcher()
         }
@@ -330,6 +333,41 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
         sheet.show(childFragmentManager, AddCategoryBottomSheet::class.java.simpleName)
     }
 
+    private fun showBudgetSelectionSheet() {
+        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        if (uid.isBlank()) {
+            Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (selectedCategoryId.isBlank()) {
+            Toast.makeText(requireContext(), R.string.manual_input_select_category_first, Toast.LENGTH_SHORT).show()
+            return
+        }
+        cal.set(Calendar.DAY_OF_MONTH, selectedDay)
+        val dateIso = "%04d-%02d-%02d".format(
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            selectedDay,
+        )
+        val sheet = com.proptit.mad.ui.widget.BudgetSelectionBottomSheet()
+        sheet.userId = uid
+        sheet.categoryId = selectedCategoryId
+        sheet.dateIso = dateIso
+        sheet.onBudgetSelected = { budget ->
+            selectedBudgetId = budget.id
+            selectedBudgetName = budget.budgetName
+            binding?.tvSelectedBudget?.text = budget.budgetName.ifBlank { "Ngân sách" }
+            binding?.tvSelectedBudget?.setTextColor(requireContext().getColor(R.color.home_text_title))
+        }
+        sheet.onNoBudgetSelected = {
+            selectedBudgetId = null
+            selectedBudgetName = null
+            binding?.tvSelectedBudget?.text = getString(R.string.budget_selection_tap_to_select)
+            binding?.tvSelectedBudget?.setTextColor(requireContext().getColor(R.color.home_text_muted))
+        }
+        sheet.show(childFragmentManager, com.proptit.mad.ui.widget.BudgetSelectionBottomSheet::class.java.simpleName)
+    }
+
     private fun loadCategoriesFromFirestore() {
         val uid = firebaseAuth.currentUser?.uid.orEmpty()
         if (uid.isBlank()) return
@@ -397,7 +435,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
         lifecycleScope.launch {
             try {
                 val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
-                val budgetId = receiptDataRepository.resolveBudgetId(
+                val budgetId = selectedBudgetId ?: receiptDataRepository.resolveBudgetId(
                     userId = uid,
                     categoryId = category,
                     dateIso = dateStr,

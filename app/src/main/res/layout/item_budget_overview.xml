@@ -20,17 +20,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/home_text_title"
-            android:textSize="16sp"
+            android:textSize="17sp"
             android:textStyle="bold"
-            tools:text="Ăn uống" />
+            tools:text="Ngân sách tháng 4 (Ăn uống)" />
 
         <TextView
             android:id="@+id/tv_budget_period"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:textColor="@color/home_text_muted"
-            android:textSize="13sp"
+            android:textSize="14sp"
             tools:text="01/04/2026 - 30/04/2026" />
 
         <LinearLayout

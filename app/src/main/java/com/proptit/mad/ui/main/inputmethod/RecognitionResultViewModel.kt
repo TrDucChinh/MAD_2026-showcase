@@ -62,6 +62,7 @@ class RecognitionResultViewModel @Inject constructor(
         category: String,
         dateDisplay: String,   // "dd/MM/yyyy"
         note: String,
+        budgetId: String? = null,
     ) {
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
@@ -99,7 +100,7 @@ class RecognitionResultViewModel @Inject constructor(
                     }
                 }
                 val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
-                val budgetId = receiptDataRepository.resolveBudgetId(
+                val resolvedBudgetId = budgetId ?: receiptDataRepository.resolveBudgetId(
                     userId = uid,
                     categoryId = resolvedCategoryId,
                     dateIso = dateIso,
@@ -108,7 +109,7 @@ class RecognitionResultViewModel @Inject constructor(
                     userId = uid,
                     walletId = walletId,
                     categoryId = resolvedCategoryId,
-                    budgetId = budgetId,
+                    budgetId = resolvedBudgetId,
                     amount = amount,
                     type = "expense",
                     date = dateIso,

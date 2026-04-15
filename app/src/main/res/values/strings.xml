@@ -469,4 +469,13 @@
     <string name="password_is_correct">Password is correct</string>
     <string name="password_incorrect">Password is incorrect, please try again</string>
     <string name="file_broken">File is broken</string>
+
+    <!-- Budget Selection -->
+    <string name="budget_selection_title">Chọn ngân sách</string>
+    <string name="budget_selection_subtitle">Chọn ngân sách để áp dụng cho giao dịch này</string>
+    <string name="budget_selection_empty">Không có ngân sách phù hợp</string>
+    <string name="budget_selection_no_budget">Không áp dụng ngân sách</string>
+    <string name="budget_selection_label">Ngân sách</string>
+    <string name="budget_selection_tap_to_select">Nhấn để chọn ngân sách</string>
+    <string name="manual_input_select_category_first">Vui lòng chọn danh mục trước</string>
 </resources>

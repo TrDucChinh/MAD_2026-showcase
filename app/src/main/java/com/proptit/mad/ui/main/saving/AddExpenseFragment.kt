@@ -39,6 +39,8 @@ class AddExpenseFragment : BaseFragmentNotRequireVM<FragmentAddExpenseBinding>()
     private var selectedDate: Calendar? = Calendar.getInstance()
     private val displayedMonth = Calendar.getInstance()
     private val categoryAdapter = CategoryChipAdapter { }
+    private var selectedBudgetId: String? = null
+    private var selectedBudgetName: String? = null
 
     override fun setupUI() {
         super.setupUI()
@@ -68,6 +70,7 @@ class AddExpenseFragment : BaseFragmentNotRequireVM<FragmentAddExpenseBinding>()
                 rebuildWeekStrip()
             }
             btnAddCategory.setOnSingleClickListener { showAddCategorySheet() }
+            cardBudgetSelection.setOnSingleClickListener { showBudgetSelectionSheet() }
             btnSubmit.setOnSingleClickListener {
                 saveExpense()
             }
@@ -104,6 +107,42 @@ class AddExpenseFragment : BaseFragmentNotRequireVM<FragmentAddExpenseBinding>()
         sheet.show(childFragmentManager, AddCategoryBottomSheet::class.java.simpleName)
     }
 
+    private fun showBudgetSelectionSheet() {
+        val uid = sharedViewModel.currentUid()
+        if (uid.isBlank()) {
+            Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val categoryId = categoryAdapter.selectedCategoryId.orEmpty()
+        if (categoryId.isBlank()) {
+            Toast.makeText(requireContext(), R.string.manual_input_select_category_first, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val effectiveDate = selectedDate ?: Calendar.getInstance()
+        val dateIso = "%04d-%02d-%02d".format(
+            effectiveDate.get(Calendar.YEAR),
+            effectiveDate.get(Calendar.MONTH) + 1,
+            effectiveDate.get(Calendar.DAY_OF_MONTH)
+        )
+        val sheet = com.proptit.mad.ui.widget.BudgetSelectionBottomSheet()
+        sheet.userId = uid
+        sheet.categoryId = categoryId
+        sheet.dateIso = dateIso
+        sheet.onBudgetSelected = { budget ->
+            selectedBudgetId = budget.id
+            selectedBudgetName = budget.budgetName
+            binding?.tvSelectedBudget?.text = budget.budgetName.ifBlank { "Ngân sách" }
+            binding?.tvSelectedBudget?.setTextColor(requireContext().getColor(R.color.home_text_title))
+        }
+        sheet.onNoBudgetSelected = {
+            selectedBudgetId = null
+            selectedBudgetName = null
+            binding?.tvSelectedBudget?.text = getString(R.string.budget_selection_tap_to_select)
+            binding?.tvSelectedBudget?.setTextColor(requireContext().getColor(R.color.home_text_muted))
+        }
+        sheet.show(childFragmentManager, com.proptit.mad.ui.widget.BudgetSelectionBottomSheet::class.java.simpleName)
+    }
+
     private fun loadCategoriesFromFirestore() {
         val uid = sharedViewModel.currentUid()
         if (uid.isBlank()) return
@@ -138,7 +177,7 @@ class AddExpenseFragment : BaseFragmentNotRequireVM<FragmentAddExpenseBinding>()
         lifecycleScope.launch {
             try {
                 val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
-                val budgetId = receiptDataRepository.resolveBudgetId(
+                val budgetId = selectedBudgetId ?: receiptDataRepository.resolveBudgetId(
                     userId = uid,
                     categoryId = categoryId,
                     dateIso = dateIso,
