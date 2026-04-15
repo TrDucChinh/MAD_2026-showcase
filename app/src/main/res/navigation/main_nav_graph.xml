@@ -67,6 +67,9 @@
         <action
             android:id="@+id/action_homeFragment_to_addBudgetFragment"
             app:destination="@id/addBudgetFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_transactionListFragment"
+            app:destination="@id/transactionListFragment" />
         <deepLink
             app:uri="app://home"/>
     </fragment>
@@ -322,6 +325,22 @@
         android:id="@+id/expendFragment"
         android:name="com.proptit.mad.ui.ExpendFragment"
         android:label="Expend Fragment" />
+
+    <fragment
+        android:id="@+id/transactionListFragment"
+        android:name="com.proptit.mad.ui.main.transactions.TransactionListFragment"
+        android:label="Danh sách giao dịch"
+        tools:layout="@layout/fragment_transaction_list">
+        <action
+            android:id="@+id/action_transactionListFragment_to_transactionDetailFragment"
+            app:destination="@id/transactionDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/transactionDetailFragment"
+        android:name="com.proptit.mad.ui.main.transactions.TransactionDetailFragment"
+        android:label="Chi tiết giao dịch"
+        tools:layout="@layout/fragment_transaction_detail" />
 
     <fragment
         android:id="@+id/savingFragment"

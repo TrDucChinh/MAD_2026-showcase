@@ -33,12 +33,10 @@ class BaseApplication : Application() {
         if (BuildConfig.DEBUG.not()) handleException()
     }
 
-    /** Áp dụng chế độ sáng/tối đã lưu trong [BasePrefers] khi khởi động app. */
+    /** App luôn dùng giao diện sáng. */
     private fun applyStoredNightMode() {
-        val dark = BasePrefers.getPrefsInstance().settingsDarkMode
-        AppCompatDelegate.setDefaultNightMode(
-            if (dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO,
-        )
+        BasePrefers.getPrefsInstance().settingsDarkMode = false
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
     }
 
     /** Setup Timber Log*/
