@@ -198,6 +198,8 @@
 
     <!--Setting-->
     <string name="setting_en_uk">English (UK)</string>
+    <string name="setting_vi_vn">Tiếng Việt</string>
+    <string name="setting_title">Cài đặt</string>
     <string name="setting_en_us">English (US)</string>
     <string name="setting_en_india">English (Indian)</string>
     <string name="setting_pt_brazilian">Brazilian</string>
@@ -393,7 +395,7 @@
     <string name="forgot_otp_resend">Gửi lại</string>
     <string name="forgot_otp_verify">Xác thực</string>
     <string name="forgot_reset_intro_title">Đặt lại mật khẩu</string>
-    <string name="forgot_reset_intro_body">Mật khẩu của bạn đã được đặt lại thành công, vui lòng chọn \"Xác nhận\" để đặt mật khẩu mới.</string>
+    <string name="forgot_reset_intro_body">Mật khẩu của bạn đã được đặt lại thành công, vui lòng chọn "Xác nhận" để đặt mật khẩu mới.</string>
     <string name="forgot_reset_intro_confirm">Xác nhận</string>
     <string name="forgot_new_title">Đặt mật khẩu mới</string>
     <string name="forgot_new_subtitle">Mật khẩu mới của bạn cần phải khác so với mật khẩu cũ</string>
@@ -533,4 +535,9 @@
     <string name="budget_selection_label">Ngân sách</string>
     <string name="budget_selection_tap_to_select">Nhấn để chọn ngân sách</string>
     <string name="manual_input_select_category_first">Vui lòng chọn danh mục trước</string>
+    <string name="category_suggestion_error">Không thể đề xuất thể loại: %s</string>
+    <string name="category_suggestion_no_data">Không có đề xuất</string>
+
+    <string name="transaction_recent_title">Giao dịch gần đây</string>
+
 </resources>
