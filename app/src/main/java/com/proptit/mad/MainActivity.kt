@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.os.bundleOf
 import androidx.core.content.ContextCompat
 import androidx.core.content.PermissionChecker
 import androidx.navigation.NavController
@@ -24,6 +25,7 @@ import com.proptit.mad.common.BasePrefers
 import com.proptit.mad.common.FirebaseRemoteConfig
 import com.proptit.mad.common.activity.BaseActivityNotRequireVM
 import com.proptit.mad.databinding.ActivityMainBinding
+import com.proptit.mad.notification.BudgetAlertNotifier
 import com.proptit.mad.ultis.syncFooterTabHighlight
 import com.proptit.mad.ui.widget.NoInternetDialogFragment
 import dagger.hilt.android.AndroidEntryPoint
@@ -88,6 +90,7 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
                 binding?.includeBottomFooter?.root?.visibility =
                     if (shouldShowBottomNav(destination.id)) View.VISIBLE else View.GONE
             }
+            handleNotificationNavigation(controller, intent)
         }
         checkNetworkState()
         requestPermissionAndroid13()
@@ -173,6 +176,27 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
         networkState.postNetworkCallback()
     }
 
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        navController?.let { controller ->
+            handleNotificationNavigation(controller, intent)
+        }
+    }
+
+    private fun handleNotificationNavigation(controller: NavController, incomingIntent: Intent?) {
+        val openDetail = incomingIntent?.getBooleanExtra(BudgetAlertNotifier.EXTRA_OPEN_BUDGET_ALERT_DETAIL, false) == true
+        if (!openDetail) return
+        val alertId = incomingIntent.getStringExtra(BudgetAlertNotifier.EXTRA_BUDGET_ALERT_ID).orEmpty()
+        if (alertId.isBlank()) return
+        controller.navigate(
+            R.id.budgetAlertDetailFragment,
+            bundleOf("alert_id" to alertId),
+        )
+        incomingIntent.removeExtra(BudgetAlertNotifier.EXTRA_OPEN_BUDGET_ALERT_DETAIL)
+        incomingIntent.removeExtra(BudgetAlertNotifier.EXTRA_BUDGET_ALERT_ID)
+    }
+
     private fun navigateNextScreen() {
         val navOption = NavOptions.Builder().setPopUpTo(
             destinationId = R.id.splashFragment,
@@ -198,7 +222,7 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
     private fun shouldShowBottomNav(destinationId: Int): Boolean {
         return destinationId == R.id.homeFragment ||
             destinationId == R.id.budgetOverviewFragment ||
-            destinationId == R.id.addBudgetFragment ||
+            destinationId == R.id.budgetAlertCenterFragment ||
             destinationId == R.id.settingFragment
     }
 

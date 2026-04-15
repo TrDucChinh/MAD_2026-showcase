@@ -50,7 +50,13 @@ fun IncludeBottomFooterBinding.bindFooterNavigation(navController: NavController
         }
     }
 
-    navNotification.setOnSingleClickListener { }
+    navNotification.setOnSingleClickListener {
+        when (navController.currentDestination?.id) {
+            R.id.budgetAlertCenterFragment -> Unit
+            R.id.budgetAlertDetailFragment -> navController.popBackStack(R.id.budgetAlertCenterFragment, false)
+            else -> navController.navigate(R.id.budgetAlertCenterFragment)
+        }
+    }
 
     syncFooterTabHighlight(navController.currentDestination?.id)
 }
@@ -83,6 +89,23 @@ fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
             )
             navSettings.setImageResource(R.drawable.ic_home_settings)
             navSettings.imageTintList = null
+            navNotification.setColorFilter(null)
+        }
+        R.id.budgetAlertCenterFragment,
+        R.id.budgetAlertDetailFragment,
+        -> {
+            navHome.setImageResource(R.drawable.ic_home_home_inactive)
+            navHome.imageTintList = null
+            navReport.setImageResource(R.drawable.ic_home_report)
+            navReport.setColorFilter(null)
+            navSettings.setImageResource(R.drawable.ic_home_settings)
+            navSettings.imageTintList = null
+            navNotification.setColorFilter(
+                ContextCompat.getColor(
+                    navNotification.context,
+                    R.color.home_nav_active,
+                ),
+            )
         }
         R.id.settingFragment,
         R.id.accountInfoFragment,
@@ -94,6 +117,7 @@ fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
             navReport.setColorFilter(null)
             navSettings.setImageResource(R.drawable.ic_home_settings_active)
             navSettings.imageTintList = null
+            navNotification.setColorFilter(null)
         }
         R.id.inputMethodFragment,
         R.id.manualInputFragment,
@@ -104,6 +128,7 @@ fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
             navReport.setColorFilter(null)
             navSettings.setImageResource(R.drawable.ic_home_settings)
             navSettings.imageTintList = null
+            navNotification.setColorFilter(null)
         }
         else -> {
             navHome.setImageResource(R.drawable.ic_home_home_inactive)
@@ -112,6 +137,7 @@ fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
             navReport.setColorFilter(null)
             navSettings.setImageResource(R.drawable.ic_home_settings)
             navSettings.imageTintList = null
+            navNotification.setColorFilter(null)
         }
     }
 }

@@ -99,10 +99,16 @@ class RecognitionResultViewModel @Inject constructor(
                     }
                 }
                 val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
+                val budgetId = receiptDataRepository.resolveBudgetId(
+                    userId = uid,
+                    categoryId = resolvedCategoryId,
+                    dateIso = dateIso,
+                )
                 val tx = TransactionToSave(
                     userId = uid,
                     walletId = walletId,
                     categoryId = resolvedCategoryId,
+                    budgetId = budgetId,
                     amount = amount,
                     type = "expense",
                     date = dateIso,

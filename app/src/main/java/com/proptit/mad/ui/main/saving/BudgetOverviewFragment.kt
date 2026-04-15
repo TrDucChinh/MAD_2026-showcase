@@ -1,17 +1,16 @@
 package com.proptit.mad.ui.main.saving
 
 import android.view.View
+import androidx.fragment.app.activityViewModels
 import androidx.core.os.bundleOf
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentBudgetOverviewBinding
-import com.proptit.mad.domain.repository.CategoryRepository
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -19,15 +18,10 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class BudgetOverviewFragment : BaseFragmentNotRequireVM<FragmentBudgetOverviewBinding>() {
-
-    @Inject
-    lateinit var firebaseAuth: FirebaseAuth
+    private val sharedViewModel: SavingSharedViewModel by activityViewModels()
 
     @Inject
     lateinit var firestore: FirebaseFirestore
-
-    @Inject
-    lateinit var categoryRepository: CategoryRepository
 
     override val layoutId: Int = R.layout.fragment_budget_overview
 
@@ -62,17 +56,17 @@ class BudgetOverviewFragment : BaseFragmentNotRequireVM<FragmentBudgetOverviewBi
     }
 
     private fun loadCategoryNames() {
-        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        val uid = sharedViewModel.currentUid()
         if (uid.isBlank()) return
         lifecycleScope.launch {
-            val categories = categoryRepository.getCategoriesForUser(uid, type = "expense")
+            val categories = sharedViewModel.getCategories(type = "expense")
             categoryNames = categories.associate { it.id to it.name }
             render()
         }
     }
 
     private fun observeBudgets() {
-        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        val uid = sharedViewModel.currentUid()
         if (uid.isBlank()) return
         budgetListener?.remove()
         budgetListener = firestore.collection(COLLECTION_BUDGETS)
@@ -83,17 +77,18 @@ class BudgetOverviewFragment : BaseFragmentNotRequireVM<FragmentBudgetOverviewBi
                     val budgetName = doc.getString("budget_name").orEmpty()
                     val categoryId = doc.getString("category_id").orEmpty()
                     val amount = doc.getDouble("amount") ?: 0.0
+                    val usedAmount = doc.getDouble("used_amount")
                     val fromDate = doc.getString("from_date").orEmpty()
                     val toDate = doc.getString("to_date").orEmpty()
                     if (id.isBlank() || categoryId.isBlank() || amount <= 0.0) return@mapNotNull null
-                    BudgetRaw(id, budgetName, categoryId, amount, fromDate, toDate)
+                    BudgetRaw(id, budgetName, categoryId, amount, usedAmount, fromDate, toDate)
                 }.orEmpty()
                 render()
             }
     }
 
     private fun observeTransactions() {
-        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        val uid = sharedViewModel.currentUid()
         if (uid.isBlank()) return
         transactionListener?.remove()
         transactionListener = firestore.collection(COLLECTION_TRANSACTIONS)
@@ -113,7 +108,7 @@ class BudgetOverviewFragment : BaseFragmentNotRequireVM<FragmentBudgetOverviewBi
 
     private fun render() {
         val items = budgetDocs.map { budget ->
-            val used = transactions
+            val used = budget.usedAmount ?: transactions
                 .asSequence()
                 .filter { it.categoryId == budget.categoryId }
                 .filter { it.date >= budget.fromDate && it.date <= budget.toDate }
@@ -151,6 +146,7 @@ class BudgetOverviewFragment : BaseFragmentNotRequireVM<FragmentBudgetOverviewBi
         val budgetName: String,
         val categoryId: String,
         val amount: Double,
+        val usedAmount: Double?,
         val fromDate: String,
         val toDate: String,
     )

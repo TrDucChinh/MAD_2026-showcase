@@ -14,6 +14,8 @@ interface ReceiptDataRepository {
 
     suspend fun resolveWalletId(userId: String): String
 
+    suspend fun resolveBudgetId(userId: String, categoryId: String, dateIso: String): String?
+
     suspend fun saveTransaction(tx: TransactionToSave): String
 
     suspend fun saveScanLog(

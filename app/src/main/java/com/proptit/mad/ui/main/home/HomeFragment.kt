@@ -61,7 +61,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
 
             rvLatestEntries.layoutManager = LinearLayoutManager(requireContext())
             rvLatestEntries.adapter = latestAdapter
-            rvLatestEntries.isNestedScrollingEnabled = false
+            rvLatestEntries.isNestedScrollingEnabled = true
         }
     }
 
@@ -87,7 +87,9 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
             btnSavings.setOnSingleClickListener {
                 findNavController().navigate(R.id.action_homeFragment_to_savingFragment)
             }
-            btnAlert.setOnSingleClickListener { }
+            btnAlert.setOnSingleClickListener {
+                findNavController().navigate(R.id.budgetAlertCenterFragment)
+            }
             btnBudget.setOnSingleClickListener {
                 findNavController().navigate(R.id.budgetOverviewFragment)
             }

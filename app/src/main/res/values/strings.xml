@@ -65,6 +65,10 @@
     <string name="budget_overview_title">Ngân sách</string>
     <string name="budget_overview_add">Thêm ngân sách</string>
     <string name="budget_overview_empty">Chưa có ngân sách nào, bấm + để tạo mới</string>
+    <string name="budget_alert_title">Cảnh báo ngân sách</string>
+    <string name="budget_alert_empty">Chưa có cảnh báo ngân sách</string>
+    <string name="budget_alert_detail_title">Chi tiết cảnh báo</string>
+    <string name="budget_alert_insight_label">Gợi ý tối ưu chi tiêu (Groq)</string>
     <string name="add_success_message">Đã thêm thành công!</string>
     <string name="add_success_continue">Tiếp tục</string>
     <string name="cd_profile_avatar">Ảnh đại diện</string>

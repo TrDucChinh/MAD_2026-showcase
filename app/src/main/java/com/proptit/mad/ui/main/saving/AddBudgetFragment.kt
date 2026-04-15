@@ -1,15 +1,14 @@
 package com.proptit.mad.ui.main.saving
 
 import android.widget.Toast
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.Timestamp
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentAddBudgetBinding
-import com.proptit.mad.domain.repository.CategoryRepository
 import com.proptit.mad.ui.main.inputmethod.AddCategoryBottomSheet
 import com.proptit.mad.ui.widget.AddSuccessDialogFragment
 import com.proptit.mad.ui.widget.CustomCalendarDialogFragment
@@ -25,12 +24,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
-
-    @Inject
-    lateinit var firebaseAuth: FirebaseAuth
-
-    @Inject
-    lateinit var categoryRepository: CategoryRepository
+    private val sharedViewModel: SavingSharedViewModel by activityViewModels()
 
     @Inject
     lateinit var firestore: FirebaseFirestore
@@ -43,6 +37,7 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
     private val categoryAdapter = CategoryChipAdapter { }
     private var editingBudgetId: String? = null
     private var editingCreatedAt: Timestamp? = null
+    private var editingUsedAmount: Double? = null
     private var pendingCategoryId: String? = null
 
     override fun setupUI() {
@@ -92,12 +87,12 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
         val sheet = AddCategoryBottomSheet()
         sheet.defaultTypeLabel = getString(R.string.add_category_type_expense)
         sheet.onAdd = { name, type ->
-            val uid = firebaseAuth.currentUser?.uid.orEmpty()
+            val uid = sharedViewModel.currentUid()
             if (uid.isBlank()) {
                 Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
             } else {
                 lifecycleScope.launch {
-                    val created = categoryRepository.createCategory(uid, name, type)
+                    val created = sharedViewModel.createCategory(name, type)
                     if (created == null) {
                         Toast.makeText(requireContext(), R.string.change_pwd_error_generic, Toast.LENGTH_SHORT).show()
                         return@launch
@@ -110,10 +105,10 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
     }
 
     private fun loadCategoriesFromFirestore() {
-        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        val uid = sharedViewModel.currentUid()
         if (uid.isBlank()) return
         lifecycleScope.launch {
-            val categories = categoryRepository.getCategoriesForUser(uid, type = "expense")
+            val categories = sharedViewModel.getCategories(type = "expense")
             categoryAdapter.submitCategories(categories, selectFirst = true)
             categoryAdapter.selectCategoryById(pendingCategoryId)
         }
@@ -126,7 +121,7 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
     }
 
     private fun saveBudget() {
-        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        val uid = sharedViewModel.currentUid()
         if (uid.isBlank()) {
             Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
             return
@@ -159,6 +154,7 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
             "category_id" to categoryId,
             "budget_name" to budgetName,
             "amount" to amount,
+            "used_amount" to (editingUsedAmount ?: 0.0),
             "from_date" to toIsoDate(fromDate),
             "to_date" to toIsoDate(toDate),
             "created_at" to (editingCreatedAt ?: now),
@@ -217,6 +213,7 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
                 val fromIso = doc.getString("from_date").orEmpty()
                 val toIso = doc.getString("to_date").orEmpty()
                 editingCreatedAt = doc.getTimestamp("created_at")
+                editingUsedAmount = doc.getDouble("used_amount") ?: 0.0
                 binding?.etAmount?.setText(amount.toLong().toString())
                 binding?.etBudgetName?.setText(budgetName)
                 setCalendarFromIso(fromDate, fromIso)

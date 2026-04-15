@@ -2,7 +2,9 @@ package com.proptit.mad.ui.main.saving
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.proptit.mad.R
 import com.proptit.mad.databinding.ItemBudgetOverviewBinding
 import com.proptit.mad.ultis.setOnSingleClickListener
 import java.text.NumberFormat
@@ -44,13 +46,25 @@ class BudgetOverviewAdapter(
 
         fun bind(item: BudgetOverviewUi) {
             val ratio = if (item.totalAmount <= 0) 0.0 else item.usedAmount / item.totalAmount
-            val progress = (ratio * 100).toInt().coerceIn(0, 100)
+            val percent = (ratio * 100).toInt().coerceAtLeast(0)
+            val progress = percent.coerceAtMost(100)
             val usedText = currencyFormatter.format(item.usedAmount.toLong())
             val totalText = currencyFormatter.format(item.totalAmount.toLong())
+            val isExceeded = percent >= 100
             binding.tvBudgetCategory.text = item.categoryName
             binding.tvBudgetPeriod.text = item.period
             binding.tvBudgetUsage.text = "Sử dụng ${usedText}d / ${totalText}d"
-            binding.tvBudgetPercent.text = "${progress}%"
+            binding.tvBudgetPercent.text = "${percent}%"
+            binding.tvBudgetPercent.setTextColor(
+                ContextCompat.getColor(
+                    binding.root.context,
+                    if (isExceeded) R.color.secondaryDangerC else R.color.home_nav_active,
+                ),
+            )
+            binding.progressBudget.progressTintList = ContextCompat.getColorStateList(
+                binding.root.context,
+                if (isExceeded) R.color.secondaryDangerC else R.color.home_nav_active,
+            )
             binding.progressBudget.progress = progress
             binding.root.setOnSingleClickListener { onItemClick(item) }
         }

@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -15,7 +16,6 @@ import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.databinding.FragmentAddExpenseBinding
 import com.proptit.mad.domain.model.AppCategory
 import com.proptit.mad.domain.model.TransactionToSave
-import com.proptit.mad.domain.repository.CategoryRepository
 import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.ui.main.inputmethod.AddCategoryBottomSheet
@@ -30,10 +30,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class AddExpenseFragment : BaseFragmentNotRequireVM<FragmentAddExpenseBinding>() {
-    @Inject
-    lateinit var firebaseAuth: FirebaseAuth
-    @Inject
-    lateinit var categoryRepository: CategoryRepository
+    private val sharedViewModel: SavingSharedViewModel by activityViewModels()
     @Inject
     lateinit var receiptDataRepository: ReceiptDataRepository
     @Inject
@@ -90,12 +87,12 @@ class AddExpenseFragment : BaseFragmentNotRequireVM<FragmentAddExpenseBinding>()
         val sheet = AddCategoryBottomSheet()
         sheet.defaultTypeLabel = getString(R.string.add_category_type_expense)
         sheet.onAdd = { name, type ->
-            val uid = firebaseAuth.currentUser?.uid.orEmpty()
+            val uid = sharedViewModel.currentUid()
             if (uid.isBlank()) {
                 Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
             } else {
                 lifecycleScope.launch {
-                    val created = categoryRepository.createCategory(uid, name, type)
+                    val created = sharedViewModel.createCategory(name, type)
                     if (created == null) {
                         Toast.makeText(requireContext(), R.string.change_pwd_error_generic, Toast.LENGTH_SHORT).show()
                         return@launch
@@ -108,16 +105,16 @@ class AddExpenseFragment : BaseFragmentNotRequireVM<FragmentAddExpenseBinding>()
     }
 
     private fun loadCategoriesFromFirestore() {
-        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        val uid = sharedViewModel.currentUid()
         if (uid.isBlank()) return
         lifecycleScope.launch {
-            val categories = categoryRepository.getCategoriesForUser(uid, type = "expense")
+            val categories = sharedViewModel.getCategories(type = "expense")
             categoryAdapter.submitCategories(categories, selectFirst = true)
         }
     }
 
     private fun saveExpense() {
-        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        val uid = sharedViewModel.currentUid()
         if (uid.isBlank()) {
             Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
             return
@@ -141,11 +138,17 @@ class AddExpenseFragment : BaseFragmentNotRequireVM<FragmentAddExpenseBinding>()
         lifecycleScope.launch {
             try {
                 val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
+                val budgetId = receiptDataRepository.resolveBudgetId(
+                    userId = uid,
+                    categoryId = categoryId,
+                    dateIso = dateIso,
+                )
                 receiptDataRepository.saveTransaction(
                     TransactionToSave(
                         userId = uid,
                         walletId = walletId,
                         categoryId = categoryId,
+                        budgetId = budgetId,
                         amount = amount,
                         type = "expense",
                         date = dateIso,

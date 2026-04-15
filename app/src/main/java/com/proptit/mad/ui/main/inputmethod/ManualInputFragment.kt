@@ -397,6 +397,11 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
         lifecycleScope.launch {
             try {
                 val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
+                val budgetId = receiptDataRepository.resolveBudgetId(
+                    userId = uid,
+                    categoryId = category,
+                    dateIso = dateStr,
+                )
                 val usedAiSuggestion = isAutoCategoryEnabled &&
                     aiSuggestedCategoryId != null &&
                     selectedCategoryId == aiSuggestedCategoryId
@@ -404,6 +409,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                     userId = uid,
                     walletId = walletId,
                     categoryId = category,
+                    budgetId = budgetId,
                     amount = amount.toInt(),
                     type = "expense",
                     date = dateStr,
