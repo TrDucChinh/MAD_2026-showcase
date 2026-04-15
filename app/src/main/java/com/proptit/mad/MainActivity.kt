@@ -196,7 +196,10 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
     }
 
     private fun shouldShowBottomNav(destinationId: Int): Boolean {
-        return destinationId == R.id.homeFragment || destinationId == R.id.settingFragment
+        return destinationId == R.id.homeFragment ||
+            destinationId == R.id.budgetOverviewFragment ||
+            destinationId == R.id.addBudgetFragment ||
+            destinationId == R.id.settingFragment
     }
 
 }

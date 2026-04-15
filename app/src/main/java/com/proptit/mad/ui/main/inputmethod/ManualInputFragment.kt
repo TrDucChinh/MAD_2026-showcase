@@ -24,6 +24,7 @@ import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.domain.suggestion.CategorySuggestionPort
 import com.proptit.mad.domain.usecase.settings.GetOrCreateUserSettingsUseCase
+import com.proptit.mad.ultis.enableThousandsSeparator
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
@@ -67,6 +68,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
         binding?.apply {
             etTransactionName.setText(getString(R.string.manual_demo_transaction))
             etAmount.setText(getString(R.string.manual_demo_amount))
+            etAmount.enableThousandsSeparator()
             refreshMonthLabel()
             rebuildDateStrip()
             cardAiSuggestions.visibility = View.GONE

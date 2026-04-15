@@ -292,6 +292,16 @@
     </fragment>
 
     <fragment
+        android:id="@+id/budgetOverviewFragment"
+        android:name="com.proptit.mad.ui.main.saving.BudgetOverviewFragment"
+        android:label="Budget Overview Fragment"
+        tools:layout="@layout/fragment_budget_overview">
+        <action
+            android:id="@+id/action_budgetOverviewFragment_to_addBudgetFragment"
+            app:destination="@id/addBudgetFragment" />
+    </fragment>
+
+    <fragment
         android:id="@+id/addIncomeFragment"
         android:name="com.proptit.mad.ui.main.saving.AddIncomeFragment"
         android:label="Add Income Fragment"

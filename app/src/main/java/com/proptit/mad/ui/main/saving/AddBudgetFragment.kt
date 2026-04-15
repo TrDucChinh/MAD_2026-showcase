@@ -13,6 +13,7 @@ import com.proptit.mad.domain.repository.CategoryRepository
 import com.proptit.mad.ui.main.inputmethod.AddCategoryBottomSheet
 import com.proptit.mad.ui.widget.AddSuccessDialogFragment
 import com.proptit.mad.ui.widget.CustomCalendarDialogFragment
+import com.proptit.mad.ultis.enableThousandsSeparator
 import com.proptit.mad.ultis.setOnSingleClickListener
 import androidx.recyclerview.widget.LinearLayoutManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -40,14 +41,24 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
     private val fromDate = Calendar.getInstance()
     private val toDate = Calendar.getInstance()
     private val categoryAdapter = CategoryChipAdapter { }
+    private var editingBudgetId: String? = null
+    private var editingCreatedAt: Timestamp? = null
+    private var pendingCategoryId: String? = null
 
     override fun setupUI() {
         super.setupUI()
+        editingBudgetId = arguments?.getString(ARG_BUDGET_ID)
         bindDateLabels()
         binding?.rvCategory?.apply {
             layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
             adapter = categoryAdapter
             setHasFixedSize(false)
+        }
+        binding?.etAmount?.enableThousandsSeparator()
+        if (editingBudgetId != null) {
+            binding?.tvTitle?.text = getString(R.string.add_budget_edit_title)
+            binding?.btnSubmit?.text = getString(R.string.add_budget_update_submit)
+            loadBudgetForEdit()
         }
         loadCategoriesFromFirestore()
     }
@@ -104,6 +115,7 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
         lifecycleScope.launch {
             val categories = categoryRepository.getCategoriesForUser(uid, type = "expense")
             categoryAdapter.submitCategories(categories, selectFirst = true)
+            categoryAdapter.selectCategoryById(pendingCategoryId)
         }
     }
 
@@ -117,6 +129,11 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
         val uid = firebaseAuth.currentUser?.uid.orEmpty()
         if (uid.isBlank()) {
             Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val budgetName = binding?.etBudgetName?.text?.toString()?.trim().orEmpty()
+        if (budgetName.isBlank()) {
+            Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
             return
         }
         val categoryId = categoryAdapter.selectedCategoryId.orEmpty()
@@ -133,22 +150,31 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
             Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
             return
         }
-        val docRef = firestore.collection(COLLECTION_BUDGETS).document()
         val now = Timestamp.now()
+        val targetId = editingBudgetId.orEmpty().ifBlank { firestore.collection(COLLECTION_BUDGETS).document().id }
+        val docRef = firestore.collection(COLLECTION_BUDGETS).document(targetId)
         val payload = hashMapOf(
-            "id" to docRef.id,
+            "id" to targetId,
             "user_id" to uid,
             "category_id" to categoryId,
+            "budget_name" to budgetName,
             "amount" to amount,
             "from_date" to toIsoDate(fromDate),
             "to_date" to toIsoDate(toDate),
-            "created_at" to now,
+            "created_at" to (editingCreatedAt ?: now),
             "updated_at" to now,
         )
         showHideLoading(true)
         lifecycleScope.launch {
             runCatching { docRef.set(payload).await() }
-                .onSuccess { showSuccessPopup() }
+                .onSuccess {
+                    if (editingBudgetId == null) {
+                        showSuccessPopup()
+                    } else {
+                        Toast.makeText(requireContext(), R.string.add_budget_updated_success, Toast.LENGTH_SHORT).show()
+                        findNavController().popBackStack()
+                    }
+                }
                 .onFailure {
                     Toast.makeText(requireContext(), it.message ?: getString(R.string.change_pwd_error_generic), Toast.LENGTH_SHORT).show()
                 }
@@ -174,7 +200,48 @@ class AddBudgetFragment : BaseFragmentNotRequireVM<FragmentAddBudgetBinding>() {
         )
     }
 
-    private companion object {
+    private fun loadBudgetForEdit() {
+        val budgetId = editingBudgetId ?: return
+        showHideLoading(true)
+        lifecycleScope.launch {
+            runCatching {
+                firestore.collection(COLLECTION_BUDGETS)
+                    .document(budgetId)
+                    .get()
+                    .await()
+            }.onSuccess { doc ->
+                if (!doc.exists()) return@onSuccess
+                val amount = doc.getDouble("amount") ?: 0.0
+                val categoryId = doc.getString("category_id").orEmpty()
+                val budgetName = doc.getString("budget_name").orEmpty()
+                val fromIso = doc.getString("from_date").orEmpty()
+                val toIso = doc.getString("to_date").orEmpty()
+                editingCreatedAt = doc.getTimestamp("created_at")
+                binding?.etAmount?.setText(amount.toLong().toString())
+                binding?.etBudgetName?.setText(budgetName)
+                setCalendarFromIso(fromDate, fromIso)
+                setCalendarFromIso(toDate, toIso)
+                bindDateLabels()
+                pendingCategoryId = categoryId
+                categoryAdapter.selectCategoryById(categoryId)
+            }.onFailure {
+                Toast.makeText(requireContext(), it.message ?: getString(R.string.change_pwd_error_generic), Toast.LENGTH_SHORT).show()
+            }
+            showHideLoading(false)
+        }
+    }
+
+    private fun setCalendarFromIso(calendar: Calendar, isoDate: String) {
+        val parts = isoDate.split("-")
+        if (parts.size != 3) return
+        val year = parts[0].toIntOrNull() ?: return
+        val month = parts[1].toIntOrNull() ?: return
+        val day = parts[2].toIntOrNull() ?: return
+        calendar.set(year, month - 1, day)
+    }
+
+    companion object {
         const val COLLECTION_BUDGETS = "budgets"
+        const val ARG_BUDGET_ID = "budget_id"
     }
 }

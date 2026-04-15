@@ -38,6 +38,8 @@ class CustomCalendarDialogFragment : DialogFragment() {
         selectedDate.timeInMillis = dateMillis
         currentMonth.timeInMillis = dateMillis
 
+        binding.overlayRoot.setOnClickListener { dismiss() }
+        binding.cardCalendar.setOnClickListener { }
         binding.btnPrevMonth.setOnClickListener {
             currentMonth.add(Calendar.MONTH, -1)
             renderCalendar()

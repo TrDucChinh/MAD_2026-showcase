@@ -5,7 +5,7 @@
     <string name="home_total_salary">Tổng thu nhập</string>
     <string name="home_total_expense">Tổng chi tiêu</string>
     <string name="home_monthly_budget">Chi tiêu tháng</string>
-    <string name="home_savings">Tiết kiệm</string>
+    <string name="home_savings">Chi tiêu</string>
     <string name="home_alert">Nhắc nhở</string>
     <string name="home_budget">Ngân sách</string>
     <string name="home_latest_entries">Giao dịch mới nhất</string>
@@ -53,10 +53,18 @@
     <string name="add_budget_title">Thêm ngân sách</string>
     <string name="add_budget_amount">Số tiền</string>
     <string name="add_budget_amount_hint">1,000,000</string>
+    <string name="add_budget_name">Tên ngân sách</string>
+    <string name="add_budget_name_hint">Ví dụ: Ngân sách ăn uống tháng 4</string>
     <string name="add_budget_to">Đến ngày</string>
     <string name="add_budget_from">Từ ngày</string>
     <string name="add_budget_category">Ngân sách cho danh mục</string>
     <string name="add_budget_submit">THÊM NGÂN SÁCH</string>
+    <string name="add_budget_edit_title">Chỉnh sửa ngân sách</string>
+    <string name="add_budget_update_submit">CẬP NHẬT NGÂN SÁCH</string>
+    <string name="add_budget_updated_success">Đã cập nhật ngân sách</string>
+    <string name="budget_overview_title">Ngân sách</string>
+    <string name="budget_overview_add">Thêm ngân sách</string>
+    <string name="budget_overview_empty">Chưa có ngân sách nào, bấm + để tạo mới</string>
     <string name="add_success_message">Đã thêm thành công!</string>
     <string name="add_success_continue">Tiếp tục</string>
     <string name="cd_profile_avatar">Ảnh đại diện</string>

@@ -1,5 +1,6 @@
 package com.proptit.mad.ultis
 
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.proptit.mad.R
 import com.proptit.mad.databinding.IncludeBottomFooterBinding
@@ -25,6 +26,14 @@ fun IncludeBottomFooterBinding.bindFooterNavigation(navController: NavController
         }
     }
 
+    navReport.setOnSingleClickListener {
+        when (navController.currentDestination?.id) {
+            R.id.budgetOverviewFragment -> Unit
+            R.id.addBudgetFragment -> navController.popBackStack(R.id.budgetOverviewFragment, false)
+            else -> navController.navigate(R.id.budgetOverviewFragment)
+        }
+    }
+
     fabAdd.setOnSingleClickListener {
         if (navController.currentDestination?.id != R.id.inputMethodFragment) {
             navController.navigate(R.id.inputMethodFragment)
@@ -41,8 +50,6 @@ fun IncludeBottomFooterBinding.bindFooterNavigation(navController: NavController
         }
     }
 
-    // Destinations not added to nav graph yet.
-    navReport.setOnSingleClickListener { }
     navNotification.setOnSingleClickListener { }
 
     syncFooterTabHighlight(navController.currentDestination?.id)
@@ -57,6 +64,23 @@ fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
         R.id.homeFragment -> {
             navHome.setImageResource(R.drawable.ic_home_home_active)
             navHome.imageTintList = null
+            navReport.setImageResource(R.drawable.ic_home_report)
+            navReport.setColorFilter(null)
+            navSettings.setImageResource(R.drawable.ic_home_settings)
+            navSettings.imageTintList = null
+        }
+        R.id.budgetOverviewFragment,
+        R.id.addBudgetFragment,
+        -> {
+            navHome.setImageResource(R.drawable.ic_home_home_inactive)
+            navHome.imageTintList = null
+            navReport.setImageResource(R.drawable.ic_home_report)
+            navReport.setColorFilter(
+                ContextCompat.getColor(
+                    navReport.context,
+                    R.color.home_nav_active,
+                ),
+            )
             navSettings.setImageResource(R.drawable.ic_home_settings)
             navSettings.imageTintList = null
         }
@@ -66,6 +90,8 @@ fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
         -> {
             navHome.setImageResource(R.drawable.ic_home_home_inactive)
             navHome.imageTintList = null
+            navReport.setImageResource(R.drawable.ic_home_report)
+            navReport.setColorFilter(null)
             navSettings.setImageResource(R.drawable.ic_home_settings_active)
             navSettings.imageTintList = null
         }
@@ -74,12 +100,16 @@ fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
         -> {
             navHome.setImageResource(R.drawable.ic_home_home_inactive)
             navHome.imageTintList = null
+            navReport.setImageResource(R.drawable.ic_home_report)
+            navReport.setColorFilter(null)
             navSettings.setImageResource(R.drawable.ic_home_settings)
             navSettings.imageTintList = null
         }
         else -> {
             navHome.setImageResource(R.drawable.ic_home_home_inactive)
             navHome.imageTintList = null
+            navReport.setImageResource(R.drawable.ic_home_report)
+            navReport.setColorFilter(null)
             navSettings.setImageResource(R.drawable.ic_home_settings)
             navSettings.imageTintList = null
         }

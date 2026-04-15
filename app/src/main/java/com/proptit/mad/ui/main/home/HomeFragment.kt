@@ -89,7 +89,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
             }
             btnAlert.setOnSingleClickListener { }
             btnBudget.setOnSingleClickListener {
-                findNavController().navigate(R.id.action_homeFragment_to_addBudgetFragment)
+                findNavController().navigate(R.id.budgetOverviewFragment)
             }
             btnLatestMenu.setOnSingleClickListener { }
         }

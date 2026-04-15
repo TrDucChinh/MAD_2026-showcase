@@ -20,6 +20,7 @@ import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.ui.main.inputmethod.AddCategoryBottomSheet
 import com.proptit.mad.ultis.setOnSingleClickListener
+import com.proptit.mad.ultis.enableThousandsSeparator
 import com.proptit.mad.ui.widget.AddSuccessDialogFragment
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -49,6 +50,7 @@ class AddExpenseFragment : BaseFragmentNotRequireVM<FragmentAddExpenseBinding>()
             adapter = categoryAdapter
             setHasFixedSize(false)
         }
+        binding?.etAmount?.enableThousandsSeparator()
         refreshMonthLabel()
         rebuildWeekStrip()
         loadCategoriesFromFirestore()

@@ -128,13 +128,12 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
         if (digits.isBlank()) return ""
 
         val reversed = digits.reversed()
-        val grouped = reversed.chunked(3).joinToString(".")
-        return "${grouped.reversed()}đ"
+        return reversed.chunked(3).joinToString(",").reversed()
     }
 
     private fun amountCursorPosition(formatted: String): Int {
         if (formatted.isBlank()) return 0
-        return if (formatted.endsWith("đ")) formatted.length - 1 else formatted.length
+        return formatted.length
     }
 
     private fun setupCategoryDropdown(suggestedCategories: List<String>) {
