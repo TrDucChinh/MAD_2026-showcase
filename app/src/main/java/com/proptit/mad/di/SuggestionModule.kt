@@ -1,6 +1,6 @@
 package com.proptit.mad.di
 
-import com.proptit.mad.data.suggestion.KeywordCategorySuggestionService
+import com.proptit.mad.data.suggestion.HybridCategorySuggestionService
 import com.proptit.mad.domain.suggestion.CategorySuggestionPort
 import dagger.Binds
 import dagger.Module
@@ -15,6 +15,6 @@ abstract class SuggestionModule {
     @Binds
     @Singleton
     abstract fun bindCategorySuggestion(
-        impl: KeywordCategorySuggestionService,
+        impl: HybridCategorySuggestionService,
     ): CategorySuggestionPort
 }

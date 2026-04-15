@@ -96,12 +96,11 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
             binding?.includeBottomFooter?.bindFooterNavigation(controller)
             controller.addOnDestinationChangedListener { _, destination, _ ->
                 applyBottomFooterForDestination(destination.id)
-            }
-            applyBottomFooterForDestination(controller.currentDestination?.id)
                 binding?.includeBottomFooter?.syncFooterTabHighlight(destination.id)
                 binding?.includeBottomFooter?.root?.visibility =
                     if (shouldShowBottomNav(destination.id)) View.VISIBLE else View.GONE
             }
+            applyBottomFooterForDestination(controller.currentDestination?.id)
             handleNotificationNavigation(controller, intent)
         }
         checkNetworkState()

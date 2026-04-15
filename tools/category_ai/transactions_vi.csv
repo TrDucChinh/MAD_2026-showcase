@@ -1,0 +1,173 @@
+text,label
+ăn phở,FOOD
+an pho,FOOD
+ăn bún chả,FOOD
+an bun cha,FOOD
+ăn cơm trưa,FOOD
+an com trua,FOOD
+uống trà sữa,FOOD
+uong tra sua,FOOD
+cà phê sáng,FOOD
+ca phe sang,FOOD
+mua đồ ăn vặt,FOOD
+mua do an vat,FOOD
+ăn bánh mì,FOOD
+an banh mi,FOOD
+đi ăn buffet,FOOD
+di an buffet,FOOD
+đặt đồ ăn grabfood,FOOD
+dat do an grabfood,FOOD
+ăn lẩu với bạn,FOOD
+an lau voi ban,FOOD
+mua nước ngọt,FOOD
+mua nuoc ngot,FOOD
+tiền ăn tối,FOOD
+tien an toi,FOOD
+
+đổ xăng,TRANSPORT
+do xang,TRANSPORT
+đổ xăng xe máy,TRANSPORT
+do xang xe may,TRANSPORT
+đi grab,TRANSPORT
+di grab,TRANSPORT
+đi taxi,TRANSPORT
+di taxi,TRANSPORT
+vé xe bus,TRANSPORT
+ve xe bus,TRANSPORT
+gửi xe,TRANSPORT
+gui xe,TRANSPORT
+rửa xe,TRANSPORT
+rua xe,TRANSPORT
+sửa xe,TRANSPORT
+sua xe,TRANSPORT
+vé tàu,TRANSPORT
+ve tau,TRANSPORT
+vé máy bay,TRANSPORT
+ve may bay,TRANSPORT
+tiền ship,TRANSPORT
+tien ship,TRANSPORT
+đi xe ôm,TRANSPORT
+di xe om,TRANSPORT
+
+mua quần áo,SHOPPING
+mua quan ao,SHOPPING
+mua áo khoác,SHOPPING
+mua ao khoac,SHOPPING
+mua giày,SHOPPING
+mua giay,SHOPPING
+shopee mua đồ,SHOPPING
+shopee mua do,SHOPPING
+lazada đặt hàng,SHOPPING
+lazada dat hang,SHOPPING
+mua mỹ phẩm,SHOPPING
+mua my pham,SHOPPING
+mua đồ gia dụng,SHOPPING
+mua do gia dung,SHOPPING
+mua balo,SHOPPING
+mua ba lo,SHOPPING
+mua đồ dùng học tập,SHOPPING
+mua do dung hoc tap,SHOPPING
+mua quà sinh nhật,SHOPPING
+mua qua sinh nhat,SHOPPING
+mua phụ kiện điện thoại,SHOPPING
+mua phu kien dien thoai,SHOPPING
+
+cho mèo ăn,PET
+cho meo an,PET
+mua pate cho mèo,PET
+mua pate cho meo,PET
+mua đồ cho chó,PET
+mua do cho cho,PET
+mua cát vệ sinh cho mèo,PET
+mua cat ve sinh cho meo,PET
+mua cát mèo,PET
+mua cat meo,PET
+mua thức ăn thú cưng,PET
+mua thuc an thu cung,PET
+đưa chó đi tiêm phòng,PET
+dua cho di tiem phong,PET
+tiêm phòng cho chó,PET
+tiem phong cho cho,PET
+khám thú y,PET
+kham thu y,PET
+tắm cho chó,PET
+tam cho cho,PET
+mua vòng cổ cho mèo,PET
+mua vong co cho meo,PET
+
+đóng tiền điện,BILLS
+dong tien dien,BILLS
+tiền điện tháng này,BILLS
+tien dien thang nay,BILLS
+đóng tiền nước,BILLS
+dong tien nuoc,BILLS
+tiền nước, BILLS
+tien nuoc,BILLS
+trả tiền internet,BILLS
+tra tien internet,BILLS
+trả tiền wifi,BILLS
+tra tien wifi,BILLS
+thanh toán hóa đơn,BILLS
+thanh toan hoa don,BILLS
+tiền nhà tháng 4,BILLS
+tien nha thang 4,BILLS
+tiền thuê nhà,BILLS
+tien thue nha,BILLS
+đóng tiền rác,BILLS
+dong tien rac,BILLS
+
+khám bệnh,HEALTH
+kham benh,HEALTH
+mua thuốc,HEALTH
+mua thuoc,HEALTH
+tiền viện phí,HEALTH
+tien vien phi,HEALTH
+khám nha khoa,HEALTH
+kham nha khoa,HEALTH
+đi khám mắt,HEALTH
+di kham mat,HEALTH
+tiêm vaccine,HEALTH
+tiem vaccine,HEALTH
+mua vitamin,HEALTH
+mua vitamin,HEALTH
+khám tổng quát,HEALTH
+kham tong quat,HEALTH
+
+đi xem phim,ENTERTAINMENT
+di xem phim,ENTERTAINMENT
+mua vé xem phim,ENTERTAINMENT
+mua ve xem phim,ENTERTAINMENT
+nạp game,ENTERTAINMENT
+nap game,ENTERTAINMENT
+karaoke với bạn,ENTERTAINMENT
+karaoke voi ban,ENTERTAINMENT
+đi chơi công viên,ENTERTAINMENT
+di choi cong vien,ENTERTAINMENT
+đi cà phê check-in,ENTERTAINMENT
+di ca phe check in,ENTERTAINMENT
+đi du lịch,ENTERTAINMENT
+di du lich,ENTERTAINMENT
+
+đóng học phí,EDUCATION
+dong hoc phi,EDUCATION
+mua sách,EDUCATION
+mua sach,EDUCATION
+mua tài liệu học tập,EDUCATION
+mua tai lieu hoc tap,EDUCATION
+đăng ký khóa học,EDUCATION
+dang ky khoa hoc,EDUCATION
+học tiếng anh,EDUCATION
+hoc tieng anh,EDUCATION
+học phí trung tâm,EDUCATION
+hoc phi trung tam,EDUCATION
+mua bút vở,EDUCATION
+mua but vo,EDUCATION
+
+gửi tiền cho bố mẹ,OTHER
+gui tien cho bo me,OTHER
+lì xì,OTHER
+li xi,OTHER
+chi linh tinh,OTHER
+chi linh tinh,OTHER
+không nhớ mua gì,OTHER
+khong nho mua gi,OTHER

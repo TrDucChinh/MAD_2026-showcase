@@ -24,6 +24,7 @@ import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.domain.suggestion.CategorySuggestionPort
 import com.proptit.mad.domain.usecase.settings.GetOrCreateUserSettingsUseCase
+import com.proptit.mad.data.suggestion.CategoryFeedbackStore
 import com.proptit.mad.ultis.enableThousandsSeparator
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,6 +48,8 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
     lateinit var getOrCreateUserSettings: GetOrCreateUserSettingsUseCase
     @Inject
     lateinit var categorySuggestionPort: CategorySuggestionPort
+    @Inject
+    lateinit var categoryFeedbackStore: CategoryFeedbackStore
 
     override val layoutId: Int get() = R.layout.fragment_manual_input
     private val cal: Calendar = Calendar.getInstance()
@@ -443,6 +446,17 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                 val usedAiSuggestion = isAutoCategoryEnabled &&
                     aiSuggestedCategoryId != null &&
                     selectedCategoryId == aiSuggestedCategoryId
+
+        // Feedback: user override AI → ghi lại để lần sau gợi ý đúng hơn (offline)
+        val userOverrodeAi = isAutoCategoryEnabled &&
+            aiSuggestedCategoryId != null &&
+            selectedCategoryId.isNotBlank() &&
+            selectedCategoryId != aiSuggestedCategoryId
+        if (userOverrodeAi) {
+            runCatching {
+                categoryFeedbackStore.recordCorrection(note, selectedCategoryId)
+            }
+        }
                 val tx = TransactionToSave(
                     userId = uid,
                     walletId = walletId,
