@@ -3,6 +3,7 @@ package com.proptit.mad.ui.main.notification
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragmentNotRequireVM
 import com.proptit.mad.data.repository.BudgetInsightGenerator
@@ -39,6 +40,7 @@ class BudgetAlertDetailFragment : BaseFragmentNotRequireVM<FragmentBudgetAlertDe
         if (alertId.isBlank()) return
         showHideLoading(true)
         lifecycleScope.launch {
+            runCatching { markAlertAsRead(alertId) }
             runCatching {
                 firestore.collection(COLLECTION_BUDGET_ALERTS).document(alertId).get().await()
             }.onSuccess { doc ->
@@ -71,5 +73,12 @@ class BudgetAlertDetailFragment : BaseFragmentNotRequireVM<FragmentBudgetAlertDe
     companion object {
         const val ARG_ALERT_ID = "alert_id"
         private const val COLLECTION_BUDGET_ALERTS = "budget_alerts"
+    }
+
+    private suspend fun markAlertAsRead(alertId: String) {
+        firestore.collection(COLLECTION_BUDGET_ALERTS)
+            .document(alertId)
+            .set(mapOf("is_read" to true), SetOptions.merge())
+            .await()
     }
 }

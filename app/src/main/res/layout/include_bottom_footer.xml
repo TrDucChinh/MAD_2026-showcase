@@ -49,14 +49,29 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <ImageView
-            android:id="@+id/nav_notification"
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="48dp"
-            android:layout_weight="1"
-            android:contentDescription="@string/home_alert"
-            android:padding="10dp"
-            android:src="@drawable/ic_home_notification" />
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/nav_notification"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/home_alert"
+                android:padding="10dp"
+                android:src="@drawable/ic_home_notification" />
+
+            <View
+                android:id="@+id/nav_notification_badge"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="11dp"
+                android:layout_marginEnd="18dp"
+                android:background="@drawable/bg_notification_unread_dot"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <ImageView
             android:id="@+id/nav_settings"

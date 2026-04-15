@@ -353,6 +353,7 @@ class ReceiptRepository @Inject constructor(
                 "used_amount" to payload.usedAmount,
                 "budget_amount" to payload.budgetAmount,
                 "percent" to payload.percent,
+                "is_read" to false,
                 "created_at" to Timestamp.now(),
             )
             doc.set(data).await()

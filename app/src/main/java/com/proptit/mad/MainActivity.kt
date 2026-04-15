@@ -15,6 +15,8 @@ import androidx.navigation.NavOptions
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.proptit.mad.common.UserAppSettingsThemeApplier
 import com.proptit.mad.domain.usecase.settings.GetOrCreateUserSettingsUseCase
 import com.proptit.mad.ultis.AppManager
@@ -26,6 +28,7 @@ import com.proptit.mad.common.FirebaseRemoteConfig
 import com.proptit.mad.common.activity.BaseActivityNotRequireVM
 import com.proptit.mad.databinding.ActivityMainBinding
 import com.proptit.mad.notification.BudgetAlertNotifier
+import com.proptit.mad.ultis.bindUnreadAlertBadge
 import com.proptit.mad.ultis.syncFooterTabHighlight
 import com.proptit.mad.ui.widget.NoInternetDialogFragment
 import dagger.hilt.android.AndroidEntryPoint
@@ -58,8 +61,12 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
     lateinit var userAppSettingsThemeApplier: UserAppSettingsThemeApplier
 
     private var navController: NavController? = null
+    private var unreadAlertRegistration: ListenerRegistration? = null
     override val layoutId: Int
         get() = R.layout.activity_main
+
+    @Inject
+    lateinit var firestore: FirebaseFirestore
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -95,6 +102,11 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
         checkNetworkState()
         requestPermissionAndroid13()
         syncRemoteSettingsForLoggedInUser()
+        unreadAlertRegistration = binding?.includeBottomFooter?.bindUnreadAlertBadge(
+            firestore = firestore,
+            uid = firebaseAuth.currentUser?.uid.orEmpty(),
+            previousRegistration = unreadAlertRegistration,
+        )
         //fixme: Ver1 No Ads
 //        remoteConfig.initAdsComplete.observeTrue(this) {
 //            loadAndShowCMP {
@@ -224,6 +236,12 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
             destinationId == R.id.budgetOverviewFragment ||
             destinationId == R.id.budgetAlertCenterFragment ||
             destinationId == R.id.settingFragment
+    }
+
+    override fun onDestroy() {
+        unreadAlertRegistration?.remove()
+        unreadAlertRegistration = null
+        super.onDestroy()
     }
 
 }

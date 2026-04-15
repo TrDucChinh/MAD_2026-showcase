@@ -12,6 +12,7 @@ data class BudgetAlertUi(
     val message: String,
     val percent: Int,
     val createdAt: Long,
+    val isRead: Boolean,
 )
 
 class BudgetAlertAdapter(
@@ -40,6 +41,7 @@ class BudgetAlertAdapter(
             binding.tvAlertTitle.text = item.title
             binding.tvAlertMessage.text = item.message
             binding.tvAlertPercent.text = "${item.percent}%"
+            binding.viewUnreadDot.visibility = if (item.isRead) android.view.View.GONE else android.view.View.VISIBLE
             binding.root.setOnSingleClickListener { onClick(item) }
         }
     }

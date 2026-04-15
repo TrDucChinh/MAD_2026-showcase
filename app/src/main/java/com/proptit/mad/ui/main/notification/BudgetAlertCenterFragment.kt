@@ -55,9 +55,10 @@ class BudgetAlertCenterFragment : BaseFragmentNotRequireVM<FragmentBudgetAlertCe
                         val title = doc.getString("title").orEmpty()
                         val message = doc.getString("message").orEmpty()
                         val percent = doc.getLong("percent")?.toInt() ?: 0
+                        val isRead = doc.getBoolean("is_read") ?: false
                         val createdAt = doc.getTimestamp("created_at") ?: Timestamp.now()
                         if (id.isBlank()) return@mapNotNull null
-                        BudgetAlertUi(id, title, message, percent, createdAt.seconds)
+                        BudgetAlertUi(id, title, message, percent, createdAt.seconds, isRead)
                     }
                     .orEmpty()
                     .sortedByDescending { it.createdAt }
