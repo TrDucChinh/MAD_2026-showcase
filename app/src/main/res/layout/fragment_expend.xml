@@ -29,43 +29,45 @@
                 android:paddingTop="16dp"
                 android:paddingBottom="24dp">
 
-                <androidx.constraintlayout.widget.ConstraintLayout
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="40dp">
 
                     <ImageButton
                         android:id="@+id/btn_back"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="start|center_vertical"
                         android:background="@drawable/bg_home_quick_outline"
                         android:contentDescription="@string/cd_back"
                         android:padding="8dp"
                         android:src="@drawable/ic_chevron_left"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:tint="@color/home_text_title" />
 
                     <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginHorizontal="56dp"
                         android:gravity="center"
                         android:text="@string/expend_title"
                         android:textColor="@color/home_text_title"
                         android:textSize="18sp"
-                        android:textStyle="bold"
-                        app:layout_constraintBottom_toBottomOf="@id/btn_back"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/btn_back" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                        android:textStyle="bold" />
+                </FrameLayout>
 
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:background="@drawable/bg_radius_top24_white"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:layout_marginTop="28dp"
+                    app:cardBackgroundColor="@color/home_card_white"
+                    app:cardCornerRadius="24dp"
+                    app:cardElevation="2dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -78,9 +80,10 @@
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:background="@drawable/bg_home_quick_outline"
-                            android:contentDescription="@null"
-                            android:padding="6dp"
-                            android:src="@drawable/ic_chevron_left" />
+                            android:contentDescription="@string/manual_input_prev_month"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_chevron_left"
+                            app:tint="@color/home_text_title" />
 
                         <TextView
                             android:id="@+id/tv_month_year"
@@ -98,35 +101,105 @@
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:background="@drawable/bg_home_quick_outline"
-                            android:contentDescription="@null"
-                            android:padding="6dp"
-                            android:src="@drawable/ic_chevron_right" />
+                            android:contentDescription="@string/manual_input_next_month"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/home_text_title" />
                     </LinearLayout>
 
-                    <GridLayout
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:columnCount="7"
-                        android:rowCount="2">
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
 
-                        <TextView style="@style/ExpendDayHeader" android:text="Mo" />
-                        <TextView style="@style/ExpendDayHeader" android:text="Tu" />
-                        <TextView style="@style/ExpendDayHeader" android:text="We" />
-                        <TextView style="@style/ExpendDayHeader" android:text="Th" />
-                        <TextView style="@style/ExpendDayHeader" android:text="Fri" />
-                        <TextView style="@style/ExpendDayHeader" android:text="Sa" />
-                        <TextView style="@style/ExpendDayHeader" android:text="Su" />
+                        <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_mo" android:textColor="@color/home_text_title" />
+                        <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_tu" android:textColor="@color/home_text_title" />
+                        <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_we" android:textColor="@color/home_text_title" />
+                        <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_th" android:textColor="@color/home_text_title" />
+                        <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_fr" android:textColor="@color/home_text_title" />
+                        <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_sa" android:textColor="@color/home_text_title" />
+                        <TextView style="@style/SubtextCaption1Medium" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/add_income_week_su" android:textColor="@color/home_text_title" />
+                    </LinearLayout>
 
-                        <TextView android:id="@+id/tv_day_1" style="@style/ExpendDayMuted" android:text="29" />
-                        <TextView android:id="@+id/tv_day_2" style="@style/ExpendDayMuted" android:text="30" />
-                        <TextView android:id="@+id/tv_day_3" style="@style/ExpendDayNormal" android:text="1" />
-                        <TextView android:id="@+id/tv_day_4" style="@style/ExpendDayNormal" android:text="2" />
-                        <TextView android:id="@+id/tv_day_5" style="@style/ExpendDaySelected" android:text="3" />
-                        <TextView android:id="@+id/tv_day_6" style="@style/ExpendDayNormal" android:text="4" />
-                        <TextView android:id="@+id/tv_day_7" style="@style/ExpendDayNormal" android:text="5" />
-                    </GridLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tv_day_1"
+                            style="@style/SubtextCaption1Medium"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:textColor="@color/home_text_title"
+                            tools:text="1" />
+
+                        <TextView
+                            android:id="@+id/tv_day_2"
+                            style="@style/SubtextCaption1Medium"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:textColor="@color/home_text_title"
+                            tools:text="2" />
+
+                        <TextView
+                            android:id="@+id/tv_day_3"
+                            style="@style/SubtextCaption1Medium"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:textColor="@color/home_text_title"
+                            tools:text="3" />
+
+                        <TextView
+                            android:id="@+id/tv_day_4"
+                            style="@style/SubtextCaption1Medium"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:textColor="@color/home_text_title"
+                            tools:text="4" />
+
+                        <TextView
+                            android:id="@+id/tv_day_5"
+                            style="@style/SubtextCaption1Medium"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:textColor="@color/home_text_title"
+                            tools:text="5" />
+
+                        <TextView
+                            android:id="@+id/tv_day_6"
+                            style="@style/SubtextCaption1Medium"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:textColor="@color/home_text_title"
+                            tools:text="6" />
+
+                        <TextView
+                            android:id="@+id/tv_day_7"
+                            style="@style/SubtextCaption1Medium"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:textColor="@color/home_text_title"
+                            tools:text="7" />
+                    </LinearLayout>
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
                 <FrameLayout
                     android:layout_width="201dp"
@@ -158,16 +231,6 @@
                         android:textStyle="bold" />
                 </FrameLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="16dp"
-                    android:gravity="center"
-                    android:text="@string/expend_summary"
-                    android:textColor="@color/home_text_title"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -270,33 +333,27 @@
                                 android:id="@+id/tv_legend_1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:drawablePadding="8dp"
                                 android:paddingEnd="16dp"
                                 android:text="Ăn uống"
                                 android:textColor="@color/home_text_title"
-                                android:textSize="14sp"
-                                app:drawableStartCompat="@drawable/dot_category_food" />
+                                android:textSize="14sp" />
 
                             <TextView
                                 android:id="@+id/tv_legend_2"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:drawablePadding="8dp"
                                 android:paddingEnd="16dp"
                                 android:text="Nhà ở"
                                 android:textColor="@color/home_text_title"
-                                android:textSize="14sp"
-                                app:drawableStartCompat="@drawable/dot_category_rent" />
+                                android:textSize="14sp" />
 
                             <TextView
                                 android:id="@+id/tv_legend_3"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:drawablePadding="8dp"
                                 android:text="Mua sắm"
                                 android:textColor="@color/home_text_title"
-                                android:textSize="14sp"
-                                app:drawableStartCompat="@drawable/dot_category_shopping" />
+                                android:textSize="14sp" />
                         </LinearLayout>
                     </LinearLayout>
 

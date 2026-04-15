@@ -38,7 +38,8 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
     @Inject
     lateinit var walletRepository: WalletRepository
     override val layoutId: Int get() = R.layout.fragment_add_income
-    private val selectedDate = Calendar.getInstance()
+    private var selectedDate: Calendar? = Calendar.getInstance()
+    private val displayedMonth = Calendar.getInstance()
     private val categoryAdapter = CategoryChipAdapter { }
 
     override fun setupUI() {
@@ -58,12 +59,12 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
         binding?.apply {
             btnBack.setOnSingleClickListener { findNavController().popBackStack() }
             btnMonthPrev.setOnSingleClickListener {
-                selectedDate.add(Calendar.MONTH, -1)
+                displayedMonth.add(Calendar.DAY_OF_MONTH, -7)
                 refreshMonthLabel()
                 rebuildWeekStrip()
             }
             btnMonthNext.setOnSingleClickListener {
-                selectedDate.add(Calendar.MONTH, 1)
+                displayedMonth.add(Calendar.DAY_OF_MONTH, 7)
                 refreshMonthLabel()
                 rebuildWeekStrip()
             }
@@ -130,8 +131,9 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
             Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
             return
         }
-        val dateIso = "%04d-%02d-%02d".format(selectedDate.get(Calendar.YEAR), selectedDate.get(Calendar.MONTH) + 1, selectedDate.get(Calendar.DAY_OF_MONTH))
-        val time = "%02d:%02d".format(selectedDate.get(Calendar.HOUR_OF_DAY), selectedDate.get(Calendar.MINUTE))
+        val effectiveDate = selectedDate ?: Calendar.getInstance()
+        val dateIso = "%04d-%02d-%02d".format(effectiveDate.get(Calendar.YEAR), effectiveDate.get(Calendar.MONTH) + 1, effectiveDate.get(Calendar.DAY_OF_MONTH))
+        val time = "%02d:%02d".format(effectiveDate.get(Calendar.HOUR_OF_DAY), effectiveDate.get(Calendar.MINUTE))
 
         showHideLoading(true)
         lifecycleScope.launch {
@@ -165,8 +167,8 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
     }
 
     private fun refreshMonthLabel() {
-        val month = selectedDate.get(Calendar.MONTH) + 1
-        val year = selectedDate.get(Calendar.YEAR)
+        val month = displayedMonth.get(Calendar.MONTH) + 1
+        val year = displayedMonth.get(Calendar.YEAR)
         binding?.tvMonthYear?.text = getString(R.string.manual_month_year, month, year)
     }
 
@@ -174,7 +176,7 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
         val strip = binding?.llDateStrip ?: return
         strip.removeAllViews()
 
-        val firstOfWeek = selectedDate.clone() as Calendar
+        val firstOfWeek = displayedMonth.clone() as Calendar
         val selectedDow = firstOfWeek.get(Calendar.DAY_OF_WEEK)
         val daysFromMonday = (selectedDow + 5) % 7
         firstOfWeek.add(Calendar.DAY_OF_MONTH, -daysFromMonday)
@@ -188,8 +190,8 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
     }
 
     private fun createDateCell(day: Calendar, cellSize: Int): TextView {
-        val isSelected = sameDay(day, selectedDate)
-        val isOtherMonth = day.get(Calendar.MONTH) != selectedDate.get(Calendar.MONTH)
+        val isSelected = selectedDate?.let { sameDay(day, it) } == true
+        val isOtherMonth = day.get(Calendar.MONTH) != displayedMonth.get(Calendar.MONTH)
 
         return TextView(requireContext()).apply {
             text = day.get(Calendar.DAY_OF_MONTH).toString()
@@ -210,7 +212,10 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
                 },
             )
             setOnSingleClickListener {
-                selectedDate.timeInMillis = day.timeInMillis
+                selectedDate = (day.clone() as Calendar)
+                displayedMonth.set(Calendar.YEAR, day.get(Calendar.YEAR))
+                displayedMonth.set(Calendar.MONTH, day.get(Calendar.MONTH))
+                displayedMonth.set(Calendar.DAY_OF_MONTH, day.get(Calendar.DAY_OF_MONTH))
                 refreshMonthLabel()
                 rebuildWeekStrip()
             }
@@ -222,7 +227,8 @@ class AddIncomeFragment : BaseFragmentNotRequireVM<FragmentAddIncomeBinding>() {
     }
 
     private fun formatSelectedDate(): String {
-        return String.format(Locale.getDefault(), "%02d/%02d/%04d", selectedDate.get(Calendar.DAY_OF_MONTH), selectedDate.get(Calendar.MONTH) + 1, selectedDate.get(Calendar.YEAR))
+        val effectiveDate = selectedDate ?: Calendar.getInstance()
+        return String.format(Locale.getDefault(), "%02d/%02d/%04d", effectiveDate.get(Calendar.DAY_OF_MONTH), effectiveDate.get(Calendar.MONTH) + 1, effectiveDate.get(Calendar.YEAR))
     }
 
     private fun dp(value: Int): Int {

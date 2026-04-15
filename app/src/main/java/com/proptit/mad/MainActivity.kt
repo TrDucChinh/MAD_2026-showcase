@@ -3,6 +3,7 @@ package com.proptit.mad
 import android.Manifest
 import android.content.Intent
 import android.os.Build
+import android.view.View
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -84,6 +85,8 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
             binding?.includeBottomFooter?.bindFooterNavigation(controller)
             controller.addOnDestinationChangedListener { _, destination, _ ->
                 binding?.includeBottomFooter?.syncFooterTabHighlight(destination.id)
+                binding?.includeBottomFooter?.root?.visibility =
+                    if (shouldShowBottomNav(destination.id)) View.VISIBLE else View.GONE
             }
         }
         checkNetworkState()
@@ -190,6 +193,10 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
                 }
             }
         }
+    }
+
+    private fun shouldShowBottomNav(destinationId: Int): Boolean {
+        return destinationId == R.id.homeFragment || destinationId == R.id.settingFragment
     }
 
 }
