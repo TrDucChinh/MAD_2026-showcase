@@ -29,6 +29,12 @@ class VoiceInputViewModel @Inject constructor() : BaseViewModel() {
 	fun setStatusMessage(messageRes: Int) {
 		_statusMessage.value = messageRes
 	}
+
+	fun resetForIdleState() {
+		_isListening.value = false
+		_recognizedText.value = ""
+		_statusMessage.value = com.proptit.mad.R.string.voice_input_desc
+	}
 }
 
 

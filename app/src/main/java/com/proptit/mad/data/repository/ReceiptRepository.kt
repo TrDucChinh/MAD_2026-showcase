@@ -18,6 +18,7 @@ import com.proptit.mad.domain.model.ReceiptResponse
 import com.proptit.mad.domain.model.TextBlock
 import com.proptit.mad.domain.model.TransactionToSave
 import com.proptit.mad.domain.repository.ReceiptDataRepository
+import com.proptit.mad.notification.BudgetAlertNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
@@ -34,6 +35,7 @@ class ReceiptRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val apiService: ApiService,
     private val db: FirebaseFirestore,
+    private val budgetAlertNotifier: BudgetAlertNotifier,
 ) : ReceiptDataRepository {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private val receiptApiUrl: String by lazy {
@@ -176,13 +178,54 @@ class ReceiptRepository @Inject constructor(
         }
     }
 
+    override suspend fun resolveBudgetId(userId: String, categoryId: String, dateIso: String): String? {
+        if (userId.isBlank() || categoryId.isBlank() || dateIso.isBlank()) return null
+        return try {
+            db.collection(COLLECTION_BUDGETS)
+                .whereEqualTo("user_id", userId)
+                .whereEqualTo("category_id", categoryId)
+                .get()
+                .await()
+                .documents
+                .asSequence()
+                .mapNotNull { doc ->
+                    val fromDate = doc.getString("from_date").orEmpty()
+                    val toDate = doc.getString("to_date").orEmpty()
+                    if (fromDate.isBlank() || toDate.isBlank()) return@mapNotNull null
+                    if (dateIso < fromDate || dateIso > toDate) return@mapNotNull null
+                    val createdAt = doc.getTimestamp("created_at")?.seconds ?: 0L
+                    BudgetCandidate(doc.id, fromDate, toDate, createdAt)
+                }
+                .sortedWith(
+                    compareByDescending<BudgetCandidate> { it.fromDate }
+                        .thenByDescending { it.toDate }
+                        .thenByDescending { it.createdAt }
+                )
+                .firstOrNull()
+                ?.id
+        } catch (e: Exception) {
+            Timber.w(e, "resolveBudgetId: failed userId=%s categoryId=%s date=%s", userId, categoryId, dateIso)
+            null
+        }
+    }
+
     override suspend fun saveTransaction(tx: TransactionToSave): String {
         val txId = UUID.randomUUID().toString()
+        val effectiveBudgetId = if (tx.type == "expense") {
+            tx.budgetId ?: resolveBudgetId(
+                userId = tx.userId,
+                categoryId = tx.categoryId,
+                dateIso = tx.date,
+            )
+        } else {
+            null
+        }
         val data = hashMapOf(
             "id"               to txId,
             "user_id"          to tx.userId,
             "wallet_id"        to tx.walletId,
             "category_id"      to tx.categoryId,
+            "budget_id"        to effectiveBudgetId,
             "amount"           to tx.amount,
             "type"             to tx.type,
             "date"             to tx.date,
@@ -203,6 +246,7 @@ class ReceiptRepository @Inject constructor(
             "updated_at"       to Timestamp.now(),
         )
         db.collection("transactions").document(txId).set(data).await()
+        val alertPayload = applyBudgetUsageAndBuildAlert(tx.copy(budgetId = effectiveBudgetId), txId)
 
         // Cập nhật các counter trên wallet document (atomic, không cần đọc trước)
         if (tx.walletId.isNotBlank()) {
@@ -236,8 +280,92 @@ class ReceiptRepository @Inject constructor(
                 Timber.w(e, "saveTransaction: cập nhật wallet thất bại walletId=%s", tx.walletId)
             }
         }
+        alertPayload?.let { payload ->
+            createAndNotifyBudgetAlert(payload)
+        }
 
         return txId
+    }
+
+    private suspend fun applyBudgetUsageAndBuildAlert(
+        tx: TransactionToSave,
+        txId: String,
+    ): BudgetAlertPayload? {
+        val budgetId = tx.budgetId ?: return null
+        if (tx.type != "expense") return null
+        return try {
+            val budgetRef = db.collection(COLLECTION_BUDGETS).document(budgetId)
+            db.runTransaction { trx ->
+                val snap = trx.get(budgetRef)
+                val budgetAmount = snap.getDouble("amount") ?: 0.0
+                val usedAmount = snap.getDouble("used_amount") ?: 0.0
+                val newUsed = usedAmount + tx.amount
+                trx.update(
+                    budgetRef,
+                    mapOf(
+                        "used_amount" to newUsed,
+                        "updated_at" to Timestamp.now(),
+                    ),
+                )
+                if (budgetAmount <= 0.0) return@runTransaction null
+                val previousPercent = (usedAmount / budgetAmount) * 100.0
+                val currentPercent = (newUsed / budgetAmount) * 100.0
+                if (currentPercent >= 100.0) {
+                    BudgetAlertPayload(
+                        userId = tx.userId,
+                        budgetId = budgetId,
+                        transactionId = txId,
+                        budgetName = snap.getString("budget_name").orEmpty(),
+                        categoryId = tx.categoryId,
+                        usedAmount = newUsed,
+                        budgetAmount = budgetAmount,
+                        percent = currentPercent.toInt(),
+                        wasAlreadyExceeded = previousPercent >= 100.0,
+                    )
+                } else {
+                    null
+                }
+            }.await()
+        } catch (e: Exception) {
+            Timber.w(e, "applyBudgetUsageAndBuildAlert: failed budgetId=%s", budgetId)
+            null
+        }
+    }
+
+    private suspend fun createAndNotifyBudgetAlert(payload: BudgetAlertPayload) {
+        val budgetDisplayName = payload.budgetName
+            .trim()
+            .ifBlank { "Danh mục ${payload.categoryId}" }
+        val title = "Vượt ngân sách: $budgetDisplayName"
+        val message = if (payload.wasAlreadyExceeded) {
+            "Bạn tiếp tục chi vượt ngân sách \"$budgetDisplayName\" (${payload.percent}%). Xem chi tiết để có gợi ý tối ưu."
+        } else {
+            "Bạn đã chi vượt ngân sách \"$budgetDisplayName\" (${payload.percent}%). Xem chi tiết để có gợi ý tối ưu."
+        }
+        // Always notify local device even if Firestore alert write fails.
+        budgetAlertNotifier.notifyBudgetExceeded(context, payload.transactionId, title, message)
+        runCatching {
+            val doc = db.collection(COLLECTION_BUDGET_ALERTS).document()
+            val data = hashMapOf(
+                "id" to doc.id,
+                "user_id" to payload.userId,
+                "budget_id" to payload.budgetId,
+                "transaction_id" to payload.transactionId,
+                "title" to title,
+                "message" to message,
+                "budget_name" to payload.budgetName,
+                "category_id" to payload.categoryId,
+                "used_amount" to payload.usedAmount,
+                "budget_amount" to payload.budgetAmount,
+                "percent" to payload.percent,
+                "is_read" to false,
+                "created_at" to Timestamp.now(),
+            )
+            doc.set(data).await()
+            Timber.d("Budget alert saved id=%s budgetId=%s percent=%d", doc.id, payload.budgetId, payload.percent)
+        }.onFailure {
+            Timber.w(it, "createAndNotifyBudgetAlert: failed budgetId=%s", payload.budgetId)
+        }
     }
 
     /**
@@ -393,7 +521,28 @@ class ReceiptRepository @Inject constructor(
     private companion object {
         const val COLLECTION_USERS = "users"
         const val COLLECTION_WALLETS = "wallets"
+        const val COLLECTION_BUDGETS = "budgets"
+        const val COLLECTION_BUDGET_ALERTS = "budget_alerts"
         const val COLLECTION_CATEGORIES = "categories"
         const val DEFAULT_WALLET_ID = "default_wallet"
     }
+
+    private data class BudgetCandidate(
+        val id: String,
+        val fromDate: String,
+        val toDate: String,
+        val createdAt: Long,
+    )
+
+    private data class BudgetAlertPayload(
+        val userId: String,
+        val budgetId: String,
+        val transactionId: String,
+        val budgetName: String,
+        val categoryId: String,
+        val usedAmount: Double,
+        val budgetAmount: Double,
+        val percent: Int,
+        val wasAlreadyExceeded: Boolean,
+    )
 }

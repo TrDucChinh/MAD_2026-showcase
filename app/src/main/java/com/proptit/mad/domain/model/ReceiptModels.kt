@@ -53,6 +53,7 @@ data class TransactionToSave(
     val userId: String,
     val walletId: String,
     val categoryId: String,
+    val budgetId: String? = null,
     val amount: Int,
     val type: String = "expense",
     val date: String,

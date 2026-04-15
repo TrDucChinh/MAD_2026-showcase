@@ -1,5 +1,6 @@
 package com.proptit.mad.common.dialog
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -37,9 +38,15 @@ abstract class BaseDialogFragment<T : ViewDataBinding> : DialogFragment() {
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
             if (isFullWidth) {
-                val width = ViewGroup.LayoutParams.MATCH_PARENT
+                val horizontalInsetPx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    16f,
+                    resources.displayMetrics,
+                ).toInt()
+                val width = (resources.displayMetrics.widthPixels - (horizontalInsetPx * 2))
+                    .coerceAtLeast(0)
                 val height = ViewGroup.LayoutParams.WRAP_CONTENT
-                it.setGravity(Gravity.CENTER_VERTICAL)
+                it.setGravity(Gravity.CENTER)
                 it.setLayout(width, height)
             }
 

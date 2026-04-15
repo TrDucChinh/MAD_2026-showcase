@@ -2,6 +2,7 @@ package com.proptit.mad.data.firebase
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
+import com.proptit.mad.data.firebase.WalletFirestoreRepository.Companion.KEY_ID
 import com.proptit.mad.domain.model.AppCategory
 import com.proptit.mad.domain.repository.CategoryRepository
 import kotlinx.coroutines.tasks.await
@@ -22,7 +23,9 @@ class CategoryFirestoreRepository @Inject constructor(
                 .documents
 
             docs.mapNotNull { doc ->
-                val id = doc.getString(KEY_ID) ?: doc.id
+                // Category identity should always follow Firestore document id,
+                // because transactions store category_id referencing this doc id.
+                val id = doc.id
                 val name = doc.getString(KEY_NAME).orEmpty().trim()
                 if (name.isBlank()) return@mapNotNull null
 
@@ -85,7 +88,6 @@ class CategoryFirestoreRepository @Inject constructor(
 
     private companion object {
         private const val COLLECTION_CATEGORIES = "categories"
-        private const val KEY_ID = "id"
         private const val KEY_NAME = "name"
         private const val KEY_TYPE = "type"
         private const val KEY_ICON = "icon"

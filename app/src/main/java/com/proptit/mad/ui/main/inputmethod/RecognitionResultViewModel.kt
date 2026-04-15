@@ -5,11 +5,15 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.proptit.mad.common.BaseViewModel
+import com.proptit.mad.domain.model.AppCategory
 import com.proptit.mad.domain.model.TransactionToSave
+import com.proptit.mad.domain.repository.CategoryRepository
 import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
+import com.proptit.mad.domain.suggestion.CategorySuggestionPort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
+import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -20,9 +24,11 @@ class RecognitionResultViewModel @Inject constructor(
     private val auth: FirebaseAuth,
     private val receiptDataRepository: ReceiptDataRepository,
     private val walletRepository: WalletRepository,
+    private val categoryRepository: CategoryRepository,
+    private val categorySuggestionPort: CategorySuggestionPort,
 ) : BaseViewModel() {
 
-    private val categoryClassifier = RuleBasedCategoryClassifier()
+    private val categoryNameToId = mutableMapOf<String, String>()
 
     private val _uiState = MutableLiveData(RecognitionResultUiState())
     val uiState: LiveData<RecognitionResultUiState> = _uiState
@@ -32,34 +38,36 @@ class RecognitionResultViewModel @Inject constructor(
 
     fun bindRecognizedText(text: String) {
         val normalizedText = text.trim()
-        val prediction = categoryClassifier.classify(normalizedText)
-
+        val parsedAmount = VoiceAmountExtractor.parseAmountDigits(normalizedText)
         _uiState.value = RecognitionResultUiState(
             recognizedText = normalizedText,
-            amount = parseAmount(normalizedText),
-            category = prediction.bestCategory,
-            suggestedCategories = prediction.candidates,
+            amount = parsedAmount,
             date = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()),
-            note = normalizedText.ifBlank { "An trua" },
+            note = buildNoteWithFormattedAmount(normalizedText, parsedAmount),
         )
+
+        viewModelScope.launch {
+            loadCategorySuggestions(normalizedText)
+        }
     }
 
     /**
      * Lưu transaction lên Firestore.
-     * [amountStr] và [dateStr] lấy trực tiếp từ các EditText trên UI (dd/MM/yyyy).
+     * [amountStr] và [dateDisplay] lấy trực tiếp từ các EditText trên UI (dd/MM/yyyy).
      */
     fun saveTransaction(
         amountStr: String,
         category: String,
         dateDisplay: String,   // "dd/MM/yyyy"
         note: String,
+        budgetId: String? = null,
     ) {
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
             _saveResult.value = SaveResult.Error("Chưa đăng nhập")
             return
         }
-        val amount = amountStr.trim().replace(",", "").toIntOrNull()
+        val amount = amountStr.filter { it.isDigit() }.toIntOrNull()
         if (amount == null || amount <= 0) {
             _saveResult.value = SaveResult.Error("Số tiền không hợp lệ")
             return
@@ -68,6 +76,7 @@ class RecognitionResultViewModel @Inject constructor(
             _saveResult.value = SaveResult.Error("Vui lòng chọn danh mục")
             return
         }
+        val resolvedCategoryId = resolveCategoryId(category)
 
         // Chuyển "dd/MM/yyyy" → "YYYY-MM-DD" cho ReceiptRepository
         val dateIso = runCatching {
@@ -81,11 +90,24 @@ class RecognitionResultViewModel @Inject constructor(
         viewModelScope.launch {
             showLoading()
             try {
+                if (categoryNameToId.isEmpty()) {
+                    runCatching {
+                        categoryRepository.getCategoriesForUser(uid, type = "expense")
+                    }.getOrDefault(emptyList()).takeIf { it.isNotEmpty() }?.let { categories ->
+                        cacheCategoryMappings(categories)
+                    }
+                }
                 val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
+                val resolvedBudgetId = budgetId ?: receiptDataRepository.resolveBudgetId(
+                    userId = uid,
+                    categoryId = resolvedCategoryId,
+                    dateIso = dateIso,
+                )
                 val tx = TransactionToSave(
                     userId = uid,
                     walletId = walletId,
-                    categoryId = category,
+                    categoryId = resolvedCategoryId,
+                    budgetId = resolvedBudgetId,
                     amount = amount,
                     type = "expense",
                     date = dateIso,
@@ -100,7 +122,14 @@ class RecognitionResultViewModel @Inject constructor(
                     isVerified = true,
                 )
                 receiptDataRepository.saveTransaction(tx)
-                _saveResult.value = SaveResult.Success
+                _saveResult.value = SaveResult.Success(
+                    summary = SavedTransactionSummary(
+                        amount = "${formatWithDots(amount.toLong())} đ",
+                        category = category.trim(),
+                        date = dateDisplay.trim(),
+                        note = note.trim().ifBlank { "-" },
+                    )
+                )
             } catch (e: Exception) {
                 _saveResult.value = SaveResult.Error(e.message ?: "Lưu thất bại")
             } finally {
@@ -109,23 +138,153 @@ class RecognitionResultViewModel @Inject constructor(
         }
     }
 
+    private suspend fun loadCategorySuggestions(transactionNote: String) {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) return
+
+        val categories = categoryRepository.getCategoriesForUser(uid, type = "expense")
+        if (categories.isEmpty()) return
+
+        cacheCategoryMappings(categories)
+
+        val amount = VoiceAmountExtractor.parseAmountDigits(transactionNote).toDoubleOrNull()
+        val suggestedIds = categorySuggestionPort.suggestCategoryIds(
+            transactionNote = transactionNote,
+            amount = amount,
+            categories = categories,
+        )
+
+        val suggestedNames = buildSuggestedCategoryNames(categories, suggestedIds)
+        val dropdownItems = (suggestedNames + categories.map { it.name })
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase(Locale.getDefault()) }
+
+        if (dropdownItems.isEmpty()) return
+
+        val selectedCategory = suggestedNames.firstOrNull()
+            ?: dropdownItems.firstOrNull()
+            ?: return
+
+        _uiState.postValue(
+            (_uiState.value ?: RecognitionResultUiState()).copy(
+                category = selectedCategory,
+                suggestedCategories = dropdownItems,
+            )
+        )
+    }
+
+    private fun cacheCategoryMappings(categories: List<AppCategory>) {
+        categoryNameToId.clear()
+        categories.forEach { category ->
+            categoryNameToId[normalizeCategoryKey(category.name)] = category.id
+        }
+    }
+
+    private fun buildSuggestedCategoryNames(
+        categories: List<AppCategory>,
+        suggestedIds: List<String>,
+    ): List<String> {
+        return suggestedIds.mapNotNull { suggestedId ->
+            categories.firstOrNull { it.id == suggestedId }?.name
+        }.distinctBy { it.lowercase(Locale.getDefault()) }
+    }
+
+    private fun resolveCategoryId(categoryName: String): String {
+        val normalizedCategoryName = normalizeCategoryKey(categoryName)
+        return categoryNameToId[normalizedCategoryName]
+            ?: categoryNameToId.entries.firstOrNull {
+                it.key.equals(normalizedCategoryName, ignoreCase = true)
+            }?.value
+            ?: categoryName
+    }
+
+    private fun normalizeCategoryKey(raw: String): String {
+        val trimmed = raw.trim().replace('_', ' ')
+        val noAccent = Normalizer.normalize(trimmed, Normalizer.Form.NFD)
+            .replace("\\p{M}+".toRegex(), "")
+        return noAccent.lowercase(Locale.getDefault()).replace("\\s+".toRegex(), " ").trim()
+    }
+
     fun clearSaveResult() {
         _saveResult.value = null
     }
 
-    private fun parseAmount(text: String): String {
-        val number = Regex("(\\d+[\\d.,]*)").find(text)?.value ?: return "0"
-        val digits = number.filter { it.isDigit() }
-        if (digits.isBlank()) return "0"
+    private fun buildNoteWithFormattedAmount(rawText: String, amountDigits: String): String {
+        val base = rawText.ifBlank { "An trua" }
+        val amount = amountDigits.toLongOrNull() ?: return base
+        if (amount <= 0L) return base
 
-        var amount = digits.toLongOrNull() ?: return "0"
-        val lower = text.lowercase(Locale.getDefault())
-        if ("nghin" in lower || "ngan" in lower || "k " in "$lower ") {
-            amount *= 1_000
-        } else if ("trieu" in lower) {
-            amount *= 1_000_000
+        val formattedAmount = formatWithDots(amount)
+        val noteWithReplacedAmount = replaceAmountSegment(base, formattedAmount, amount.toString())
+        return noteWithReplacedAmount.ifBlank { base }
+    }
+
+    private fun replaceAmountSegment(input: String, formattedAmount: String, targetAmountDigits: String): String {
+        val tokenSpans = Regex("\\S+").findAll(input).toList()
+        if (tokenSpans.isEmpty()) return input
+
+        var bestRange: IntRange? = null
+        var bestLength = Int.MAX_VALUE
+
+        for (start in tokenSpans.indices) {
+            for (end in start until tokenSpans.size) {
+                val candidateRange = tokenSpans[start].range.first..tokenSpans[end].range.last
+                val candidate = input.substring(candidateRange)
+                if (!candidate.isAmountLikeSpan()) continue
+
+                val parsed = VoiceAmountExtractor.parseAmountDigits(candidate)
+                if (parsed == targetAmountDigits) {
+                    val length = candidateRange.last - candidateRange.first + 1
+                    val bestStart = bestRange?.first ?: Int.MAX_VALUE
+                    if (length < bestLength || (length == bestLength && candidateRange.first > bestStart)) {
+                        bestLength = length
+                        bestRange = candidateRange
+                    }
+                }
+            }
         }
-        return amount.toString()
+
+        val matchedRange = bestRange ?: return normalizeNoteWhitespace(input)
+        val replaced = buildString {
+            append(input.substring(0, matchedRange.first))
+            append(formattedAmount)
+            append(input.substring(matchedRange.last + 1))
+        }
+        return normalizeNoteWhitespace(replaced)
+    }
+
+    private fun String.isAmountLikeSpan(): Boolean {
+        val amountWordPattern = Regex("(?iu)^(khong|không|mot|một|hai|ba|bon|bốn|tu|tư|nam|năm|lam|lăm|sau|sáu|bay|bảy|tam|tám|chin|chín|muoi|mười|tram|trăm|nghin|nghìn|ngan|ngàn|trieu|triệu|ty|tỷ|k|ruoi|rưỡi|linh|le|lẻ|va|và|dong|đồng|d|đ)$")
+        val strippedTokens = trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (strippedTokens.isEmpty()) return false
+
+        return strippedTokens.all { token ->
+            val clean = token
+                .lowercase(Locale.getDefault())
+                .replace("^[,.;:!?()\\[\\]{}'\"“”‘’]+|[,.;:!?()\\[\\]{}'\"“”‘’]+$".toRegex(), "")
+                .trim()
+
+            clean.isNotBlank() && (
+                clean.any { it.isDigit() } ||
+                    amountWordPattern.matches(clean) ||
+                    clean.contains('.', ignoreCase = true) ||
+                    clean.contains(',', ignoreCase = true)
+                )
+        }
+    }
+
+    private fun normalizeNoteWhitespace(text: String): String {
+        return text
+            .replace(Regex("\\s+"), " ")
+            .replace(Regex("\\s+([,.;:!?])"), "$1")
+            .trim()
+    }
+
+    private fun formatWithDots(amount: Long): String {
+        val digits = amount.toString()
+        val reversed = digits.reversed()
+        return reversed.chunked(3).joinToString(".").reversed()
     }
 }
 
@@ -139,6 +298,14 @@ data class RecognitionResultUiState(
 )
 
 sealed class SaveResult {
-    object Success : SaveResult()
+    data class Success(val summary: SavedTransactionSummary) : SaveResult()
     data class Error(val message: String) : SaveResult()
 }
+
+data class SavedTransactionSummary(
+    val amount: String,
+    val category: String,
+    val date: String,
+    val note: String,
+)
+

@@ -27,6 +27,14 @@ class AiProcessingFragment : BaseFragment<FragmentAiProcessingBinding, AiProcess
         if (navController.currentDestination?.id != R.id.aiProcessingFragment) return@Runnable
 
         hasNavigated = true
+        if (!VoiceAmountExtractor.hasExtractableAmount(recognizedTextForResult)) {
+            val bundle = android.os.Bundle().apply {
+                putString(VoiceInputErrorFragment.ARG_ERROR_TYPE, VoiceInputErrorFragment.ERROR_TYPE_AMOUNT)
+            }
+            navController.navigate(R.id.action_aiProcessingFragment_to_voiceInputErrorFragment, bundle)
+            return@Runnable
+        }
+
         val bundle = android.os.Bundle().apply {
             putString(RecognitionResultFragment.ARG_RECOGNIZED_TEXT, recognizedTextForResult)
         }

@@ -57,6 +57,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"${getOptionalLocalProp("CLOUDINARY_CLOUD_NAME")}\"")
         buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"${getOptionalLocalProp("CLOUDINARY_UPLOAD_PRESET")}\"")
+        buildConfigField("String", "GROQ_API_KEY", "\"${getOptionalLocalProp("GROQ_API_KEY")}\"")
+        buildConfigField("String", "GROQ_MODEL", "\"${getOptionalLocalProp("GROQ_MODEL")}\"")
     }
     applicationVariants.all {
         val outputFileName = rootProject.name +

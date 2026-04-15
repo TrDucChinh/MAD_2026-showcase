@@ -21,19 +21,13 @@ class ExpenseCategoryChartView @JvmOverloads constructor(
 
     private val segmentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
-    private val separatorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = ContextCompat.getColor(context, R.color.home_card_white)
-        strokeWidth = dp(2f)
-    }
-
     private val centerDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = ContextCompat.getColor(context, R.color.home_card_white)
     }
 
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.home_tab_unselected)
+        color = ContextCompat.getColor(context, R.color.white)
         textSize = dp(12f)
         textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -52,7 +46,11 @@ class ExpenseCategoryChartView @JvmOverloads constructor(
     fun setSegments(newSegments: List<Segment>) {
         val filtered = newSegments.filter { it.percent > 0f }
         val total = filtered.sumOf { it.percent.toDouble() }.toFloat()
-        if (total <= 0f) return
+        if (total <= 0f) {
+            segments = emptyList()
+            invalidate()
+            return
+        }
         segments = filtered.map { segment ->
             segment.copy(percent = segment.percent * (100f / total))
         }
@@ -75,30 +73,11 @@ class ExpenseCategoryChartView @JvmOverloads constructor(
             centerY + radius,
         )
 
-        // Matches Figma orientation: 60% left/bottom, 10% top-right, 30% right.
         var startAngle = 120f
         for (segment in segments) {
             val sweep = 360f * (segment.percent / 100f)
             segmentPaint.color = segment.color
             canvas.drawArc(pieRect, startAngle, sweep, true, segmentPaint)
-
-            // White separator edges between slices.
-            val startRad = Math.toRadians(startAngle.toDouble())
-            val endRad = Math.toRadians((startAngle + sweep).toDouble())
-            canvas.drawLine(
-                centerX,
-                centerY,
-                centerX + radius * cos(startRad).toFloat(),
-                centerY + radius * sin(startRad).toFloat(),
-                separatorPaint,
-            )
-            canvas.drawLine(
-                centerX,
-                centerY,
-                centerX + radius * cos(endRad).toFloat(),
-                centerY + radius * sin(endRad).toFloat(),
-                separatorPaint,
-            )
 
             val midAngle = startAngle + sweep / 2f
             val labelRadius = radius * 0.62f

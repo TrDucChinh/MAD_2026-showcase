@@ -10,14 +10,10 @@
         android:layout_height="match_parent"
         android:background="@color/home_bg">
 
-        <androidx.core.widget.NestedScrollView
-            android:id="@+id/scroll_home"
+        <LinearLayout
+            android:id="@+id/layout_home_static"
             android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:clipToPadding="false"
-            android:fillViewport="true"
-            android:paddingBottom="88dp"
-            app:layout_constraintBottom_toBottomOf="parent"
+            android:layout_height="wrap_content"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
@@ -75,6 +71,7 @@
                     tools:listitem="@layout/item_overview_summary_card" />
 
                 <LinearLayout
+                    android:gravity="center"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
@@ -164,61 +161,53 @@
                         android:layout_marginTop="18dp"
                         android:orientation="horizontal">
 
-                        <View
-                            android:layout_width="30dp"
-                            android:layout_height="5dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_home_carousel_dot" />
+                       </LinearLayout>
 
-                        <View
-                            android:layout_width="30dp"
-                            android:layout_height="5dp"
-                            android:background="@drawable/bg_home_carousel_dot" />
-                    </LinearLayout>
-
-                    <!-- Latest entries header -->
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="30dp">
-
-                        <TextView
-                            android:id="@+id/tv_latest_entries"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:text="@string/home_latest_entries"
-                            android:textColor="@color/home_text_title"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            app:layout_constraintEnd_toStartOf="@id/btn_latest_menu"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <ImageButton
-                            android:id="@+id/btn_latest_menu"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_home_quick_outline"
-                            android:contentDescription="@string/cd_latest_entries_menu"
-                            android:src="@drawable/ic_more_vert"
-                            app:layout_constraintBottom_toBottomOf="@id/tv_latest_entries"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="@id/tv_latest_entries" />
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rv_latest_entries"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="20dp"
-                        android:nestedScrollingEnabled="false"
-                        tools:itemCount="3"
-                        tools:listitem="@layout/item_latest_entry" />
                 </LinearLayout>
 
             </LinearLayout>
-        </androidx.core.widget.NestedScrollView>
+        </LinearLayout>
+
+        <!-- Latest entries header -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/layout_latest_header"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:paddingHorizontal="24dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/layout_home_static">
+
+            <TextView
+                android:id="@+id/tv_latest_entries"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="@string/home_latest_entries"
+                android:textColor="@color/home_text_title"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_latest_entries"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginTop="16dp"
+            android:clipToPadding="false"
+            android:paddingHorizontal="24dp"
+            android:paddingBottom="88dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/layout_latest_header"
+            tools:itemCount="6"
+            tools:listitem="@layout/item_latest_entry" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

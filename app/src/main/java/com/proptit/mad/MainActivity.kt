@@ -3,9 +3,11 @@ package com.proptit.mad
 import android.Manifest
 import android.content.Intent
 import android.os.Build
+import android.view.View
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.os.bundleOf
 import androidx.core.content.ContextCompat
 import androidx.core.content.PermissionChecker
 import androidx.navigation.NavController
@@ -13,6 +15,8 @@ import androidx.navigation.NavOptions
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.proptit.mad.common.UserAppSettingsThemeApplier
 import com.proptit.mad.domain.usecase.settings.GetOrCreateUserSettingsUseCase
 import com.proptit.mad.ultis.AppManager
@@ -25,6 +29,8 @@ import com.proptit.mad.common.activity.BaseActivityNotRequireVM
 import com.proptit.mad.databinding.ActivityMainBinding
 import com.proptit.mad.ultis.setFooterVisible
 import com.proptit.mad.ultis.shouldShowBottomFooter
+import com.proptit.mad.notification.BudgetAlertNotifier
+import com.proptit.mad.ultis.bindUnreadAlertBadge
 import com.proptit.mad.ultis.syncFooterTabHighlight
 import com.proptit.mad.ui.widget.NoInternetDialogFragment
 import dagger.hilt.android.AndroidEntryPoint
@@ -57,8 +63,12 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
     lateinit var userAppSettingsThemeApplier: UserAppSettingsThemeApplier
 
     private var navController: NavController? = null
+    private var unreadAlertRegistration: ListenerRegistration? = null
     override val layoutId: Int
         get() = R.layout.activity_main
+
+    @Inject
+    lateinit var firestore: FirebaseFirestore
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -88,10 +98,20 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
                 applyBottomFooterForDestination(destination.id)
             }
             applyBottomFooterForDestination(controller.currentDestination?.id)
+                binding?.includeBottomFooter?.syncFooterTabHighlight(destination.id)
+                binding?.includeBottomFooter?.root?.visibility =
+                    if (shouldShowBottomNav(destination.id)) View.VISIBLE else View.GONE
+            }
+            handleNotificationNavigation(controller, intent)
         }
         checkNetworkState()
         requestPermissionAndroid13()
         syncRemoteSettingsForLoggedInUser()
+        unreadAlertRegistration = binding?.includeBottomFooter?.bindUnreadAlertBadge(
+            firestore = firestore,
+            uid = firebaseAuth.currentUser?.uid.orEmpty(),
+            previousRegistration = unreadAlertRegistration,
+        )
         //fixme: Ver1 No Ads
 //        remoteConfig.initAdsComplete.observeTrue(this) {
 //            loadAndShowCMP {
@@ -182,6 +202,27 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
         networkState.postNetworkCallback()
     }
 
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        navController?.let { controller ->
+            handleNotificationNavigation(controller, intent)
+        }
+    }
+
+    private fun handleNotificationNavigation(controller: NavController, incomingIntent: Intent?) {
+        val openDetail = incomingIntent?.getBooleanExtra(BudgetAlertNotifier.EXTRA_OPEN_BUDGET_ALERT_DETAIL, false) == true
+        if (!openDetail) return
+        val alertId = incomingIntent.getStringExtra(BudgetAlertNotifier.EXTRA_BUDGET_ALERT_ID).orEmpty()
+        if (alertId.isBlank()) return
+        controller.navigate(
+            R.id.budgetAlertDetailFragment,
+            bundleOf("alert_id" to alertId),
+        )
+        incomingIntent.removeExtra(BudgetAlertNotifier.EXTRA_OPEN_BUDGET_ALERT_DETAIL)
+        incomingIntent.removeExtra(BudgetAlertNotifier.EXTRA_BUDGET_ALERT_ID)
+    }
+
     private fun navigateNextScreen() {
         val navOption = NavOptions.Builder().setPopUpTo(
             destinationId = R.id.splashFragment,
@@ -202,6 +243,19 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
                 }
             }
         }
+    }
+
+    private fun shouldShowBottomNav(destinationId: Int): Boolean {
+        return destinationId == R.id.homeFragment ||
+            destinationId == R.id.budgetOverviewFragment ||
+            destinationId == R.id.budgetAlertCenterFragment ||
+            destinationId == R.id.settingFragment
+    }
+
+    override fun onDestroy() {
+        unreadAlertRegistration?.remove()
+        unreadAlertRegistration = null
+        super.onDestroy()
     }
 
 }

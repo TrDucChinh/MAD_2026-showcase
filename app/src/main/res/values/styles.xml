@@ -335,4 +335,17 @@
         <item name="android:textStyle">bold</item>
     </style>
 
+    <style name="ThemeOverlay.MAD.MaterialDatePicker" parent="ThemeOverlay.MaterialComponents.MaterialCalendar">
+        <item name="colorPrimary">@color/home_nav_active</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSurface">@color/home_card_white</item>
+        <item name="colorOnSurface">@color/home_text_title</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MAD.MaterialDatePicker</item>
+    </style>
+
+    <style name="ShapeAppearance.MAD.MaterialDatePicker" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
+
 </resources>
