@@ -10,10 +10,30 @@ object VoiceAmountExtractor {
     fun parseAmountDigits(text: String): String {
         val normalized = normalizeAmountText(text)
 
-        parseNumericAmount(normalized)?.let { return it.toString() }
-        parseVietnameseAmount(normalized)?.let { return it.toString() }
+        if (shouldPreferCompositeParsing(normalized)) {
+            parseVietnameseAmount(normalized)?.let { return it.toString() }
+            parseNumericAmount(normalized)?.let { return it.toString() }
+        } else {
+            parseNumericAmount(normalized)?.let { return it.toString() }
+            parseVietnameseAmount(normalized)?.let { return it.toString() }
+        }
 
         return "0"
+    }
+
+    private fun shouldPreferCompositeParsing(normalizedText: String): Boolean {
+        val tokens = normalizedText.split(" ").filter { it.isNotBlank() }
+        if (tokens.isEmpty()) return false
+
+        val numericTokenCount = tokens.count { token ->
+            token.any { it.isDigit() }
+        }
+
+        val hasAmountKeyword = tokens.any { token ->
+            token in setOf("trieu", "nghin", "ngan", "ty", "ruoi", "dong", "k", "muoi", "chuc", "tram")
+        }
+
+        return hasAmountKeyword || numericTokenCount > 1
     }
 
     fun hasExtractableAmount(text: String): Boolean {
@@ -196,5 +216,6 @@ object VoiceAmountExtractor {
             .trim()
     }
 }
+
 
 

@@ -28,6 +28,8 @@ class RecognitionResultViewModel @Inject constructor(
     private val categorySuggestionPort: CategorySuggestionPort,
 ) : BaseViewModel() {
 
+    private var currentTransactionType: String = TYPE_EXPENSE
+
     private val categoryNameToId = mutableMapOf<String, String>()
 
     private val _uiState = MutableLiveData(RecognitionResultUiState())
@@ -36,18 +38,83 @@ class RecognitionResultViewModel @Inject constructor(
     private val _saveResult = MutableLiveData<SaveResult?>()
     val saveResult: LiveData<SaveResult?> = _saveResult
 
+    private val _categoryActionResult = MutableLiveData<CategoryActionResult?>()
+    val categoryActionResult: LiveData<CategoryActionResult?> = _categoryActionResult
+
     fun bindRecognizedText(text: String) {
         val normalizedText = text.trim()
+        currentTransactionType = when (TransactionTypeRuleBasedClassifier.classify(normalizedText)) {
+            TransactionTypeRuleBasedClassifier.TransactionType.INCOME -> TYPE_INCOME
+            TransactionTypeRuleBasedClassifier.TransactionType.EXPENSE -> TYPE_EXPENSE
+        }
         val parsedAmount = VoiceAmountExtractor.parseAmountDigits(normalizedText)
         _uiState.value = RecognitionResultUiState(
             recognizedText = normalizedText,
             amount = parsedAmount,
+            transactionType = currentTransactionType,
             date = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()),
             note = buildNoteWithFormattedAmount(normalizedText, parsedAmount),
         )
 
         viewModelScope.launch {
             loadCategorySuggestions(normalizedText)
+        }
+    }
+
+    fun onTransactionTypeChanged(type: String) {
+        if (type != TYPE_EXPENSE && type != TYPE_INCOME) return
+        if (currentTransactionType == type) return
+
+        currentTransactionType = type
+        _uiState.value = (_uiState.value ?: RecognitionResultUiState()).copy(
+            transactionType = currentTransactionType,
+            category = "",
+            suggestedCategories = emptyList(),
+        )
+
+        viewModelScope.launch {
+            loadCategorySuggestions((_uiState.value ?: RecognitionResultUiState()).recognizedText)
+        }
+    }
+
+    fun addCategory(name: String, type: String) {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            _categoryActionResult.value = CategoryActionResult.Error("Chưa đăng nhập")
+            return
+        }
+        val trimmedName = name.trim()
+        if (trimmedName.isBlank()) {
+            _categoryActionResult.value = CategoryActionResult.Error("Vui lòng nhập tên danh mục")
+            return
+        }
+
+        viewModelScope.launch {
+            runCatching {
+                categoryRepository.createCategory(uid, trimmedName, type)
+            }.onSuccess { created ->
+                if (created == null) {
+                    _categoryActionResult.value = CategoryActionResult.Error("Không thể tạo danh mục")
+                    return@onSuccess
+                }
+
+                currentTransactionType = type
+                loadCategorySuggestions((_uiState.value ?: RecognitionResultUiState()).recognizedText)
+
+                val existingState = _uiState.value ?: RecognitionResultUiState()
+                val withSelected = existingState.copy(
+                    transactionType = currentTransactionType,
+                    category = created.name,
+                    suggestedCategories = (listOf(created.name) + existingState.suggestedCategories)
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+                        .distinctBy { it.lowercase(Locale.getDefault()) },
+                )
+                _uiState.value = withSelected
+                _categoryActionResult.value = CategoryActionResult.Success(created.name)
+            }.onFailure {
+                _categoryActionResult.value = CategoryActionResult.Error(it.message ?: "Không thể tạo danh mục")
+            }
         }
     }
 
@@ -60,6 +127,8 @@ class RecognitionResultViewModel @Inject constructor(
         category: String,
         dateDisplay: String,   // "dd/MM/yyyy"
         note: String,
+        transactionTypeDisplay: String,
+        budgetName: String?,
         budgetId: String? = null,
     ) {
         val uid = auth.currentUser?.uid
@@ -92,7 +161,7 @@ class RecognitionResultViewModel @Inject constructor(
             try {
                 if (categoryNameToId.isEmpty()) {
                     runCatching {
-                        categoryRepository.getCategoriesForUser(uid, type = "expense")
+                        categoryRepository.getCategoriesForUser(uid, type = currentTransactionType)
                     }.getOrDefault(emptyList()).takeIf { it.isNotEmpty() }?.let { categories ->
                         cacheCategoryMappings(categories)
                     }
@@ -109,7 +178,7 @@ class RecognitionResultViewModel @Inject constructor(
                     categoryId = resolvedCategoryId,
                     budgetId = resolvedBudgetId,
                     amount = amount,
-                    type = "expense",
+                    type = currentTransactionType,
                     date = dateIso,
                     time = timeStr,
                     paymentMethod = "Tiền mặt",
@@ -125,7 +194,11 @@ class RecognitionResultViewModel @Inject constructor(
                 _saveResult.value = SaveResult.Success(
                     summary = SavedTransactionSummary(
                         amount = "${formatWithDots(amount.toLong())} đ",
+                        transactionType = transactionTypeDisplay.trim().ifBlank {
+                            if (currentTransactionType == TYPE_INCOME) "Thu nhập" else "Chi tiêu"
+                        },
                         category = category.trim(),
+                        budget = budgetName?.trim().orEmpty().ifBlank { "Không chọn" },
                         date = dateDisplay.trim(),
                         note = note.trim().ifBlank { "-" },
                     )
@@ -142,8 +215,17 @@ class RecognitionResultViewModel @Inject constructor(
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) return
 
-        val categories = categoryRepository.getCategoriesForUser(uid, type = "expense")
-        if (categories.isEmpty()) return
+        val categories = categoryRepository.getCategoriesForUser(uid, type = currentTransactionType)
+        if (categories.isEmpty()) {
+            _uiState.postValue(
+                (_uiState.value ?: RecognitionResultUiState()).copy(
+                    transactionType = currentTransactionType,
+                    category = "",
+                    suggestedCategories = emptyList(),
+                )
+            )
+            return
+        }
 
         cacheCategoryMappings(categories)
 
@@ -162,12 +244,20 @@ class RecognitionResultViewModel @Inject constructor(
 
         if (dropdownItems.isEmpty()) return
 
-        val selectedCategory = suggestedNames.firstOrNull()
-            ?: dropdownItems.firstOrNull()
-            ?: return
+        val currentCategory = (_uiState.value ?: RecognitionResultUiState()).category.trim()
+        val selectedCategory = when {
+            currentCategory.isNotBlank() && dropdownItems.any {
+                it.equals(currentCategory, ignoreCase = true)
+            } -> dropdownItems.first { it.equals(currentCategory, ignoreCase = true) }
+            suggestedNames.isNotEmpty() -> suggestedNames.first()
+            else -> dropdownItems.firstOrNull().orEmpty()
+        }
+
+        if (selectedCategory.isBlank()) return
 
         _uiState.postValue(
             (_uiState.value ?: RecognitionResultUiState()).copy(
+                transactionType = currentTransactionType,
                 category = selectedCategory,
                 suggestedCategories = dropdownItems,
             )
@@ -208,6 +298,10 @@ class RecognitionResultViewModel @Inject constructor(
 
     fun clearSaveResult() {
         _saveResult.value = null
+    }
+
+    fun clearCategoryActionResult() {
+        _categoryActionResult.value = null
     }
 
     private fun buildNoteWithFormattedAmount(rawText: String, amountDigits: String): String {
@@ -291,11 +385,17 @@ class RecognitionResultViewModel @Inject constructor(
 data class RecognitionResultUiState(
     val recognizedText: String = "",
     val amount: String = "35000",
+    val transactionType: String = TYPE_EXPENSE,
     val category: String = "An uong",
     val suggestedCategories: List<String> = listOf("An uong"),
     val date: String = "25/02/2026",
     val note: String = "An trua",
 )
+
+sealed class CategoryActionResult {
+    data class Success(val name: String) : CategoryActionResult()
+    data class Error(val message: String) : CategoryActionResult()
+}
 
 sealed class SaveResult {
     data class Success(val summary: SavedTransactionSummary) : SaveResult()
@@ -304,8 +404,13 @@ sealed class SaveResult {
 
 data class SavedTransactionSummary(
     val amount: String,
+    val transactionType: String,
     val category: String,
+    val budget: String,
     val date: String,
     val note: String,
 )
+
+const val TYPE_EXPENSE = "expense"
+const val TYPE_INCOME = "income"
 

@@ -17,7 +17,9 @@ class RecognitionSaveSuccessFragment : BaseFragmentNotRequireVM<FragmentRecognit
         super.setupData()
         binding?.apply {
             tvAmountValue.text = arguments?.getString(ARG_AMOUNT).orEmpty().ifBlank { "-" }
+            tvTransactionTypeValue.text = arguments?.getString(ARG_TRANSACTION_TYPE).orEmpty().ifBlank { "-" }
             tvCategoryValue.text = arguments?.getString(ARG_CATEGORY).orEmpty().ifBlank { "-" }
+            tvBudgetValue.text = arguments?.getString(ARG_BUDGET).orEmpty().ifBlank { "-" }
             tvDateValue.text = arguments?.getString(ARG_DATE).orEmpty().ifBlank { "-" }
             tvNoteValue.text = arguments?.getString(ARG_NOTE).orEmpty().ifBlank { "-" }
         }
@@ -37,9 +39,12 @@ class RecognitionSaveSuccessFragment : BaseFragmentNotRequireVM<FragmentRecognit
 
     companion object {
         const val ARG_AMOUNT = "amount"
+        const val ARG_TRANSACTION_TYPE = "transactionType"
         const val ARG_CATEGORY = "category"
+        const val ARG_BUDGET = "budget"
         const val ARG_DATE = "date"
         const val ARG_NOTE = "note"
     }
 }
+
 

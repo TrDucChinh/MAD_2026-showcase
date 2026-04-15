@@ -81,6 +81,7 @@ internal enum class CanonicalLabel(val id: String) {
     HEALTH("HEALTH"),
     ENTERTAINMENT("ENTERTAINMENT"),
     EDUCATION("EDUCATION"),
+    INCOME("INCOME"),
     OTHER("OTHER");
 }
 
@@ -158,6 +159,17 @@ internal object CanonicalRuleEngine {
         Rule("hoc", CanonicalLabel.EDUCATION, 55.0),
         Rule("khoa_hoc", CanonicalLabel.EDUCATION, 85.0),
         Rule("sach", CanonicalLabel.EDUCATION, 65.0),
+
+        // INCOME
+        Rule("luong", CanonicalLabel.INCOME, 95.0),
+        Rule("thuong", CanonicalLabel.INCOME, 90.0),
+        Rule("nhan", CanonicalLabel.INCOME, 70.0),
+        Rule("nhan duoc", CanonicalLabel.INCOME, 80.0),
+        Rule("bonus", CanonicalLabel.INCOME, 80.0),
+        Rule("hoan tien", CanonicalLabel.INCOME, 88.0),
+        Rule("hoa hong", CanonicalLabel.INCOME, 85.0),
+        Rule("phu cap", CanonicalLabel.INCOME, 80.0),
+        Rule("chuyen khoan", CanonicalLabel.INCOME, 60.0),
     )
 
     fun score(normalizedText: String): Map<String, Double> {
@@ -202,6 +214,7 @@ internal object CategoryMapper {
         "HEALTH" to listOf("suc khoe", "y te", "kham", "thuoc", "benh", "health"),
         "ENTERTAINMENT" to listOf("giai tri", "phim", "game", "karaoke", "entertainment"),
         "EDUCATION" to listOf("hoc", "hoc phi", "giao duc", "truong", "education", "sach"),
+        "INCOME" to listOf("thu nhap", "luong", "thuong", "nhan", "nhan duoc", "bonus", "hoan tien", "hoa hong", "phu cap", "chuyen khoan"),
         "OTHER" to listOf("khac", "other", "chung", "misc", "con lai"),
     )
 

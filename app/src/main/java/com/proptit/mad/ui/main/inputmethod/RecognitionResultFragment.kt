@@ -35,6 +35,7 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
     private var isFormattingAmount = false
     private var selectedBudgetId: String? = null
     private var selectedBudgetName: String? = null
+    private var currentTransactionType: String = TYPE_EXPENSE
 
     override fun setupData() {
         super.setupData()
@@ -54,11 +55,30 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
                     etAmount.setText(formattedAmount)
                     etAmount.setSelection(amountCursorPosition(formattedAmount))
                 }
+                currentTransactionType = state.transactionType
+                tvTransactionType.text = transactionTypeLabel(state.transactionType)
                 etCategory.setText(state.category, false)
                 etDate.setText(state.date)
                 etNote.setText(state.note)
             }
             setupCategoryDropdown(state.suggestedCategories)
+        }
+
+        viewModel.categoryActionResult.observe(viewLifecycleOwner) { result ->
+            when (result) {
+                is CategoryActionResult.Success -> {
+                    viewModel.clearCategoryActionResult()
+                    Toast.makeText(requireContext(), getString(R.string.recognition_result_add_category_success, result.name), Toast.LENGTH_SHORT).show()
+                    binding?.etCategory?.showDropDown()
+                }
+
+                is CategoryActionResult.Error -> {
+                    viewModel.clearCategoryActionResult()
+                    Toast.makeText(requireContext(), result.message, Toast.LENGTH_SHORT).show()
+                }
+
+                null -> Unit
+            }
         }
 
         viewModel.saveResult.observe(viewLifecycleOwner) { result ->
@@ -69,7 +89,9 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
 
                     val bundle = android.os.Bundle().apply {
                         putString(RecognitionSaveSuccessFragment.ARG_AMOUNT, summary.amount)
+                        putString(RecognitionSaveSuccessFragment.ARG_TRANSACTION_TYPE, summary.transactionType)
                         putString(RecognitionSaveSuccessFragment.ARG_CATEGORY, summary.category)
+                        putString(RecognitionSaveSuccessFragment.ARG_BUDGET, summary.budget)
                         putString(RecognitionSaveSuccessFragment.ARG_DATE, summary.date)
                         putString(RecognitionSaveSuccessFragment.ARG_NOTE, summary.note)
                     }
@@ -105,6 +127,8 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
                     category = etCategory.text?.toString().orEmpty(),
                     dateDisplay = etDate.text?.toString().orEmpty(),
                     note = etNote.text?.toString().orEmpty(),
+                    transactionTypeDisplay = tvTransactionType.text?.toString().orEmpty(),
+                    budgetName = selectedBudgetName,
                     budgetId = selectedBudgetId,
                 )
             }
@@ -115,6 +139,10 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
             ivCategoryDropdown.setOnSingleClickListener {
                 etCategory.showDropDown()
             }
+
+            cardTransactionType.setOnSingleClickListener { showTransactionTypeDialog() }
+            ivTransactionTypeDropdown.setOnSingleClickListener { showTransactionTypeDialog() }
+            btnAddCategory.setOnSingleClickListener { openAddCategorySheet() }
 
             cardBudgetSelection.setOnSingleClickListener { showBudgetSelectionSheet() }
 
@@ -134,6 +162,18 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
                     etAmount.setSelection(amountCursorPosition(formatted))
                     isFormattingAmount = false
                 }
+            })
+
+            etCategory.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    if (before != count) {
+                        resetBudgetSelectionUi()
+                    }
+                }
+
+                override fun afterTextChanged(s: Editable?) = Unit
             })
         }
     }
@@ -171,6 +211,57 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
                 if (hasFocus) showDropDown()
             }
         }
+    }
+
+    private fun showTransactionTypeDialog() {
+        val dialog = CategoryTypeDialogFragment().apply {
+            selectedType = transactionTypeLabel(currentTransactionType)
+            onTypeSelected = { selectedTypeLabel ->
+                val selectedTypeKey = transactionTypeKey(selectedTypeLabel)
+                currentTransactionType = selectedTypeKey
+                binding?.tvTransactionType?.text = selectedTypeLabel
+                binding?.etCategory?.setText("", false)
+                resetBudgetSelectionUi()
+                viewModel.onTransactionTypeChanged(selectedTypeKey)
+            }
+        }
+        dialog.show(childFragmentManager)
+    }
+
+    private fun openAddCategorySheet() {
+        val sheet = AddCategoryBottomSheet().apply {
+            defaultTypeLabel = transactionTypeLabel(currentTransactionType)
+            onAdd = { name, type ->
+                if (name.isBlank()) {
+                    Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
+                } else {
+                    currentTransactionType = type
+                    binding?.tvTransactionType?.text = transactionTypeLabel(type)
+                    resetBudgetSelectionUi()
+                    viewModel.addCategory(name, type)
+                }
+            }
+        }
+        sheet.show(childFragmentManager, AddCategoryBottomSheet::class.java.simpleName)
+    }
+
+    private fun transactionTypeLabel(type: String): String {
+        return if (type == TYPE_INCOME) {
+            getString(R.string.add_category_type_income)
+        } else {
+            getString(R.string.add_category_type_expense)
+        }
+    }
+
+    private fun transactionTypeKey(label: String): String {
+        return if (label == getString(R.string.add_category_type_income)) TYPE_INCOME else TYPE_EXPENSE
+    }
+
+    private fun resetBudgetSelectionUi() {
+        selectedBudgetId = null
+        selectedBudgetName = null
+        binding?.tvSelectedBudget?.text = getString(R.string.budget_selection_tap_to_select)
+        binding?.tvSelectedBudget?.setTextColor(requireContext().getColor(R.color.home_text_muted))
     }
 
     private fun showDatePicker() {
