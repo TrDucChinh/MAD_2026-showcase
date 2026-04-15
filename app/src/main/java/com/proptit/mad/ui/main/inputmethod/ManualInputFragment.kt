@@ -24,6 +24,7 @@ import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.domain.suggestion.CategorySuggestionPort
 import com.proptit.mad.domain.usecase.settings.GetOrCreateUserSettingsUseCase
+import com.proptit.mad.ultis.enableThousandsSeparator
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
@@ -53,6 +54,8 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
     private var selectedCategoryChip: TextView? = null
     private var selectedCategoryId: String = ""
     private var loadedCategories: List<AppCategory> = emptyList()
+    private var selectedBudgetId: String? = null
+    private var selectedBudgetName: String? = null
 
     /** Chỉ khi Firestore `is_auto_category == true` mới hiện khung gợi ý. Mặc định tắt cho đến khi tải xong. */
     private var isAutoCategoryEnabled: Boolean = false
@@ -67,6 +70,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
         binding?.apply {
             etTransactionName.setText(getString(R.string.manual_demo_transaction))
             etAmount.setText(getString(R.string.manual_demo_amount))
+            etAmount.enableThousandsSeparator()
             refreshMonthLabel()
             rebuildDateStrip()
             cardAiSuggestions.visibility = View.GONE
@@ -104,6 +108,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                 rebuildDateStrip()
             }
             btnAddCategory.setOnSingleClickListener { openAddCategorySheet() }
+            cardBudgetSelection.setOnSingleClickListener { showBudgetSelectionSheet() }
             btnSubmit.setOnSingleClickListener { submitTransaction() }
             setupAutoCategorySuggestionWatcher()
         }
@@ -328,6 +333,41 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
         sheet.show(childFragmentManager, AddCategoryBottomSheet::class.java.simpleName)
     }
 
+    private fun showBudgetSelectionSheet() {
+        val uid = firebaseAuth.currentUser?.uid.orEmpty()
+        if (uid.isBlank()) {
+            Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (selectedCategoryId.isBlank()) {
+            Toast.makeText(requireContext(), R.string.manual_input_select_category_first, Toast.LENGTH_SHORT).show()
+            return
+        }
+        cal.set(Calendar.DAY_OF_MONTH, selectedDay)
+        val dateIso = "%04d-%02d-%02d".format(
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            selectedDay,
+        )
+        val sheet = com.proptit.mad.ui.widget.BudgetSelectionBottomSheet()
+        sheet.userId = uid
+        sheet.categoryId = selectedCategoryId
+        sheet.dateIso = dateIso
+        sheet.onBudgetSelected = { budget ->
+            selectedBudgetId = budget.id
+            selectedBudgetName = budget.budgetName
+            binding?.tvSelectedBudget?.text = budget.budgetName.ifBlank { "Ngân sách" }
+            binding?.tvSelectedBudget?.setTextColor(requireContext().getColor(R.color.home_text_title))
+        }
+        sheet.onNoBudgetSelected = {
+            selectedBudgetId = null
+            selectedBudgetName = null
+            binding?.tvSelectedBudget?.text = getString(R.string.budget_selection_tap_to_select)
+            binding?.tvSelectedBudget?.setTextColor(requireContext().getColor(R.color.home_text_muted))
+        }
+        sheet.show(childFragmentManager, com.proptit.mad.ui.widget.BudgetSelectionBottomSheet::class.java.simpleName)
+    }
+
     private fun loadCategoriesFromFirestore() {
         val uid = firebaseAuth.currentUser?.uid.orEmpty()
         if (uid.isBlank()) return
@@ -395,6 +435,11 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
         lifecycleScope.launch {
             try {
                 val walletId = walletRepository.getWalletByUserId(uid)?.id.orEmpty()
+                val budgetId = selectedBudgetId ?: receiptDataRepository.resolveBudgetId(
+                    userId = uid,
+                    categoryId = category,
+                    dateIso = dateStr,
+                )
                 val usedAiSuggestion = isAutoCategoryEnabled &&
                     aiSuggestedCategoryId != null &&
                     selectedCategoryId == aiSuggestedCategoryId
@@ -402,6 +447,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                     userId = uid,
                     walletId = walletId,
                     categoryId = category,
+                    budgetId = budgetId,
                     amount = amount.toInt(),
                     type = "expense",
                     date = dateStr,

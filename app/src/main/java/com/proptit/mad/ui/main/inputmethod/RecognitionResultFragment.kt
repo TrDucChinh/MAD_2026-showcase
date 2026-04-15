@@ -33,6 +33,8 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
     override val viewModel: RecognitionResultViewModel by viewModels()
 
     private var isFormattingAmount = false
+    private var selectedBudgetId: String? = null
+    private var selectedBudgetName: String? = null
 
     override fun setupData() {
         super.setupData()
@@ -103,6 +105,7 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
                     category = etCategory.text?.toString().orEmpty(),
                     dateDisplay = etDate.text?.toString().orEmpty(),
                     note = etNote.text?.toString().orEmpty(),
+                    budgetId = selectedBudgetId,
                 )
             }
 
@@ -112,6 +115,8 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
             ivCategoryDropdown.setOnSingleClickListener {
                 etCategory.showDropDown()
             }
+
+            cardBudgetSelection.setOnSingleClickListener { showBudgetSelectionSheet() }
 
             etAmount.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -138,13 +143,12 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
         if (digits.isBlank()) return ""
 
         val reversed = digits.reversed()
-        val grouped = reversed.chunked(3).joinToString(".")
-        return "${grouped.reversed()}đ"
+        return reversed.chunked(3).joinToString(",").reversed()
     }
 
     private fun amountCursorPosition(formatted: String): Int {
         if (formatted.isBlank()) return 0
-        return if (formatted.endsWith("đ")) formatted.length - 1 else formatted.length
+        return formatted.length
     }
 
     private fun setupCategoryDropdown(suggestedCategories: List<String>) {
@@ -190,6 +194,47 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
         }
 
         picker.show(childFragmentManager, "recognition_date_picker")
+    }
+
+    private fun showBudgetSelectionSheet() {
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (uid.isBlank()) {
+            Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val category = binding?.etCategory?.text?.toString().orEmpty()
+        if (category.isBlank()) {
+            Toast.makeText(requireContext(), R.string.manual_input_select_category_first, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Convert category name to ID
+        val categoryId = category // ViewModel will resolve this
+
+        val dateDisplay = binding?.etDate?.text?.toString().orEmpty()
+        val dateIso = runCatching {
+            val sdfIn = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+            val sdfOut = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            sdfOut.format(sdfIn.parse(dateDisplay)!!)
+        }.getOrElse { dateDisplay }
+
+        val sheet = com.proptit.mad.ui.widget.BudgetSelectionBottomSheet()
+        sheet.userId = uid
+        sheet.categoryId = categoryId
+        sheet.dateIso = dateIso
+        sheet.onBudgetSelected = { budget ->
+            selectedBudgetId = budget.id
+            selectedBudgetName = budget.budgetName
+            binding?.tvSelectedBudget?.text = budget.budgetName.ifBlank { "Ngân sách" }
+            binding?.tvSelectedBudget?.setTextColor(requireContext().getColor(R.color.home_text_title))
+        }
+        sheet.onNoBudgetSelected = {
+            selectedBudgetId = null
+            selectedBudgetName = null
+            binding?.tvSelectedBudget?.text = getString(R.string.budget_selection_tap_to_select)
+            binding?.tvSelectedBudget?.setTextColor(requireContext().getColor(R.color.home_text_muted))
+        }
+        sheet.show(childFragmentManager, com.proptit.mad.ui.widget.BudgetSelectionBottomSheet::class.java.simpleName)
     }
 
     private fun setupKeyboardAwareScroll() {

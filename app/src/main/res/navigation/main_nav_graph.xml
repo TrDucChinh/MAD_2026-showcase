@@ -337,6 +337,28 @@
     </fragment>
 
     <fragment
+        android:id="@+id/budgetOverviewFragment"
+        android:name="com.proptit.mad.ui.main.saving.BudgetOverviewFragment"
+        android:label="Budget Overview Fragment"
+        tools:layout="@layout/fragment_budget_overview">
+        <action
+            android:id="@+id/action_budgetOverviewFragment_to_addBudgetFragment"
+            app:destination="@id/addBudgetFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/budgetAlertCenterFragment"
+        android:name="com.proptit.mad.ui.main.notification.BudgetAlertCenterFragment"
+        android:label="Budget Alert Center Fragment"
+        tools:layout="@layout/fragment_budget_alert_center" />
+
+    <fragment
+        android:id="@+id/budgetAlertDetailFragment"
+        android:name="com.proptit.mad.ui.main.notification.BudgetAlertDetailFragment"
+        android:label="Budget Alert Detail Fragment"
+        tools:layout="@layout/fragment_budget_alert_detail" />
+
+    <fragment
         android:id="@+id/addIncomeFragment"
         android:name="com.proptit.mad.ui.main.saving.AddIncomeFragment"
         android:label="Add Income Fragment"

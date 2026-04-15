@@ -5,6 +5,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
         android:background="@drawable/bg_radius_16"
         android:backgroundTint="@color/navi1"
         android:gravity="center"

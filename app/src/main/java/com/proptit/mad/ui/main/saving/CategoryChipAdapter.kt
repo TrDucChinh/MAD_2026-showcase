@@ -29,6 +29,14 @@ class CategoryChipAdapter(
         notifyDataSetChanged()
     }
 
+    fun selectCategoryById(categoryId: String?) {
+        if (categoryId.isNullOrBlank()) return
+        val exists = items.any { it.id == categoryId }
+        if (!exists) return
+        selectedCategoryId = categoryId
+        notifyDataSetChanged()
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val chip = TextView(parent.context).apply {
             layoutParams = RecyclerView.LayoutParams(

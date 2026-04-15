@@ -1,6 +1,10 @@
 package com.proptit.mad.ultis
 
+import android.view.View
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.proptit.mad.R
 import com.proptit.mad.databinding.IncludeBottomFooterBinding
 
@@ -25,6 +29,14 @@ fun IncludeBottomFooterBinding.bindFooterNavigation(navController: NavController
         }
     }
 
+    navReport.setOnSingleClickListener {
+        when (navController.currentDestination?.id) {
+            R.id.budgetOverviewFragment -> Unit
+            R.id.addBudgetFragment -> navController.popBackStack(R.id.budgetOverviewFragment, false)
+            else -> navController.navigate(R.id.budgetOverviewFragment)
+        }
+    }
+
     fabAdd.setOnSingleClickListener {
         if (navController.currentDestination?.id != R.id.inputMethodFragment) {
             navController.navigate(R.id.inputMethodFragment)
@@ -41,9 +53,13 @@ fun IncludeBottomFooterBinding.bindFooterNavigation(navController: NavController
         }
     }
 
-    // Destinations not added to nav graph yet.
-    navReport.setOnSingleClickListener { }
-    navNotification.setOnSingleClickListener { }
+    navNotification.setOnSingleClickListener {
+        when (navController.currentDestination?.id) {
+            R.id.budgetAlertCenterFragment -> Unit
+            R.id.budgetAlertDetailFragment -> navController.popBackStack(R.id.budgetAlertCenterFragment, false)
+            else -> navController.navigate(R.id.budgetAlertCenterFragment)
+        }
+    }
 
     syncFooterTabHighlight(navController.currentDestination?.id)
 }
@@ -53,37 +69,68 @@ fun IncludeBottomFooterBinding.bindFooterNavigation(navController: NavController
  * Gọi sau [bindFooterNavigation] hoặc khi cần (ví dụ `onResume`).
  */
 fun IncludeBottomFooterBinding.syncFooterTabHighlight(destinationId: Int?) {
+    navHome.setImageResource(R.drawable.ic_home_home_inactive)
+    navHome.imageTintList = null
+    navReport.setImageResource(R.drawable.ic_home_report)
+    navReport.setColorFilter(null)
+    navNotification.setImageResource(R.drawable.ic_home_notification)
+    navNotification.setColorFilter(null)
+    navSettings.setImageResource(R.drawable.ic_home_settings)
+    navSettings.imageTintList = null
+
     when (destinationId) {
         R.id.homeFragment -> {
             navHome.setImageResource(R.drawable.ic_home_home_active)
-            navHome.imageTintList = null
-            navSettings.setImageResource(R.drawable.ic_home_settings)
-            navSettings.imageTintList = null
+        }
+        R.id.budgetOverviewFragment,
+        R.id.addBudgetFragment,
+        -> {
+            navReport.setColorFilter(
+                ContextCompat.getColor(
+                    navReport.context,
+                    R.color.home_nav_active,
+                ),
+            )
+        }
+        R.id.budgetAlertCenterFragment,
+        R.id.budgetAlertDetailFragment,
+        -> {
+            navNotification.setColorFilter(
+                ContextCompat.getColor(
+                    navNotification.context,
+                    R.color.home_nav_active,
+                ),
+            )
         }
         R.id.settingFragment,
         R.id.accountInfoFragment,
         R.id.settingsChangePasswordFragment,
         -> {
-            navHome.setImageResource(R.drawable.ic_home_home_inactive)
-            navHome.imageTintList = null
             navSettings.setImageResource(R.drawable.ic_home_settings_active)
-            navSettings.imageTintList = null
         }
-        R.id.inputMethodFragment,
-        R.id.manualInputFragment,
-        -> {
-            navHome.setImageResource(R.drawable.ic_home_home_inactive)
-            navHome.imageTintList = null
-            navSettings.setImageResource(R.drawable.ic_home_settings)
-            navSettings.imageTintList = null
-        }
-        else -> {
-            navHome.setImageResource(R.drawable.ic_home_home_inactive)
-            navHome.imageTintList = null
-            navSettings.setImageResource(R.drawable.ic_home_settings)
-            navSettings.imageTintList = null
-        }
+        else -> Unit
     }
 }
+
+fun IncludeBottomFooterBinding.bindUnreadAlertBadge(
+    firestore: FirebaseFirestore,
+    uid: String,
+    previousRegistration: ListenerRegistration?,
+): ListenerRegistration? {
+    previousRegistration?.remove()
+    if (uid.isBlank()) {
+        navNotificationBadge.visibility = View.GONE
+        return null
+    }
+    return firestore.collection(COLLECTION_BUDGET_ALERTS)
+        .whereEqualTo("user_id", uid)
+        .whereEqualTo("is_read", false)
+        .limit(1)
+        .addSnapshotListener { snapshot, _ ->
+            navNotificationBadge.visibility = if (snapshot?.isEmpty == false) View.VISIBLE else View.GONE
+        }
+}
+
+private const val COLLECTION_BUDGET_ALERTS = "budget_alerts"
 
 
