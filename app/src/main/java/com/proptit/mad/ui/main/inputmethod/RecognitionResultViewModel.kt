@@ -11,6 +11,7 @@ import com.proptit.mad.domain.repository.CategoryRepository
 import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
 import com.proptit.mad.domain.suggestion.CategorySuggestionPort
+import com.proptit.mad.domain.usecase.settings.GetOrCreateUserSettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.text.Normalizer
@@ -26,6 +27,7 @@ class RecognitionResultViewModel @Inject constructor(
     private val walletRepository: WalletRepository,
     private val categoryRepository: CategoryRepository,
     private val categorySuggestionPort: CategorySuggestionPort,
+    private val getOrCreateUserSettings: GetOrCreateUserSettingsUseCase,
 ) : BaseViewModel() {
 
     private var currentTransactionType: String = TYPE_EXPENSE
@@ -159,6 +161,11 @@ class RecognitionResultViewModel @Inject constructor(
         viewModelScope.launch {
             showLoading()
             try {
+                val autoCategoryEnabled = getOrCreateUserSettings(uid)
+                    .getOrNull()
+                    ?.isAutoCategory
+                    ?: false
+
                 if (categoryNameToId.isEmpty()) {
                     runCatching {
                         categoryRepository.getCategoriesForUser(uid, type = currentTransactionType)
@@ -188,7 +195,7 @@ class RecognitionResultViewModel @Inject constructor(
                     imageUrl = "",
                     ocrRawText = "",
                     nlpRawText = _uiState.value?.recognizedText.orEmpty(),
-                    isAutoCategory = true,
+                    isAutoCategory = autoCategoryEnabled,
                     isVerified = true,
                 )
                 receiptDataRepository.saveTransaction(tx)
@@ -216,6 +223,11 @@ class RecognitionResultViewModel @Inject constructor(
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) return
 
+        val autoCategoryEnabled = getOrCreateUserSettings(uid)
+            .getOrNull()
+            ?.isAutoCategory
+            ?: false
+
         val categories = categoryRepository.getCategoriesForUser(uid, type = currentTransactionType)
         if (categories.isEmpty()) {
             _uiState.postValue(
@@ -229,6 +241,31 @@ class RecognitionResultViewModel @Inject constructor(
         }
 
         cacheCategoryMappings(categories)
+
+        val currentCategory = (_uiState.value ?: RecognitionResultUiState()).category.trim()
+
+        if (!autoCategoryEnabled) {
+            val dropdownItems = categories
+                .map { it.name.trim() }
+                .filter { it.isNotBlank() }
+                .distinctBy { it.lowercase(Locale.getDefault()) }
+
+            val selectedCategory = when {
+                currentCategory.isNotBlank() && dropdownItems.any {
+                    it.equals(currentCategory, ignoreCase = true)
+                } -> dropdownItems.first { it.equals(currentCategory, ignoreCase = true) }
+                else -> dropdownItems.firstOrNull().orEmpty()
+            }
+
+            _uiState.postValue(
+                (_uiState.value ?: RecognitionResultUiState()).copy(
+                    transactionType = currentTransactionType,
+                    category = selectedCategory,
+                    suggestedCategories = dropdownItems,
+                )
+            )
+            return
+        }
 
         val amount = VoiceAmountExtractor.parseAmountDigits(transactionNote).toDoubleOrNull()
         val suggestedIds = categorySuggestionPort.suggestCategoryIds(
@@ -245,7 +282,6 @@ class RecognitionResultViewModel @Inject constructor(
 
         if (dropdownItems.isEmpty()) return
 
-        val currentCategory = (_uiState.value ?: RecognitionResultUiState()).category.trim()
         val selectedCategory = when {
             currentCategory.isNotBlank() && dropdownItems.any {
                 it.equals(currentCategory, ignoreCase = true)
