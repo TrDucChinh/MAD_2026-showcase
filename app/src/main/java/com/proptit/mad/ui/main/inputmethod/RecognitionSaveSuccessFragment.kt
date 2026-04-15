@@ -32,7 +32,7 @@ class RecognitionSaveSuccessFragment : BaseFragmentNotRequireVM<FragmentRecognit
                 findNavController().navigate(R.id.action_recognitionSaveSuccess_to_inputMethod)
             }
             btnViewTransactions.setOnSingleClickListener {
-                findNavController().navigate(R.id.action_recognitionSaveSuccess_to_expend)
+                findNavController().navigate(R.id.action_recognitionSaveSuccess_to_transactionList)
             }
         }
     }
@@ -46,5 +46,6 @@ class RecognitionSaveSuccessFragment : BaseFragmentNotRequireVM<FragmentRecognit
         const val ARG_NOTE = "note"
     }
 }
+
 
 

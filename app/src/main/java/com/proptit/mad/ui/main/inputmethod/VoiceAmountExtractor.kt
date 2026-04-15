@@ -30,7 +30,7 @@ object VoiceAmountExtractor {
         }
 
         val hasAmountKeyword = tokens.any { token ->
-            token in setOf("trieu", "nghin", "ngan", "ty", "ruoi", "dong", "k", "muoi", "chuc", "tram")
+            token in setOf("trieu", "nghin", "ngan", "ty", "ruoi", "dong", "k", "muoi", "chuc", "tram", "lit")
         }
 
         return hasAmountKeyword || numericTokenCount > 1
@@ -65,6 +65,8 @@ object VoiceAmountExtractor {
         var pending: Long? = null
         var hasAmountSignal = false
         var lastLargeUnit = 0L
+        var hasExplicitLargeUnit = false
+        var hasHundredAndHalfPattern = false
 
         fun pushStandaloneNumeric(parsed: Long?) {
             if (parsed == null) return
@@ -116,6 +118,17 @@ object VoiceAmountExtractor {
                     current = 0L
                     pending = null
                     lastLargeUnit = 1_000L
+                    hasExplicitLargeUnit = true
+                }
+
+                token == "lit" -> {
+                    hasAmountSignal = true
+                    val value = (current + (pending ?: 0L)).takeIf { it > 0L } ?: 1L
+                    total += value * 100_000L
+                    current = 0L
+                    pending = null
+                    lastLargeUnit = 100_000L
+                    hasExplicitLargeUnit = true
                 }
 
                 token == "trieu" -> {
@@ -125,6 +138,7 @@ object VoiceAmountExtractor {
                     current = 0L
                     pending = null
                     lastLargeUnit = 1_000_000L
+                    hasExplicitLargeUnit = true
                 }
 
                 token == "ty" -> {
@@ -134,6 +148,7 @@ object VoiceAmountExtractor {
                     current = 0L
                     pending = null
                     lastLargeUnit = 1_000_000_000L
+                    hasExplicitLargeUnit = true
                 }
 
                 token == "linh" || token == "le" || token == "va" || token == "dong" -> {
@@ -144,12 +159,19 @@ object VoiceAmountExtractor {
                     hasAmountSignal = true
                     if (lastLargeUnit > 1L) {
                         total += lastLargeUnit / 2L
+                    } else if (current >= 100L) {
+                        // Colloquial money speech: "ba tram ruoi" => 350 (often 350 nghin).
+                        current += 50L
+                        hasHundredAndHalfPattern = true
                     }
                 }
             }
         }
 
         total += current + (pending ?: 0L)
+        if (!hasExplicitLargeUnit && hasHundredAndHalfPattern && total in 100L..999L) {
+            total *= 1_000L
+        }
         return total.takeIf { hasAmountSignal && it > 0L }
     }
 
@@ -160,6 +182,7 @@ object VoiceAmountExtractor {
         val multiplier = when {
             Regex("\\bty\\b").containsMatchIn(normalizedText) -> BigDecimal("1000000000")
             Regex("\\btrieu\\b").containsMatchIn(normalizedText) -> BigDecimal("1000000")
+            Regex("\\blit\\b").containsMatchIn(normalizedText) -> BigDecimal("100000")
             Regex("\\b(nghin|ngan|k)\\b").containsMatchIn(normalizedText) -> BigDecimal("1000")
             else -> BigDecimal.ONE
         }
@@ -216,6 +239,7 @@ object VoiceAmountExtractor {
             .trim()
     }
 }
+
 
 
 

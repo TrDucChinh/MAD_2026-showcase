@@ -299,8 +299,12 @@ class RecognitionResultFragment : BaseFragment<FragmentRecognitionResultBinding,
             return
         }
 
-        // Convert category name to ID
-        val categoryId = category // ViewModel will resolve this
+        // Budget sheet needs Firestore category_id, not display name.
+        val categoryId = viewModel.resolveCategoryIdForBudget(category)
+        if (categoryId.isBlank() || categoryId == category) {
+            Toast.makeText(requireContext(), R.string.manual_input_select_category_first, Toast.LENGTH_SHORT).show()
+            return
+        }
 
         val dateDisplay = binding?.etDate?.text?.toString().orEmpty()
         val dateIso = runCatching {

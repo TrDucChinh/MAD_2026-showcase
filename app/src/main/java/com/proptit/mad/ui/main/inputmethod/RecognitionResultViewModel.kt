@@ -304,6 +304,10 @@ class RecognitionResultViewModel @Inject constructor(
         _categoryActionResult.value = null
     }
 
+    fun resolveCategoryIdForBudget(categoryName: String): String {
+        return resolveCategoryId(categoryName)
+    }
+
     private fun buildNoteWithFormattedAmount(rawText: String, amountDigits: String): String {
         val base = rawText.ifBlank { "An trua" }
         val amount = amountDigits.toLongOrNull() ?: return base
@@ -349,7 +353,7 @@ class RecognitionResultViewModel @Inject constructor(
     }
 
     private fun String.isAmountLikeSpan(): Boolean {
-        val amountWordPattern = Regex("(?iu)^(khong|không|mot|một|hai|ba|bon|bốn|tu|tư|nam|năm|lam|lăm|sau|sáu|bay|bảy|tam|tám|chin|chín|muoi|mười|tram|trăm|nghin|nghìn|ngan|ngàn|trieu|triệu|ty|tỷ|k|ruoi|rưỡi|linh|le|lẻ|va|và|dong|đồng|d|đ)$")
+        val amountWordPattern = Regex("(?iu)^(khong|không|mot|một|hai|ba|bon|bốn|tu|tư|nam|năm|lam|lăm|sau|sáu|bay|bảy|tam|tám|chin|chín|muoi|mười|tram|trăm|nghin|nghìn|ngan|ngàn|trieu|triệu|ty|tỷ|k|lit|ruoi|rưỡi|linh|le|lẻ|va|và|dong|đồng|d|đ)$")
         val strippedTokens = trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         if (strippedTokens.isEmpty()) return false
 
@@ -413,4 +417,6 @@ data class SavedTransactionSummary(
 
 const val TYPE_EXPENSE = "expense"
 const val TYPE_INCOME = "income"
+
+
 

@@ -173,8 +173,8 @@
             app:popUpTo="@id/inputMethodFragment"
             app:popUpToInclusive="false" />
         <action
-            android:id="@+id/action_recognitionSaveSuccess_to_expend"
-            app:destination="@id/expendFragment"
+            android:id="@+id/action_recognitionSaveSuccess_to_transactionList"
+            app:destination="@id/transactionListFragment"
             app:popUpTo="@id/homeFragment"
             app:popUpToInclusive="false" />
     </fragment>
