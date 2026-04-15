@@ -8,14 +8,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.proptit.mad.R
 import com.proptit.mad.common.fragment.BaseFragment
 import com.proptit.mad.core.mediaplayer.MediaPlayerHelper
-import com.proptit.mad.domain.model.AppCategory
 import com.proptit.mad.databinding.FragmentHomeBinding
-import com.proptit.mad.domain.model.RecentTransaction
+import com.proptit.mad.ui.toExpendUi
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
@@ -35,7 +32,6 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         }
     }
     private val latestAdapter = LatestEntryAdapter()
-    private var categoriesById: Map<String, AppCategory> = emptyMap()
 
     companion object {
         fun newInstance(): HomeFragment {
@@ -71,13 +67,9 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         viewModel.totalIncome.observe(viewLifecycleOwner) { refreshOverviewCards() }
         viewModel.totalSpending.observe(viewLifecycleOwner) { refreshOverviewCards() }
         viewModel.monthlySpending.observe(viewLifecycleOwner) { refreshOverviewCards() }
-        viewModel.categories.observe(viewLifecycleOwner) { categories ->
-            categoriesById = categories.associateBy { it.id }
-            latestAdapter.submitList(viewModel.recentTransactions.value.orEmpty().map { it.toUi(categoriesById) })
-        }
 
         viewModel.recentTransactions.observe(viewLifecycleOwner) { transactions ->
-            latestAdapter.submitList(transactions.map { it.toUi(categoriesById) })
+            latestAdapter.submitList(transactions.map { it.toExpendUi() })
         }
     }
 
@@ -93,7 +85,6 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
             btnBudget.setOnSingleClickListener {
                 findNavController().navigate(R.id.budgetOverviewFragment)
             }
-            btnLatestMenu.setOnSingleClickListener { }
         }
     }
 
@@ -126,44 +117,4 @@ class HomeFragment : BaseFragment<FragmentHomeBinding, HomeViewModel>() {
         return "${formatter.format(amount.toLong())}đ"
     }
 
-    /** Chuyển domain model → UI model cho adapter */
-    private fun RecentTransaction.toUi(categories: Map<String, AppCategory>): LatestEntryUi {
-        val sign = if (type == "income") "+" else "-"
-        val amountStr = "$sign${formatAmount(amount.toDouble())}"
-
-        // "YYYY-MM-DD" → "dd Thg MM YYYY"
-        val dateLabel = runCatching {
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            val out = SimpleDateFormat("dd 'Thg' MM yyyy", Locale.getDefault())
-            out.format(sdf.parse(date) ?: Date())
-        }.getOrElse { date }
-
-        val matchedCategory = categories[categoryId]
-            ?: categories.values.firstOrNull { it.name.equals(categoryId, ignoreCase = true) }
-        val displayName = merchant.ifBlank {
-            matchedCategory?.name ?: categoryId.ifBlank { note }
-        }
-        val icon = categoryToIcon(matchedCategory?.icon ?: matchedCategory?.name ?: categoryId)
-
-        return LatestEntryUi(
-            id            = id,
-            categoryName  = displayName,
-            dateLabel     = dateLabel,
-            amountSigned  = amountStr,
-            paymentMethod = paymentMethod.ifBlank { source },
-            categoryIcon  = icon,
-        )
-    }
-
-    /** Map category name → icon drawable (fallback ic_entry_shopping) */
-    private fun categoryToIcon(category: String): Int {
-        val key = category.trim().lowercase(Locale.getDefault())
-        return when {
-            key.contains("ăn") || key.contains("an uong") || key.contains("food") || key.contains("restaurant") ->
-                R.drawable.ic_entry_food
-            key.contains("đi lại") || key.contains("di lai") || key.contains("transport") || key.contains("car") ->
-                R.drawable.ic_entry_transport
-            else -> R.drawable.ic_entry_shopping
-        }
-    }
 }

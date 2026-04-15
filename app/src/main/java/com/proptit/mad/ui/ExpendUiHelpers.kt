@@ -20,7 +20,8 @@ internal fun RecentTransaction.toExpendUi(): LatestEntryUi {
         val out = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         out.format(sdf.parse(date) ?: Date())
     }.getOrElse { date }
-    val amountText = "-${NumberFormat.getNumberInstance(Locale("vi", "VN")).format(amount)}đ"
+    val sign = if (type.equals("income", ignoreCase = true)) "+" else "-"
+    val amountText = "$sign${NumberFormat.getNumberInstance(Locale("vi", "VN")).format(amount)}đ"
     return LatestEntryUi(
         id = id,
         categoryName = note.ifBlank { merchant.ifBlank { categoryId } },

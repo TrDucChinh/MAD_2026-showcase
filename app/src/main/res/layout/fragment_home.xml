@@ -71,6 +71,7 @@
                     tools:listitem="@layout/item_overview_summary_card" />
 
                 <LinearLayout
+                    android:gravity="center"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
@@ -160,17 +161,7 @@
                         android:layout_marginTop="18dp"
                         android:orientation="horizontal">
 
-                        <View
-                            android:layout_width="30dp"
-                            android:layout_height="5dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_home_carousel_dot" />
-
-                        <View
-                            android:layout_width="30dp"
-                            android:layout_height="5dp"
-                            android:background="@drawable/bg_home_carousel_dot" />
-                    </LinearLayout>
+                       </LinearLayout>
 
                 </LinearLayout>
 
@@ -182,7 +173,7 @@
             android:id="@+id/layout_latest_header"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="30dp"
+            android:layout_marginTop="16dp"
             android:paddingHorizontal="24dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -196,20 +187,10 @@
                 android:textColor="@color/home_text_title"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                app:layout_constraintEnd_toStartOf="@id/btn_latest_menu"
+                app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <ImageButton
-                android:id="@+id/btn_latest_menu"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_home_quick_outline"
-                android:contentDescription="@string/cd_latest_entries_menu"
-                android:src="@drawable/ic_more_vert"
-                app:layout_constraintBottom_toBottomOf="@id/tv_latest_entries"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/tv_latest_entries" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
