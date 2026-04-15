@@ -250,7 +250,7 @@
 
     <!-- Auth -->
     <string name="auth_hint_email">Email</string>
-    <string name="auth_hint_username">Tên đăng nhập</string>
+    <string name="auth_hint_username">Tên tài khoản</string>
     <string name="auth_hint_password">Mật khẩu</string>
     <string name="auth_hint_confirm_password">Xác nhận mật khẩu</string>
     <string name="auth_register">Đăng ký</string>
@@ -265,6 +265,8 @@
     <string name="auth_error_password_match">Mật khẩu xác nhận không khớp.</string>
     <string name="auth_error_password_short">Mật khẩu tối thiểu 6 ký tự.</string>
     <string name="auth_error_full_name_empty">Vui lòng nhập họ tên.</string>
+    <string name="auth_error_username_empty">Vui lòng nhập tên tài khoản.</string>
+    <string name="auth_error_username_taken">Tên tài khoản đã được sử dụng.</string>
     <string name="auth_register_success">Đăng ký thành công.</string>
     <string name="auth_login_success">Đăng nhập thành công.</string>
     <string name="auth_logout">Đăng xuất</string>
@@ -343,6 +345,7 @@
     <string name="account_change_password">Đổi mật khẩu</string>
     <string name="account_update_success">Đã cập nhật thông tin.</string>
     <string name="account_avatar_edit">Đổi ảnh đại diện</string>
+    <string name="account_avatar_selected">Đã chọn ảnh, nhấn CẬP NHẬT để lưu.</string>
     <string name="settings_change_pwd_hint_old">Mật khẩu cũ</string>
     <string name="settings_change_pwd_hint_new">Mật khẩu mới</string>
     <string name="settings_change_pwd_hint_confirm">Xác nhận mật khẩu mới</string>
@@ -353,10 +356,16 @@
     <string name="auth_register_link">Chưa có tài khoản? Đăng ký</string>
     <string name="auth_forgot_password">Quên mật khẩu?</string>
 
-    <!-- Forgot password flow -->
+    <!-- Forgot password flow (Firebase sendPasswordResetEmail) -->
     <string name="forgot_title">Quên mật khẩu</string>
-    <string name="forgot_email_hint">Vui lòng nhập email của bạn để đặt lại mật khẩu</string>
-    <string name="forgot_submit">Đặt lại mật khẩu</string>
+    <string name="forgot_email_hint">Nhập email đã đăng ký. Hệ thống gửi liên kết đặt lại mật khẩu qua Firebase; mở Gmail và làm theo hướng dẫn, sau đó đăng nhập lại bằng mật khẩu mới.</string>
+    <string name="forgot_submit">Gửi liên kết đặt lại</string>
+    <string name="forgot_submit_sending">Đang gửi…</string>
+    <string name="forgot_cooldown_button">Gửi lại sau %1$d giây</string>
+    <string name="forgot_reset_success_body">Liên kết đặt lại mật khẩu đã được gửi tới email của bạn. Kiểm tra hộp thư (và thư mục spam), mở liên kết và đặt mật khẩu mới trên trang của Firebase.</string>
+    <string name="forgot_reset_success_snackbar">Đã gửi liên kết đặt lại mật khẩu tới email của bạn.</string>
+    <string name="auth_reset_error_too_many_requests">Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau vài phút.</string>
+    <string name="auth_reset_error_network">Lỗi mạng. Kiểm tra kết nối Internet và thử lại.</string>
     <string name="forgot_otp_title">Kiểm tra email của bạn</string>
     <string name="forgot_otp_body">Chúng tôi sẽ gửi một đường dẫn đặt lại mật khẩu cho %1$s, vui lòng nhập mã để xác nhận</string>
     <string name="forgot_otp_resend_prefix">Chưa nhận được mã? </string>

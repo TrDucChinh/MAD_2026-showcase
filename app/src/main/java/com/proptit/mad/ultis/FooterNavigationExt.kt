@@ -8,6 +8,43 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.proptit.mad.R
 import com.proptit.mad.databinding.IncludeBottomFooterBinding
 
+/** Các destination thuộc shell chính (đã vào app): hiển thị thanh điều hướng dưới. */
+private val destinationsWithBottomFooter = setOf(
+    R.id.homeFragment,
+    R.id.settingFragment,
+    R.id.accountInfoFragment,
+    R.id.settingsChangePasswordFragment,
+    R.id.inputMethodFragment,
+    R.id.manualInputFragment,
+    R.id.voiceInputFragment,
+    R.id.aiProcessingFragment,
+    R.id.recognitionResultFragment,
+    R.id.changePasswordStartFragment,
+    R.id.changePasswordOtpFragment,
+    R.id.changePasswordNewFragment,
+    R.id.languageFragment,
+    R.id.expendFragment,
+    R.id.savingFragment,
+    R.id.addIncomeFragment,
+    R.id.addExpenseFragment,
+    R.id.addBudgetFragment,
+    R.id.receiptScanFragment,
+    R.id.cameraPermissionFragment,
+    R.id.ocrLoadingFragment,
+    R.id.ocrResultFragment,
+    R.id.ocrSupermarketResultFragment,
+    R.id.ocrErrorFragment,
+    R.id.ocrSaveSuccessFragment,
+    R.id.receiptDetailFragment,
+)
+
+fun shouldShowBottomFooter(destinationId: Int?): Boolean =
+    destinationId != null && destinationId in destinationsWithBottomFooter
+
+fun IncludeBottomFooterBinding.setFooterVisible(visible: Boolean) {
+    root.visibility = if (visible) View.VISIBLE else View.GONE
+}
+
 fun IncludeBottomFooterBinding.bindFooterClicks(
     onHome: () -> Unit = {},
     onReport: () -> Unit = {},

@@ -28,14 +28,14 @@ class RegisterFragment : BaseFragmentNotRequireVM<FragmentRegisterBinding>() {
 
                 // Lấy dữ liệu từ EditText (DataBinding: binding.etEmail, …)
                 val email = etEmail.text?.toString().orEmpty().trim()
-                val fullName = etUsername.text?.toString().orEmpty().trim()
+                val username = etUsername.text?.toString().orEmpty().trim()
                 val password = etPassword.text?.toString().orEmpty()
 
                 showHideLoading(true)
                 authFirestoreRepository.registerUser(
+                    username = username,
                     email = email,
                     password = password,
-                    fullName = fullName,
                     onSuccess = {
                         showHideLoading(false)
                         Toast.makeText(requireContext(), R.string.auth_register_success, Toast.LENGTH_SHORT).show()
@@ -61,16 +61,16 @@ class RegisterFragment : BaseFragmentNotRequireVM<FragmentRegisterBinding>() {
 
     private fun validate(): Boolean {
         val email = binding?.etEmail?.text?.toString().orEmpty().trim()
-        val fullName = binding?.etUsername?.text?.toString().orEmpty().trim()
+        val username = binding?.etUsername?.text?.toString().orEmpty().trim()
         val pass = binding?.etPassword?.text?.toString().orEmpty()
         val confirm = binding?.etConfirmPassword?.text?.toString().orEmpty()
-        // Validate cơ bản: email / họ tên / mật khẩu không được rỗng
+        // Validate cơ bản: username / email / mật khẩu không được rỗng
         if (email.isEmpty()) {
             toast(R.string.auth_error_fill_all)
             return false
         }
-        if (fullName.isEmpty()) {
-            toast(R.string.auth_error_full_name_empty)
+        if (username.isEmpty()) {
+            toast(R.string.auth_error_username_empty)
             return false
         }
         if (pass.isEmpty() || confirm.isEmpty()) {

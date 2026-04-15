@@ -1,6 +1,7 @@
 package com.proptit.mad.data.firebase
 
 import android.content.Context
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
@@ -129,58 +130,123 @@ class AuthFirestoreRepository @Inject constructor(
     }
 
     /**
-     * Đăng ký email/password → lưu [saveUserToFirestore] với document id = uid.
+     * Lỗi riêng cho [sendPasswordResetEmail] (mã Firebase Auth + mạng).
+     */
+    private fun mapPasswordResetError(e: Exception?): String {
+        if (e is FirebaseNetworkException) {
+            return appContext.getString(R.string.auth_reset_error_network)
+        }
+        if (e == null) {
+            return appContext.getString(R.string.auth_error_generic)
+        }
+        val ex = e as? FirebaseAuthException ?: return e.message
+            ?: appContext.getString(R.string.auth_error_generic)
+        val code = ex.errorCode
+        val raw = ex.message.orEmpty()
+        return when {
+            code == "ERROR_INVALID_EMAIL" ||
+                raw.contains("INVALID_EMAIL", ignoreCase = true) ->
+                appContext.getString(R.string.auth_error_invalid_email)
+
+            code == "ERROR_USER_NOT_FOUND" ||
+                raw.contains("USER_NOT_FOUND", ignoreCase = true) ->
+                appContext.getString(R.string.auth_login_error_user_not_found)
+
+            code == "ERROR_TOO_MANY_REQUESTS" ||
+                raw.contains("TOO_MANY_REQUESTS", ignoreCase = true) ->
+                appContext.getString(R.string.auth_reset_error_too_many_requests)
+
+            else -> mapFirebaseAuthError(e)
+        }
+    }
+
+    /**
+     * Đăng ký email/password (Firebase Auth) + tạo hồ sơ Firestore theo schema mới.
+     *
+     * - Firebase Auth vẫn dùng email/password làm định danh đăng nhập chính.
+     * - `username` là unique trong Firestore (dùng collection `usernames/{username}` để đảm bảo duy nhất).
      */
     override fun registerUser(
+        username: String,
         email: String,
         password: String,
-        fullName: String,
         onSuccess: () -> Unit,
         onError: (String) -> Unit,
     ) {
-        auth.createUserWithEmailAndPassword(email, password)
-            .addOnCompleteListener { task ->
-                if (!task.isSuccessful) {
-                    val err = mapFirebaseAuthError(task.exception)
-                    Timber.e(task.exception, "registerUser: Firebase Auth failed")
-                    onError(err)
-                    return@addOnCompleteListener
-                }
-                val user = auth.currentUser
-                if (user == null) {
-                    Timber.e("registerUser: currentUser null sau khi đăng ký")
-                    onError("Không lấy được tài khoản sau đăng ký")
-                    return@addOnCompleteListener
-                }
-                val uid = user.uid
-                val verified = user.isEmailVerified
-                saveUserToFirestore(
-                    uid = uid,
-                    email = email,
-                    fullName = fullName,
-                    photoUrl = "",
-                    provider = PROVIDER_EMAIL,
-                    isVerified = verified,
-                    onSuccess = {
-                        Timber.d("registerUser: Firestore user OK uid=%s, đang tạo wallet…", uid)
-                        walletRepository.createWallet(
-                            userId = uid,
-                            onSuccess = { walletId ->
-                                Timber.d("registerUser: wallet OK walletId=%s uid=%s", walletId, uid)
-                                onSuccess()
+        val rawUsername = username.trim()
+        val normalized = normalizeUsername(rawUsername)
+        if (normalized.isEmpty()) {
+            onError(appContext.getString(R.string.auth_error_fill_all))
+            return
+        }
+
+        reserveUsername(
+            normalizedUsername = normalized,
+            displayUsername = rawUsername,
+            onSuccess = {
+                auth.createUserWithEmailAndPassword(email, password)
+                    .addOnCompleteListener { task ->
+                        if (!task.isSuccessful) {
+                            val err = mapFirebaseAuthError(task.exception)
+                            Timber.e(task.exception, "registerUser: Firebase Auth failed")
+                            // rollback username reservation (best effort)
+                            releaseUsername(normalized) {}
+                            onError(err)
+                            return@addOnCompleteListener
+                        }
+                        val user = auth.currentUser
+                        if (user == null) {
+                            Timber.e("registerUser: currentUser null sau khi đăng ký")
+                            releaseUsername(normalized) {}
+                            onError("Không lấy được tài khoản sau đăng ký")
+                            return@addOnCompleteListener
+                        }
+                        val uid = user.uid
+                        val verified = user.isEmailVerified
+                        finalizeUsernameReservation(
+                            normalizedUsername = normalized,
+                            uid = uid,
+                            email = email,
+                            onSuccess = {
+                                saveUserToFirestore(
+                                    uid = uid,
+                                    username = rawUsername,
+                                    email = email,
+                                    fullName = null,
+                                    photoUrl = "",
+                                    provider = PROVIDER_EMAIL,
+                                    isVerified = verified,
+                                    onSuccess = {
+                                        Timber.d("registerUser: Firestore user OK uid=%s, đang tạo wallet…", uid)
+                                        walletRepository.createWallet(
+                                            userId = uid,
+                                            onSuccess = { walletId ->
+                                                Timber.d("registerUser: wallet OK walletId=%s uid=%s", walletId, uid)
+                                                onSuccess()
+                                            },
+                                            onError = { msg ->
+                                                Timber.e("registerUser: tạo wallet lỗi uid=%s — %s", uid, msg)
+                                                onError(msg)
+                                            },
+                                        )
+                                    },
+                                    onError = { msg ->
+                                        Timber.e("registerUser: Auth OK nhưng Firestore lỗi — %s", msg)
+                                        onError(msg)
+                                    },
+                                )
                             },
                             onError = { msg ->
-                                Timber.e("registerUser: tạo wallet lỗi uid=%s — %s", uid, msg)
+                                Timber.e("registerUser: finalizeUsernameReservation failed — %s", msg)
                                 onError(msg)
                             },
                         )
-                    },
-                    onError = { msg ->
-                        Timber.e("registerUser: Auth OK nhưng Firestore lỗi — %s", msg)
-                        onError(msg)
-                    },
-                )
-            }
+                    }
+            },
+            onError = { msg ->
+                onError(msg)
+            },
+        )
     }
 
     /**
@@ -188,15 +254,17 @@ class AuthFirestoreRepository @Inject constructor(
      */
     override fun saveUserToFirestore(
         uid: String,
+        username: String,
         email: String,
-        fullName: String,
+        fullName: String?,
         photoUrl: String,
         provider: String,
         isVerified: Boolean,
         onSuccess: () -> Unit,
         onError: (String) -> Unit,
     ) {
-        val data = hashMapOf<String, Any>(
+        val data = hashMapOf<String, Any?>(
+            KEY_USERNAME to username,
             KEY_EMAIL to email,
             KEY_FULL_NAME to fullName,
             KEY_PHOTO_URL to photoUrl,
@@ -246,6 +314,54 @@ class AuthFirestoreRepository @Inject constructor(
             }
     }
 
+    override fun loginWithUsername(
+        username: String,
+        password: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        val normalized = normalizeUsername(username)
+        if (normalized.isEmpty()) {
+            onError(appContext.getString(R.string.auth_error_fill_all))
+            return
+        }
+        firestore.collection(COLLECTION_USERNAMES).document(normalized).get()
+            .addOnCompleteListener { task ->
+                if (!task.isSuccessful) {
+                    val err = task.exception?.message ?: appContext.getString(R.string.auth_error_generic)
+                    Timber.e(task.exception, "loginWithUsername: get username mapping failed")
+                    onError(err)
+                    return@addOnCompleteListener
+                }
+                val snap = task.result
+                val email = snap?.getString(KEY_USERNAME_EMAIL).orEmpty().trim()
+                if (email.isEmpty()) {
+                    onError(appContext.getString(R.string.auth_login_error_user_not_found))
+                    return@addOnCompleteListener
+                }
+                loginUser(email = email, password = password, onSuccess = onSuccess, onError = onError)
+            }
+    }
+
+    override fun sendPasswordResetEmail(
+        email: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        val trimmed = email.trim()
+        auth.sendPasswordResetEmail(trimmed)
+            .addOnCompleteListener { task ->
+                if (!task.isSuccessful) {
+                    val err = mapPasswordResetError(task.exception)
+                    Timber.e(task.exception, "sendPasswordResetEmail failed")
+                    onError(err)
+                    return@addOnCompleteListener
+                }
+                Timber.d("sendPasswordResetEmail: OK email=%s", trimmed)
+                onSuccess()
+            }
+    }
+
     private fun ensureUserDocumentOrCreate(
         user: FirebaseUser,
         onSuccess: () -> Unit,
@@ -267,32 +383,152 @@ class AuthFirestoreRepository @Inject constructor(
                     onSuccess()
                     return@addOnCompleteListener
                 }
-                // Chưa có hồ sơ: tạo từ thông tin FirebaseUser (email/password thường không có photo URL)
+
+                // Chưa có hồ sơ: tạo theo schema mới.
+                // Ưu tiên username = displayName cũ (nếu app cũ đã lưu username vào displayName), fallback = email prefix.
                 val email = user.email.orEmpty()
-                val fullName = user.displayName.orEmpty()
-                saveUserToFirestore(
+                val candidate = user.displayName?.trim().takeUnless { it.isNullOrEmpty() }
+                    ?: email.substringBefore("@").trim()
+
+                ensureUsernameForUid(
                     uid = uid,
+                    preferredUsername = candidate,
                     email = email,
-                    fullName = fullName,
-                    photoUrl = user.photoUrl?.toString().orEmpty(),
-                    provider = PROVIDER_EMAIL,
-                    isVerified = user.isEmailVerified,
-                    onSuccess = {
-                        Timber.d("ensureUserDocumentOrCreate: đã tạo document mới uid=%s", uid)
-                        onSuccess()
+                    onSuccess = { finalUsername ->
+                        saveUserToFirestore(
+                            uid = uid,
+                            username = finalUsername,
+                            email = email,
+                            fullName = null,
+                            photoUrl = user.photoUrl?.toString().orEmpty(),
+                            provider = PROVIDER_EMAIL,
+                            isVerified = user.isEmailVerified,
+                            onSuccess = {
+                                Timber.d("ensureUserDocumentOrCreate: đã tạo document mới uid=%s", uid)
+                                onSuccess()
+                            },
+                            onError = { msg ->
+                                Timber.e("ensureUserDocumentOrCreate: tạo document lỗi uid=%s — %s", uid, msg)
+                                onError(msg)
+                            },
+                        )
                     },
-                    onError = { msg ->
-                        Timber.e("ensureUserDocumentOrCreate: tạo document lỗi uid=%s — %s", uid, msg)
-                        onError(msg)
-                    },
+                    onError = onError,
                 )
             }
     }
 
+    private fun normalizeUsername(username: String): String =
+        username.trim().lowercase()
+
+    private fun reserveUsername(
+        normalizedUsername: String,
+        displayUsername: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        val ref = firestore.collection(COLLECTION_USERNAMES).document(normalizedUsername)
+        firestore.runTransaction { tx ->
+            val snap = tx.get(ref)
+            if (snap.exists()) {
+                throw IllegalStateException(appContext.getString(R.string.auth_error_username_taken))
+            }
+            val data = hashMapOf<String, Any?>(
+                KEY_USERNAME_DISPLAY to displayUsername,
+                KEY_USERNAME_RESERVED to true,
+                KEY_USERNAME_CREATED_AT to FieldValue.serverTimestamp(),
+            )
+            tx.set(ref, data)
+            null
+        }.addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { e ->
+                val msg = e.message ?: appContext.getString(R.string.auth_error_generic)
+                onError(msg)
+            }
+    }
+
+    private fun finalizeUsernameReservation(
+        normalizedUsername: String,
+        uid: String,
+        email: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        val ref = firestore.collection(COLLECTION_USERNAMES).document(normalizedUsername)
+        val updates = hashMapOf<String, Any?>(
+            KEY_USERNAME_UID to uid,
+            KEY_USERNAME_EMAIL to email,
+            KEY_USERNAME_RESERVED to false,
+            KEY_USERNAME_UPDATED_AT to FieldValue.serverTimestamp(),
+        )
+        ref.set(updates, com.google.firebase.firestore.SetOptions.merge())
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { e ->
+                onError(e.message ?: appContext.getString(R.string.auth_error_generic))
+            }
+    }
+
+    private fun releaseUsername(normalizedUsername: String, onDone: () -> Unit) {
+        firestore.collection(COLLECTION_USERNAMES).document(normalizedUsername).delete()
+            .addOnCompleteListener { onDone() }
+    }
+
+    private fun ensureUsernameForUid(
+        uid: String,
+        preferredUsername: String,
+        email: String,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        val base = normalizeUsername(preferredUsername).ifEmpty { uid.take(8) }
+        val attempts = listOf(base) + (1..5).map { "$base$it" }
+        tryReserveNext(
+            attempts = attempts,
+            idx = 0,
+            uid = uid,
+            email = email,
+            onSuccess = onSuccess,
+            onError = onError,
+        )
+    }
+
+    private fun tryReserveNext(
+        attempts: List<String>,
+        idx: Int,
+        uid: String,
+        email: String,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        if (idx >= attempts.size) {
+            onError(appContext.getString(R.string.auth_error_username_taken))
+            return
+        }
+        val normalized = attempts[idx]
+        reserveUsername(
+            normalizedUsername = normalized,
+            displayUsername = normalized,
+            onSuccess = {
+                finalizeUsernameReservation(
+                    normalizedUsername = normalized,
+                    uid = uid,
+                    email = email,
+                    onSuccess = { onSuccess(normalized) },
+                    onError = { msg -> onError(msg) },
+                )
+            },
+            onError = {
+                tryReserveNext(attempts, idx + 1, uid, email, onSuccess, onError)
+            },
+        )
+    }
+
     companion object {
         private const val COLLECTION_USERS = "users"
+        private const val COLLECTION_USERNAMES = "usernames"
         const val PROVIDER_EMAIL = "email"
 
+        private const val KEY_USERNAME = "username"
         private const val KEY_EMAIL = "email"
         private const val KEY_FULL_NAME = "full_name"
         private const val KEY_PHOTO_URL = "photo_url"
@@ -300,5 +536,13 @@ class AuthFirestoreRepository @Inject constructor(
         private const val KEY_IS_VERIFIED = "is_verified"
         private const val KEY_CREATED_AT = "created_at"
         private const val KEY_UPDATED_AT = "updated_at"
+
+        // usernames/{normalizedUsername}
+        private const val KEY_USERNAME_UID = "uid"
+        private const val KEY_USERNAME_EMAIL = "email"
+        private const val KEY_USERNAME_DISPLAY = "display"
+        private const val KEY_USERNAME_RESERVED = "reserved"
+        private const val KEY_USERNAME_CREATED_AT = "created_at"
+        private const val KEY_USERNAME_UPDATED_AT = "updated_at"
     }
 }

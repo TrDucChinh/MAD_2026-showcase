@@ -27,6 +27,8 @@ import com.proptit.mad.common.BasePrefers
 import com.proptit.mad.common.FirebaseRemoteConfig
 import com.proptit.mad.common.activity.BaseActivityNotRequireVM
 import com.proptit.mad.databinding.ActivityMainBinding
+import com.proptit.mad.ultis.setFooterVisible
+import com.proptit.mad.ultis.shouldShowBottomFooter
 import com.proptit.mad.notification.BudgetAlertNotifier
 import com.proptit.mad.ultis.bindUnreadAlertBadge
 import com.proptit.mad.ultis.syncFooterTabHighlight
@@ -93,6 +95,9 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
         navController?.let { controller ->
             binding?.includeBottomFooter?.bindFooterNavigation(controller)
             controller.addOnDestinationChangedListener { _, destination, _ ->
+                applyBottomFooterForDestination(destination.id)
+            }
+            applyBottomFooterForDestination(controller.currentDestination?.id)
                 binding?.includeBottomFooter?.syncFooterTabHighlight(destination.id)
                 binding?.includeBottomFooter?.root?.visibility =
                     if (shouldShowBottomNav(destination.id)) View.VISIBLE else View.GONE
@@ -117,6 +122,15 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
 //        }
         //fixme: Ver2 Ads
         registerBackPress()
+    }
+
+    private fun applyBottomFooterForDestination(destinationId: Int?) {
+        val footer = binding?.includeBottomFooter ?: return
+        val show = shouldShowBottomFooter(destinationId)
+        footer.setFooterVisible(show)
+        if (show) {
+            footer.syncFooterTabHighlight(destinationId)
+        }
     }
 
     /** Đồng bộ theme (và cache prefs) từ Firestore khi đã đăng nhập — đa thiết bị nhất quán. */
