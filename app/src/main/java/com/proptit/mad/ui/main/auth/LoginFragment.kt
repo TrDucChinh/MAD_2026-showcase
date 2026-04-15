@@ -28,26 +28,43 @@ class LoginFragment : BaseFragmentNotRequireVM<FragmentLoginBinding>() {
         super.setupListener()
         binding?.apply {
             btnLogin.setOnSingleClickListener {
-                val email = etEmail.text?.toString().orEmpty().trim()
+                val identifier = etEmail.text?.toString().orEmpty().trim()
                 val pass = etPassword.text?.toString().orEmpty()
-                if (email.isEmpty() || pass.isEmpty()) {
+                if (identifier.isEmpty() || pass.isEmpty()) {
                     Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
                     return@setOnSingleClickListener
                 }
                 showHideLoading(true)
-                authFirestoreRepository.loginUser(
-                    email = email,
-                    password = pass,
-                    onSuccess = {
-                        showHideLoading(false)
-                        Toast.makeText(requireContext(), R.string.auth_login_success, Toast.LENGTH_SHORT).show()
-                        goToHome()
-                    },
-                    onError = { message ->
-                        showHideLoading(false)
-                        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
-                    },
-                )
+                val isEmail = identifier.contains("@")
+                if (isEmail) {
+                    authFirestoreRepository.loginUser(
+                        email = identifier,
+                        password = pass,
+                        onSuccess = {
+                            showHideLoading(false)
+                            Toast.makeText(requireContext(), R.string.auth_login_success, Toast.LENGTH_SHORT).show()
+                            goToHome()
+                        },
+                        onError = { message ->
+                            showHideLoading(false)
+                            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+                        },
+                    )
+                } else {
+                    authFirestoreRepository.loginWithUsername(
+                        username = identifier,
+                        password = pass,
+                        onSuccess = {
+                            showHideLoading(false)
+                            Toast.makeText(requireContext(), R.string.auth_login_success, Toast.LENGTH_SHORT).show()
+                            goToHome()
+                        },
+                        onError = { message ->
+                            showHideLoading(false)
+                            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+                        },
+                    )
+                }
             }
             tvRegisterLink.setOnSingleClickListener {
                 findNavController().navigate(

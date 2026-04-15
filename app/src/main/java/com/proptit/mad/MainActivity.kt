@@ -23,6 +23,8 @@ import com.proptit.mad.common.BasePrefers
 import com.proptit.mad.common.FirebaseRemoteConfig
 import com.proptit.mad.common.activity.BaseActivityNotRequireVM
 import com.proptit.mad.databinding.ActivityMainBinding
+import com.proptit.mad.ultis.setFooterVisible
+import com.proptit.mad.ultis.shouldShowBottomFooter
 import com.proptit.mad.ultis.syncFooterTabHighlight
 import com.proptit.mad.ui.widget.NoInternetDialogFragment
 import dagger.hilt.android.AndroidEntryPoint
@@ -83,8 +85,9 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
         navController?.let { controller ->
             binding?.includeBottomFooter?.bindFooterNavigation(controller)
             controller.addOnDestinationChangedListener { _, destination, _ ->
-                binding?.includeBottomFooter?.syncFooterTabHighlight(destination.id)
+                applyBottomFooterForDestination(destination.id)
             }
+            applyBottomFooterForDestination(controller.currentDestination?.id)
         }
         checkNetworkState()
         requestPermissionAndroid13()
@@ -99,6 +102,15 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
 //        }
         //fixme: Ver2 Ads
         registerBackPress()
+    }
+
+    private fun applyBottomFooterForDestination(destinationId: Int?) {
+        val footer = binding?.includeBottomFooter ?: return
+        val show = shouldShowBottomFooter(destinationId)
+        footer.setFooterVisible(show)
+        if (show) {
+            footer.syncFooterTabHighlight(destinationId)
+        }
     }
 
     /** Đồng bộ theme (và cache prefs) từ Firestore khi đã đăng nhập — đa thiết bị nhất quán. */
