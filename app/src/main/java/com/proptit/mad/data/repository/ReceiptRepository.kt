@@ -233,7 +233,7 @@ class ReceiptRepository @Inject constructor(
             "payment_method"   to tx.paymentMethod,
             "note"             to tx.note,
             "merchant"         to tx.merchant,
-            "source"           to "ocr",
+            "source"           to tx.source,
             "image_url"        to tx.imageUrl,
             "ocr_raw_text"     to tx.ocrRawText,
             "ocr_items"        to tx.ocrItems,
