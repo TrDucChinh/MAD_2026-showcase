@@ -111,6 +111,7 @@
                             app:iconTint="@color/white" />
 
                         <com.google.android.material.button.MaterialButton
+                            android:backgroundTint="@color/transparent"
                             android:id="@+id/btn_alert"
                             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                             android:layout_width="0dp"
@@ -133,6 +134,8 @@
                             app:strokeWidth="0dp" />
 
                         <com.google.android.material.button.MaterialButton
+                            android:backgroundTint="@color/transparent"
+
                             android:id="@+id/btn_budget"
                             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                             android:layout_width="0dp"
@@ -181,13 +184,13 @@
 
             <TextView
                 android:id="@+id/tv_latest_entries"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/home_latest_entries"
                 android:textColor="@color/home_text_title"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                app:layout_constraintEnd_toStartOf="@id/btn_view_all_transactions"
+
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 

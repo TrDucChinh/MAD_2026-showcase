@@ -211,12 +211,17 @@ class ReceiptRepository @Inject constructor(
 
     override suspend fun saveTransaction(tx: TransactionToSave): String {
         val txId = UUID.randomUUID().toString()
+        val allowAutoResolveBudget = tx.source != "manual" && tx.source != "voice"
         val effectiveBudgetId = if (tx.type == "expense") {
-            tx.budgetId ?: resolveBudgetId(
-                userId = tx.userId,
-                categoryId = tx.categoryId,
-                dateIso = tx.date,
-            )
+            tx.budgetId ?: if (allowAutoResolveBudget) {
+                resolveBudgetId(
+                    userId = tx.userId,
+                    categoryId = tx.categoryId,
+                    dateIso = tx.date,
+                )
+            } else {
+                null
+            }
         } else {
             null
         }
@@ -342,10 +347,10 @@ class ReceiptRepository @Inject constructor(
         } else {
             "Bạn đã chi vượt ngân sách \"$budgetDisplayName\" (${payload.percent}%). Xem chi tiết để có gợi ý tối ưu."
         }
-        // Always notify local device even if Firestore alert write fails.
-        budgetAlertNotifier.notifyBudgetExceeded(context, payload.transactionId, title, message)
+        val doc = db.collection(COLLECTION_BUDGET_ALERTS).document()
+        // Notify with the alert document id so detail screen can load the exact alert document.
+        budgetAlertNotifier.notifyBudgetExceeded(context, doc.id, title, message)
         runCatching {
-            val doc = db.collection(COLLECTION_BUDGET_ALERTS).document()
             val data = hashMapOf(
                 "id" to doc.id,
                 "user_id" to payload.userId,

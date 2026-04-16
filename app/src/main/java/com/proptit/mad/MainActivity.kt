@@ -30,6 +30,7 @@ import com.proptit.mad.databinding.ActivityMainBinding
 import com.proptit.mad.ultis.setFooterVisible
 import com.proptit.mad.ultis.shouldShowBottomFooter
 import com.proptit.mad.notification.BudgetAlertNotifier
+import com.proptit.mad.ui.main.notification.BudgetAlertDetailFragment
 import com.proptit.mad.ultis.bindUnreadAlertBadge
 import com.proptit.mad.ultis.syncFooterTabHighlight
 import com.proptit.mad.ui.widget.NoInternetDialogFragment
@@ -216,7 +217,7 @@ class MainActivity : BaseActivityNotRequireVM<ActivityMainBinding>() {
         if (alertId.isBlank()) return
         controller.navigate(
             R.id.budgetAlertDetailFragment,
-            bundleOf("alert_id" to alertId),
+            bundleOf(BudgetAlertDetailFragment.ARG_ALERT_ID to alertId),
         )
         incomingIntent.removeExtra(BudgetAlertNotifier.EXTRA_OPEN_BUDGET_ALERT_DETAIL)
         incomingIntent.removeExtra(BudgetAlertNotifier.EXTRA_BUDGET_ALERT_ID)
