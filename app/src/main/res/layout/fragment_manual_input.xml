@@ -235,6 +235,48 @@
                         android:textSize="15sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <!-- Transaction Type Selection -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/recognition_result_transaction_type"
+                    android:textColor="@color/home_text_muted"
+                    android:textSize="13sp" />
+
+                <FrameLayout
+                    android:id="@+id/card_transaction_type"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_input_outline_blue"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <TextView
+                        android:id="@+id/tv_transaction_type"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="42dp"
+                        android:text="@string/add_category_type_expense"
+                        android:textColor="@color/home_text_title"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/iv_transaction_type_dropdown"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center_vertical|end"
+                        android:layout_marginEnd="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:src="@drawable/ic_result_chevron_down"
+                        app:tint="@color/home_nav_active" />
+                </FrameLayout>
+
                 <!-- Gợi ý danh mục (hiện ngay dưới mô tả — dễ thấy khi gõ) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_ai_suggestions"
