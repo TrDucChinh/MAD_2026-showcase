@@ -31,7 +31,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:paddingHorizontal="20dp"
-                android:paddingTop="40dp"
+                android:paddingTop="16dp"
                 android:paddingBottom="24dp">
 
                 <!-- Header giống InputMethod: back tròn + title căn giữa -->

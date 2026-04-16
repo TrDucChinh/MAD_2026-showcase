@@ -214,8 +214,8 @@ class TransactionListViewModel @Inject constructor(
 
     companion object {
         const val OPTION_ALL = "Tất cả"
-        const val TYPE_EXPENSE = "expense"
-        const val TYPE_INCOME = "income"
+        const val TYPE_EXPENSE = "Chi tiêu"
+        const val TYPE_INCOME = "Thu nhập"
         const val TIME_TODAY = "Hôm nay"
         const val TIME_LAST_7_DAYS = "7 ngày gần đây"
         const val TIME_THIS_MONTH = "Tháng này"

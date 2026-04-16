@@ -11,7 +11,7 @@
         android:id="@+id/header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="32dp"
+
         android:paddingBottom="8dp"
         android:background="@android:color/transparent"
         app:layout_constraintTop_toTopOf="parent">
@@ -36,13 +36,13 @@
         </FrameLayout>
 
         <LinearLayout
+            android:layout_marginTop="16dp"
             android:id="@+id/layout_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingTop="20dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">

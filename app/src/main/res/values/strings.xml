@@ -9,7 +9,7 @@
     <string name="home_alert">Nhắc nhở</string>
     <string name="home_budget">Ngân sách</string>
     <string name="home_latest_entries">Giao dịch mới nhất</string>
-    <string name="home_view_all_transactions">Xem danh sách giao dịch</string>
+    <string name="home_view_all_transactions">Xem tất cả</string>
     <string name="home_nav_report">Report</string>
     <string name="home_category_food">Ăn uống</string>
     <string name="home_category_transport">Uber</string>
