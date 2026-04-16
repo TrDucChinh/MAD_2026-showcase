@@ -64,7 +64,7 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
             tvEmailHeader.text = email.ifEmpty { getString(R.string.account_email_hint) }
             etName.setText(user?.displayName.orEmpty())
             etEmail.setText(email)
-            etPhone.setText(phone)
+//            etPhone.setText(phone)
 
             val photoUrl = user.photoUrl?.toString().orEmpty()
             if (photoUrl.isNotEmpty()) {
@@ -89,7 +89,7 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
                     return@setOnSingleClickListener
                 }
                 val newFullName = etName.text?.toString()?.trim().orEmpty()
-                val newPhone = etPhone.text?.toString()?.trim().orEmpty()
+//                val newPhone = etPhone.text?.toString()?.trim().orEmpty()
                 if (newFullName.isEmpty()) {
                     Toast.makeText(requireContext(), R.string.auth_error_fill_all, Toast.LENGTH_SHORT).show()
                     return@setOnSingleClickListener
@@ -100,14 +100,14 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
                     uploadAvatarAndUpdateProfile(
                         user = u,
                         fullName = newFullName,
-                        phone = newPhone,
+//                        phone = newPhone,
                         localUri = avatarUri,
                     )
                 } else {
                     updateAuthAndFirestoreProfile(
                         user = u,
                         fullName = newFullName,
-                        phone = newPhone,
+//                        phone = newPhone,
                         photoUrl = u.photoUrl?.toString().orEmpty(),
                     )
                 }
@@ -122,7 +122,7 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
     private fun uploadAvatarAndUpdateProfile(
         user: com.google.firebase.auth.FirebaseUser,
         fullName: String,
-        phone: String,
+//        phone: String,
         localUri: Uri,
     ) {
         val uid = user.uid
@@ -139,7 +139,7 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
                 updateAuthAndFirestoreProfile(
                     user = user,
                     fullName = fullName,
-                    phone = phone,
+//                    phone = phone,
                     photoUrl = downloadUri.toString(),
                 )
             }
@@ -156,7 +156,7 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
     private fun updateAuthAndFirestoreProfile(
         user: com.google.firebase.auth.FirebaseUser,
         fullName: String,
-        phone: String,
+//        phone: String,
         photoUrl: String,
     ) {
         val request = UserProfileChangeRequest.Builder()
@@ -179,7 +179,7 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
                 val uid = user.uid
                 val updates = hashMapOf<String, Any?>(
                     KEY_FULL_NAME to fullName,
-                    KEY_PHONE_NUMBER to phone,
+//                    KEY_PHONE_NUMBER to phone,
                     KEY_PHOTO_URL to photoUrl,
                     KEY_UPDATED_AT to FieldValue.serverTimestamp(),
                 )
