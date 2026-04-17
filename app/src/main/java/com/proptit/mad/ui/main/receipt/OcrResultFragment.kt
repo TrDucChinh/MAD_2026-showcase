@@ -20,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import com.google.firebase.auth.FirebaseAuth
 import com.bumptech.glide.Glide
 import com.google.android.material.snackbar.Snackbar
 import com.proptit.mad.R
@@ -47,6 +48,8 @@ class OcrResultFragment : Fragment() {
     private var editedNote: String = ""
     private var editedDisplayDate: String? = null
     private var editedDisplayTime: String? = null
+    private var selectedBudgetId: String? = null
+    private var selectedBudgetName: String? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -135,6 +138,10 @@ class OcrResultFragment : Fragment() {
             }
         }
 
+        binding.rowBudget.setOnClickListener {
+            showBudgetSelectionSheet()
+        }
+
         binding.btnSave.setOnClickListener {
             val result = viewModel.currentResultSnapshot ?: run {
                 showSnackbar("Không có dữ liệu hóa đơn để lưu")
@@ -173,6 +180,8 @@ class OcrResultFragment : Fragment() {
                     categoryId = viewModel.normalizeCategoryName(
                         editedCategory?.takeIf { it.isNotBlank() } ?: resolvedMerchantCategory
                     ),
+                    budgetId = selectedBudgetId,
+                    budgetName = selectedBudgetName,
                     amount = viewModel.resolvePreferredTotalAmount(result, editedAmount),
                     merchant = merchant,
                     note = editedNote,
@@ -242,13 +251,75 @@ class OcrResultFragment : Fragment() {
             ?: result.date?.let(::formatDateDisplay)
             ?: getCurrentDateString()
         editedDisplayTime = savedPreview?.time ?: getCurrentTimeString()
+        selectedBudgetId = savedPreview?.budgetId
+        selectedBudgetName = savedPreview?.budgetName
 
         binding.tvAmount.text = editedAmount?.let(::formatCurrency) ?: "0 đ"
         binding.tvCategory.text = mapCategoryToDisplay(viewModel.normalizeCategoryName(editedCategory))
         binding.tvMerchant.text = editedMerchant ?: "Cửa hàng chưa xác định"
         binding.tvDate.text = editedDisplayDate
         binding.tvNote.text = editedNote.ifBlank { "Thêm ghi chú (tùy chọn)" }
+        updateBudgetSelectionDisplay()
         binding.tvLowConfidenceWarning.isVisible = result.merchantLowConf
+    }
+
+    private fun updateBudgetSelectionDisplay() {
+        val budgetName = selectedBudgetName?.takeIf { it.isNotBlank() }
+        if (budgetName != null) {
+            binding.tvSelectedBudget.text = budgetName
+            binding.tvSelectedBudget.setTextColor(requireContext().getColor(R.color.home_text_title))
+        } else {
+            binding.tvSelectedBudget.text = getString(R.string.budget_selection_tap_to_select)
+            binding.tvSelectedBudget.setTextColor(requireContext().getColor(R.color.home_text_muted))
+        }
+    }
+
+    private fun showBudgetSelectionSheet() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (uid.isBlank()) {
+            showSnackbar(getString(R.string.auth_error_generic))
+            return
+        }
+        val category = viewModel.normalizeCategoryName(editedCategory)
+        if (category.isBlank() || category == "Khác") {
+            showSnackbar(getString(R.string.manual_input_select_category_first))
+            return
+        }
+        val categoryId = viewModel.resolveCategoryIdForBudget(category)
+        if (categoryId.isBlank() || categoryId == category) {
+            showSnackbar(getString(R.string.manual_input_select_category_first))
+            return
+        }
+
+        val dateDisplay = editedDisplayDate ?: getCurrentDateString()
+        val dateIso = runCatching {
+            val parts = dateDisplay.split("/")
+            if (parts.size == 3) {
+                "%04d-%02d-%02d".format(
+                    parts[2].toInt(),
+                    parts[1].toInt(),
+                    parts[0].toInt()
+                )
+            } else {
+                dateDisplay
+            }
+        }.getOrElse { dateDisplay }
+
+        val sheet = com.proptit.mad.ui.widget.BudgetSelectionBottomSheet()
+        sheet.userId = uid
+        sheet.categoryId = categoryId
+        sheet.dateIso = dateIso
+        sheet.onBudgetSelected = { budget ->
+            selectedBudgetId = budget.id
+            selectedBudgetName = budget.budgetName
+            updateBudgetSelectionDisplay()
+        }
+        sheet.onNoBudgetSelected = {
+            selectedBudgetId = null
+            selectedBudgetName = null
+            updateBudgetSelectionDisplay()
+        }
+        sheet.show(childFragmentManager, com.proptit.mad.ui.widget.BudgetSelectionBottomSheet::class.java.simpleName)
     }
 
     private fun showCategorySelectionDialog() {
@@ -349,6 +420,7 @@ class OcrResultFragment : Fragment() {
         binding.rowMerchant.isEnabled = enabled
         binding.rowDate.isEnabled = enabled
         binding.rowNote.isEnabled = enabled
+        binding.rowBudget.isEnabled = enabled
         binding.btnSave.alpha = if (enabled) 1f else 0.6f
         binding.btnCancel.alpha = if (enabled) 1f else 0.6f
     }

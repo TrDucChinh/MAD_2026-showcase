@@ -58,9 +58,9 @@ class ReceiptDetailFragment : Fragment() {
         currentPreview = preview
         viewModel.refreshCategorySuggestions()
         applyWindowInsets()
+        setupFieldEditClickListeners()
 
         binding.btnBack.setOnClickListener { closeScreen() }
-        binding.btnCancel.setOnClickListener { closeScreen() }
         binding.btnShare.setOnClickListener {
             currentPreview?.let(::shareReceipt)
         }
@@ -73,7 +73,7 @@ class ReceiptDetailFragment : Fragment() {
         }
         binding.btnDelete.setOnClickListener {
             if (isEditMode) {
-                showEditOptionsDialog()
+                showSnackbar("Đang ở chế độ chỉnh sửa. Bấm Lưu chỉnh sửa hoặc Hủy")
             } else {
                 showDeleteConfirmDialog()
             }
@@ -111,6 +111,7 @@ class ReceiptDetailFragment : Fragment() {
         binding.tvSummaryDate.text = buildDateTimeText(preview.date, preview.time)
         binding.tvMerchant.text = preview.merchant.ifBlank { "Không rõ cửa hàng" }
         binding.tvCategory.text = mapCategoryToDisplay(preview.primaryCategory)
+        binding.tvBudget.text = preview.budgetName?.takeIf { it.isNotBlank() } ?: getString(R.string.budget_selection_tap_to_select)
         binding.tvDate.text = buildDateTimeText(preview.date, preview.time, detailMode = true)
         binding.tvPaymentMethod.text = preview.paymentMethod
         binding.tvNote.text = preview.note.ifBlank { "Không có ghi chú" }
@@ -118,14 +119,14 @@ class ReceiptDetailFragment : Fragment() {
 
     private fun refreshActionButtons() {
         if (isEditMode) {
-            binding.btnEdit.text = "Lưu thay đổi"
-            binding.btnDelete.text = "Sửa"
+            binding.btnEdit.text = "Lưu chỉnh sửa"
+            binding.btnDelete.visibility = View.GONE
             binding.btnCancel.visibility = View.VISIBLE
-            binding.btnCancel.layoutParams = binding.btnDelete.layoutParams
             binding.btnShare.isEnabled = false
             binding.btnShare.alpha = 0.5f
         } else {
             binding.btnEdit.text = "Chỉnh sửa"
+            binding.btnDelete.visibility = View.VISIBLE
             binding.btnDelete.text = "Xóa"
             binding.btnCancel.visibility = View.GONE
             binding.btnShare.isEnabled = true
@@ -138,7 +139,42 @@ class ReceiptDetailFragment : Fragment() {
         draftPreview = preview.copy()
         isEditMode = true
         refreshActionButtons()
-        showSnackbar("Đang ở chế độ chỉnh sửa. Bấm Sửa để chỉnh từng mục, rồi bấm Lưu thay đổi")
+        showSnackbar("Đang ở chế độ chỉnh sửa. Chạm trực tiếp vào từng trường để sửa")
+    }
+
+    private fun setupFieldEditClickListeners() {
+        binding.tvAmount.setOnClickListener {
+            if (!isEditMode) return@setOnClickListener
+            showAmountEditDialog()
+        }
+        binding.tvMerchant.setOnClickListener {
+            if (!isEditMode) return@setOnClickListener
+            showMerchantEditDialog()
+        }
+        binding.tvCategory.setOnClickListener {
+            if (!isEditMode) return@setOnClickListener
+            showCategorySelectionDialog()
+        }
+        binding.tvBudget.setOnClickListener {
+            if (!isEditMode) return@setOnClickListener
+            showBudgetSelectionSheet()
+        }
+        binding.tvDate.setOnClickListener {
+            if (!isEditMode) return@setOnClickListener
+            showDateTimePickerDialog()
+        }
+        binding.tvSummaryDate.setOnClickListener {
+            if (!isEditMode) return@setOnClickListener
+            showDateTimePickerDialog()
+        }
+        binding.tvPaymentMethod.setOnClickListener {
+            if (!isEditMode) return@setOnClickListener
+            showPaymentMethodDialog()
+        }
+        binding.tvNote.setOnClickListener {
+            if (!isEditMode) return@setOnClickListener
+            showNoteEditDialog()
+        }
     }
 
     private fun discardDraftChanges() {
@@ -153,6 +189,7 @@ class ReceiptDetailFragment : Fragment() {
     private fun saveDraftChanges() {
         val original = currentPreview ?: return
         val draft = draftPreview ?: return
+        val budgetChanged = original.budgetId != draft.budgetId
 
         val hasChanges = draft != original
         if (!hasChanges) {
@@ -165,6 +202,9 @@ class ReceiptDetailFragment : Fragment() {
 
         viewModel.updateSavedReceiptAndPersist(
             category = draft.primaryCategory,
+            budgetId = if (budgetChanged) draft.budgetId else original.budgetId,
+            budgetName = if (budgetChanged) draft.budgetName else original.budgetName,
+            budgetSelectionChanged = budgetChanged,
             isoDate = draft.date,
             time = draft.time,
             amount = draft.totalAmount,
@@ -185,33 +225,44 @@ class ReceiptDetailFragment : Fragment() {
         }
     }
 
-    private fun showEditOptionsDialog() {
-        if (!isEditMode) {
-            showSnackbar("Bấm Chỉnh sửa trước khi sửa chi tiết")
+    private fun showBudgetSelectionSheet() {
+        val preview = draftPreview ?: return
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (uid.isBlank()) {
+            showSnackbar(getString(R.string.auth_error_generic))
             return
         }
-        val options = arrayOf(
-            "Sửa số tiền",
-            "Sửa cửa hàng/Người nhận",
-            "Sửa danh mục",
-            "Sửa ngày giao dịch",
-            "Sửa phương thức thanh toán",
-            "Sửa ghi chú"
-        )
-        AlertDialog.Builder(requireContext())
-            .setTitle("Chỉnh sửa chi tiết")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> showAmountEditDialog()
-                    1 -> showMerchantEditDialog()
-                    2 -> showCategorySelectionDialog()
-                    3 -> showDateTimePickerDialog()
-                    4 -> showPaymentMethodDialog()
-                    5 -> showNoteEditDialog()
-                }
-            }
-            .setNegativeButton("Đóng", null)
-            .show()
+
+        val category = viewModel.normalizeCategoryName(preview.primaryCategory)
+        val categoryId = viewModel.resolveCategoryIdForBudget(category)
+        if (categoryId.isBlank() || categoryId == category) {
+            showSnackbar(getString(R.string.manual_input_select_category_first))
+            return
+        }
+
+        val sheet = com.proptit.mad.ui.widget.BudgetSelectionBottomSheet()
+        sheet.userId = uid
+        sheet.categoryId = categoryId
+        sheet.dateIso = preview.date
+        sheet.onBudgetSelected = { budget ->
+            val updated = preview.copy(
+                budgetId = budget.id,
+                budgetName = budget.budgetName
+            )
+            draftPreview = updated
+            bindPreview(updated)
+            showSnackbar("Đã cập nhật tạm ngân sách")
+        }
+        sheet.onNoBudgetSelected = {
+            val updated = preview.copy(
+                budgetId = null,
+                budgetName = null
+            )
+            draftPreview = updated
+            bindPreview(updated)
+            showSnackbar("Đã bỏ chọn ngân sách")
+        }
+        sheet.show(childFragmentManager, com.proptit.mad.ui.widget.BudgetSelectionBottomSheet::class.java.simpleName)
     }
 
     private fun showAmountEditDialog() {
@@ -445,6 +496,7 @@ class ReceiptDetailFragment : Fragment() {
             append("Số tiền: ${formatCurrency(preview.totalAmount)}\n")
             append("Cửa hàng: ${preview.merchant}\n")
             append("Danh mục: ${mapCategoryToDisplay(preview.primaryCategory)}\n")
+            append("Ngân sách: ${preview.budgetName?.takeIf { it.isNotBlank() } ?: "Không chọn"}\n")
             append("Ngày: ${buildDateTimeText(preview.date, preview.time, detailMode = true)}")
         }
         startActivity(

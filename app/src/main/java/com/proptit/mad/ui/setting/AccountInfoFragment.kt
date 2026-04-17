@@ -78,9 +78,9 @@ class AccountInfoFragment : BaseFragmentNotRequireVM<FragmentAccountInfoBinding>
         binding?.apply {
             btnBack.setOnSingleClickListener { findNavController().popBackStack() }
 
-            btnEditAvatar.setOnSingleClickListener {
-                pickAvatarLauncher.launch("image/*")
-            }
+//            btnEditAvatar.setOnSingleClickListener {
+//                pickAvatarLauncher.launch("image/*")
+//            }
 
             btnUpdate.setOnSingleClickListener {
                 val u = auth.currentUser

@@ -340,6 +340,16 @@
         android:id="@+id/transactionDetailFragment"
         android:name="com.proptit.mad.ui.main.transactions.TransactionDetailFragment"
         android:label="Chi tiết giao dịch"
+        tools:layout="@layout/fragment_transaction_detail">
+        <action
+            android:id="@+id/action_transactionDetailFragment_to_transactionEditFragment"
+            app:destination="@id/transactionEditFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/transactionEditFragment"
+        android:name="com.proptit.mad.ui.main.transactions.TransactionEditFragment"
+        android:label="Chỉnh sửa giao dịch"
         tools:layout="@layout/fragment_transaction_detail" />
 
     <fragment

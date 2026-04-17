@@ -132,15 +132,19 @@ class ReceiptRepository @Inject constructor(
 
     override suspend fun resolveWalletId(userId: String): String {
         return try {
-            // Bước 1: lấy wallet_id từ document user
+            // Bước 1: lấy wallet_id từ document user và chỉ dùng khi document wallet thực sự tồn tại.
             val userSnapshot = db.collection(COLLECTION_USERS).document(userId).get().await()
-            val fromUserDoc = listOf(
+            val walletCandidates = listOf(
                 userSnapshot.getString("default_wallet_id"),
                 userSnapshot.getString("wallet_id"),
                 userSnapshot.getString("defaultWalletId"),
                 userSnapshot.getString("walletId"),
-            ).firstOrNull { !it.isNullOrBlank() }
-            if (fromUserDoc != null) return fromUserDoc
+            ).filterNotNull().filter { it.isNotBlank() }
+
+            val validWalletFromUserDoc = walletCandidates.firstOrNull { candidateId ->
+                db.collection(COLLECTION_WALLETS).document(candidateId).get().await().exists()
+            }
+            if (validWalletFromUserDoc != null) return validWalletFromUserDoc
 
             // Bước 2: tìm trong collection wallets
             val existingWallet = db.collection(COLLECTION_WALLETS)
@@ -150,7 +154,15 @@ class ReceiptRepository @Inject constructor(
                 .await()
                 .documents
                 .firstOrNull()
-            if (existingWallet != null) return existingWallet.id
+            if (existingWallet != null) {
+                // Đồng bộ lại users/{uid}.default_wallet_id để các lần lưu sau không bị lệch.
+                runCatching {
+                    db.collection(COLLECTION_USERS).document(userId)
+                        .set(mapOf("default_wallet_id" to existingWallet.id), com.google.firebase.firestore.SetOptions.merge())
+                        .await()
+                }
+                return existingWallet.id
+            }
 
             // Bước 3: không có wallet nào — tự tạo "Ví của tôi" mặc định
             val newWalletId = UUID.randomUUID().toString()
@@ -172,9 +184,16 @@ class ReceiptRepository @Inject constructor(
             Timber.d("resolveWalletId: đã tạo wallet mới walletId=%s cho userId=%s", newWalletId, userId)
             newWalletId
         } catch (e: Exception) {
-            Timber.w(e, "resolveWalletId: lỗi khi resolve, fallback sang UUID mới")
-            // Fallback an toàn: tạo ID độc lập không gây crash
-            UUID.randomUUID().toString()
+            Timber.w(e, "resolveWalletId: lỗi khi resolve, fallback query theo user_id")
+            db.collection(COLLECTION_WALLETS)
+                .whereEqualTo("user_id", userId)
+                .limit(1)
+                .get()
+                .await()
+                .documents
+                .firstOrNull()
+                ?.id
+                .orEmpty()
         }
     }
 
@@ -254,9 +273,18 @@ class ReceiptRepository @Inject constructor(
         val alertPayload = applyBudgetUsageAndBuildAlert(tx.copy(budgetId = effectiveBudgetId), txId)
 
         // Cập nhật các counter trên wallet document (atomic, không cần đọc trước)
-        if (tx.walletId.isNotBlank()) {
+        if (tx.walletId.isNotBlank() || tx.userId.isNotBlank()) {
             try {
-                val walletRef = db.collection(COLLECTION_WALLETS).document(tx.walletId)
+                var walletIdToUpdate = tx.walletId
+                if (walletIdToUpdate.isBlank()) {
+                    walletIdToUpdate = resolveWalletId(tx.userId)
+                }
+                if (walletIdToUpdate.isBlank()) {
+                    Timber.w("saveTransaction: không resolve được walletId để cập nhật counter")
+                    return txId
+                }
+
+                var walletRef = db.collection(COLLECTION_WALLETS).document(walletIdToUpdate)
                 val updates = hashMapOf<String, Any>()
 
                 when (tx.type) {
@@ -275,10 +303,18 @@ class ReceiptRepository @Inject constructor(
                 }
 
                 if (updates.isNotEmpty()) {
-                    walletRef.update(updates).await()
+                    runCatching { walletRef.update(updates).await() }
+                        .recoverCatching {
+                            // Nếu wallet_id từ transaction không hợp lệ thì retry với wallet resolve theo user.
+                            val fallbackWalletId = resolveWalletId(tx.userId)
+                            if (fallbackWalletId.isBlank()) throw it
+                            walletRef = db.collection(COLLECTION_WALLETS).document(fallbackWalletId)
+                            walletRef.update(updates).await()
+                        }
+                        .getOrThrow()
                     Timber.d(
                         "saveTransaction: wallet updated type=%s amount=%d walletId=%s",
-                        tx.type, tx.amount, tx.walletId
+                        tx.type, tx.amount, walletRef.id
                     )
                 }
             } catch (e: Exception) {
@@ -435,11 +471,13 @@ class ReceiptRepository @Inject constructor(
     override suspend fun updateTransactionFields(
         transactionId: String,
         categoryId: String?,
-        date: String? ,
-        time: String? ,
+        budgetId: String?,
+        clearBudget: Boolean,
+        date: String?,
+        time: String?,
         amount: Int?,
-        merchant: String? ,
-        note: String? ,
+        merchant: String?,
+        note: String?,
         paymentMethod: String?
     ) {
         val updates = hashMapOf<String, Any>(
@@ -447,6 +485,11 @@ class ReceiptRepository @Inject constructor(
         )
         if (!categoryId.isNullOrBlank()) {
             updates["category_id"] = categoryId
+        }
+        if (!budgetId.isNullOrBlank()) {
+            updates["budget_id"] = budgetId
+        } else if (clearBudget) {
+            updates["budget_id"] = FieldValue.delete()
         }
         if (!date.isNullOrBlank()) {
             updates["date"] = date

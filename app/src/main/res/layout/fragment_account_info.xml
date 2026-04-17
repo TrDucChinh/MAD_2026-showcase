@@ -81,18 +81,7 @@
                             android:src="@drawable/ic_input_person"
                             app:tint="@color/home_text_muted" />
 
-                        <ImageButton
-                            android:id="@+id/btn_edit_avatar"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:layout_gravity="bottom|end"
-                            android:layout_marginEnd="2dp"
-                            android:layout_marginBottom="2dp"
-                            android:background="@drawable/bg_back_button_circle"
-                            android:contentDescription="@string/account_avatar_edit"
-                            android:padding="4dp"
-                            android:src="@drawable/ic_input_edit"
-                            app:tint="@color/home_text_title" />
+
                     </FrameLayout>
 
                     <LinearLayout

@@ -8,6 +8,7 @@ import com.proptit.mad.common.BaseViewModel
 import com.proptit.mad.domain.model.AppCategory
 import com.proptit.mad.domain.model.RecentTransaction
 import com.proptit.mad.domain.repository.CategoryRepository
+import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -20,6 +21,7 @@ class HomeViewModel @Inject constructor(
     private val auth: FirebaseAuth,
     private val categoryRepository: CategoryRepository,
     private val walletRepository: WalletRepository,
+    private val receiptRepository: ReceiptDataRepository,
 ) : BaseViewModel() {
     private var observeJob: Job? = null
 
@@ -37,6 +39,9 @@ class HomeViewModel @Inject constructor(
 
     private val _categories = MutableLiveData<List<AppCategory>>(emptyList())
     val categories: LiveData<List<AppCategory>> = _categories
+
+    private val _deleteResult = MutableLiveData<Result<Unit>?>(null)
+    val deleteResult: LiveData<Result<Unit>?> = _deleteResult
 
     init {
         observeWalletSummary()
@@ -65,5 +70,21 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             _categories.value = categoryRepository.getCategoriesForUser(uid)
         }
+    }
+
+    fun deleteTransaction(transactionId: String) {
+        viewModelScope.launch {
+            runCatching {
+                receiptRepository.deleteTransaction(transactionId)
+            }.onSuccess {
+                _deleteResult.value = Result.success(Unit)
+            }.onFailure { throwable ->
+                _deleteResult.value = Result.failure(throwable)
+            }
+        }
+    }
+
+    fun clearDeleteResult() {
+        _deleteResult.value = null
     }
 }

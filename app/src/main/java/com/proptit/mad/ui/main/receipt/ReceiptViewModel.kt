@@ -165,6 +165,8 @@ class ReceiptViewModel @Inject constructor(
     fun saveSingleTransaction(
         walletId: String? = null,
         categoryId: String,
+        budgetId: String? = null,
+        budgetName: String? = null,
         amount: Int,
         merchant: String,
         note: String,
@@ -183,6 +185,7 @@ class ReceiptViewModel @Inject constructor(
                     userId = userId,
                     walletId = resolvedWalletId,
                     categoryId = resolvedCategoryId,
+                    budgetId = budgetId,
                     amount = amount,
                     date = normalizeDateForSave(date),
                     time = time,
@@ -207,6 +210,8 @@ class ReceiptViewModel @Inject constructor(
                     imageUrl = currentImageUrl,
                     imageUri = currentImageUri?.toString(),
                     primaryCategory = normalizeCategoryName(categoryId),
+                    budgetId = budgetId,
+                    budgetName = budgetName,
                     receiptType = result.receiptType,
                     categoryAllocations = listOf(
                         ReceiptCategoryAllocation(category = normalizeCategoryName(categoryId), amount = amount)
@@ -242,6 +247,8 @@ class ReceiptViewModel @Inject constructor(
     fun saveMultipleTransactions(
         walletId: String? = null,
         editedItems: List<LineItem>,
+        budgetId: String? = null,
+        budgetName: String? = null,
         totalAmountOverride: Int? = null,
         date: String,
         time: String? = null,
@@ -276,6 +283,7 @@ class ReceiptViewModel @Inject constructor(
                     userId = userId,
                     walletId = resolvedWalletId,
                     categoryId = resolveCategoryId(topCategoryName),
+                    budgetId = budgetId,
                     amount = resolvedTotalAmount,
                     date = normalizeDateForSave(date),
                     time = time,
@@ -303,6 +311,8 @@ class ReceiptViewModel @Inject constructor(
                     imageUrl = currentImageUrl,
                     imageUri = currentImageUri?.toString(),
                     primaryCategory = normalizeCategoryName(breakdown.maxByOrNull { it.value }?.key),
+                    budgetId = budgetId,
+                    budgetName = budgetName,
                     receiptType = result.receiptType,
                     categoryAllocations = breakdown.map { (category, amount) ->
                         ReceiptCategoryAllocation(category = normalizeCategoryName(category), amount = amount)
@@ -359,6 +369,9 @@ class ReceiptViewModel @Inject constructor(
 
     fun updateSavedReceiptAndPersist(
         category: String? = null,
+        budgetId: String? = null,
+        budgetName: String? = null,
+        budgetSelectionChanged: Boolean = false,
         isoDate: String? = null,
         time: String? = null,
         amount: Int? = null,
@@ -378,6 +391,8 @@ class ReceiptViewModel @Inject constructor(
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?.let(::normalizeCategoryName)
+        val resolvedBudgetId = budgetId?.trim()?.takeIf { it.isNotBlank() }
+        val hasBudgetChangeRequest = budgetSelectionChanged
         val resolvedTime = time?.trim()?.takeIf { it.isNotBlank() }
         val resolvedAmount = amount?.takeIf { it > 0 }
         val resolvedMerchant = merchant?.trim()?.takeIf { it.isNotBlank() }
@@ -389,6 +404,8 @@ class ReceiptViewModel @Inject constructor(
                 repository.updateTransactionFields(
                     transactionId = currentPreview.transactionId,
                     categoryId = resolvedCategoryName?.let(::resolveCategoryId),
+                    budgetId = resolvedBudgetId,
+                    clearBudget = hasBudgetChangeRequest && resolvedBudgetId == null,
                     date = resolvedIsoDate,
                     time = resolvedTime,
                     amount = resolvedAmount,
@@ -398,6 +415,8 @@ class ReceiptViewModel @Inject constructor(
                 )
                 lastSavedReceiptPreview = currentPreview.copy(
                     primaryCategory = resolvedCategoryName ?: currentPreview.primaryCategory,
+                    budgetId = if (hasBudgetChangeRequest) resolvedBudgetId else currentPreview.budgetId,
+                    budgetName = if (hasBudgetChangeRequest) budgetName else currentPreview.budgetName,
                     date = resolvedIsoDate ?: currentPreview.date,
                     time = resolvedTime ?: currentPreview.time,
                     totalAmount = resolvedAmount ?: currentPreview.totalAmount,
@@ -416,6 +435,13 @@ class ReceiptViewModel @Inject constructor(
         if (_uiState.value is OcrUiState.Saved) {
             _uiState.value = OcrUiState.Idle
         }
+    }
+
+    fun resolveCategoryIdForBudget(categoryName: String): String {
+        val normalizedName = normalizeCategoryName(categoryName)
+        return categoryNameToId.entries.firstOrNull {
+            it.key.equals(normalizedName, ignoreCase = true)
+        }?.value ?: normalizedName
     }
 
     fun deleteSavedReceipt(transactionId: String, onResult: (Boolean, String?) -> Unit) {

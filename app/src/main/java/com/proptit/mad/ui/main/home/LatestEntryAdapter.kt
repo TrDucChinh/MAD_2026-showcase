@@ -19,6 +19,7 @@ data class LatestEntryUi(
 
 class LatestEntryAdapter(
     private val onItemClick: ((LatestEntryUi) -> Unit)? = null,
+    private val onItemLongClick: ((LatestEntryUi) -> Unit)? = null,
 ) : ListAdapter<LatestEntryUi, LatestEntryAdapter.VH>(
     object : DiffUtil.ItemCallback<LatestEntryUi>() {
         override fun areItemsTheSame(a: LatestEntryUi, b: LatestEntryUi) = a.id == b.id
@@ -36,19 +37,27 @@ class LatestEntryAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        holder.bind(getItem(position), onItemClick)
+        holder.bind(getItem(position), onItemClick, onItemLongClick)
     }
 
     class VH(private val binding: ItemLatestEntryBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(item: LatestEntryUi, onItemClick: ((LatestEntryUi) -> Unit)?) {
+        fun bind(
+            item: LatestEntryUi,
+            onItemClick: ((LatestEntryUi) -> Unit)?,
+            onItemLongClick: ((LatestEntryUi) -> Unit)?,
+        ) {
             binding.tvCategory.text = item.categoryName
             binding.tvDate.text = item.dateLabel
             binding.tvAmount.text = item.amountSigned
             binding.tvPayment.text = item.paymentMethod
             binding.ivCategory.setImageResource(item.categoryIcon)
             binding.root.setOnClickListener { onItemClick?.invoke(item) }
+            binding.root.setOnLongClickListener {
+                onItemLongClick?.invoke(item)
+                onItemLongClick != null
+            }
         }
     }
 }

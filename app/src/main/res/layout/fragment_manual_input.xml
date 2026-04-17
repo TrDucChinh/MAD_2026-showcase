@@ -335,7 +335,7 @@
                                 android:id="@+id/flex_ai_suggestion_chips"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                app:flexWrap="wrap"
+                                app:flexWrap="nowrap"
                                 app:justifyContent="flex_start" />
                         </HorizontalScrollView>
 

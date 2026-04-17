@@ -141,9 +141,6 @@ class WalletFirestoreRepository @Inject constructor(
     }
 
     override fun observeHomeWalletSnapshot(userId: String, limit: Long): Flow<HomeWalletSnapshot> = callbackFlow {
-        val month = Calendar.getInstance().get(Calendar.MONTH) + 1
-        val year = Calendar.getInstance().get(Calendar.YEAR)
-        val monthlyField = "monthly_spending_%04d_%02d".format(year, month)
         var totalIncome = 0.0
         var totalSpending = 0.0
         var monthlySpending = 0.0
@@ -159,21 +156,6 @@ class WalletFirestoreRepository @Inject constructor(
             )
         }
 
-        val walletRegistration = firestore.collection(COLLECTION_WALLETS)
-            .whereEqualTo(KEY_USER_ID, userId)
-            .limit(1)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    Timber.e(error, "observeHomeWalletSnapshot wallet listener lỗi userId=%s", userId)
-                    return@addSnapshotListener
-                }
-                val walletDoc = snapshot?.documents?.firstOrNull() ?: return@addSnapshotListener
-                totalIncome = walletDoc.getDouble(KEY_TOTAL_INCOME) ?: 0.0
-                totalSpending = walletDoc.getDouble(KEY_TOTAL_SPENDING) ?: 0.0
-                monthlySpending = walletDoc.getDouble(monthlyField) ?: 0.0
-                emitSnapshot()
-            }
-
         val transactionRegistration = firestore.collection(COLLECTION_TRANSACTIONS)
             .whereEqualTo("user_id", userId)
             .addSnapshotListener { snapshot, error ->
@@ -181,14 +163,25 @@ class WalletFirestoreRepository @Inject constructor(
                     Timber.e(error, "observeHomeWalletSnapshot transaction listener lỗi userId=%s", userId)
                     return@addSnapshotListener
                 }
-                recentTransactions = snapshot
+                val allTransactions = snapshot
                     .toRecentTransactions()
                     .sortedByDescending { it.timeSortableKey() }
-                    .take(limit.toInt())
+
+                val expenseTransactions = allTransactions.filter { it.type.equals("expense", ignoreCase = true) }
+                val incomeTransactions = allTransactions.filter { it.type.equals("income", ignoreCase = true) }
+                val now = Calendar.getInstance()
+                val month = now.get(Calendar.MONTH) + 1
+                val year = now.get(Calendar.YEAR)
+
+                totalSpending = expenseTransactions.sumOf { it.amount.toDouble() }
+                totalIncome = incomeTransactions.sumOf { it.amount.toDouble() }
+                monthlySpending = expenseTransactions
+                    .filter { tx -> tx.isInMonth(month, year) }
+                    .sumOf { it.amount.toDouble() }
+                recentTransactions = allTransactions.take(limit.toInt())
                 emitSnapshot()
             }
         awaitClose {
-            walletRegistration.remove()
             transactionRegistration.remove()
         }
     }
@@ -251,6 +244,14 @@ class WalletFirestoreRepository @Inject constructor(
         val timeKey = time.ifBlank { "00:00" }
         return "$dateKey $timeKey"
     }
+
+    private fun RecentTransaction.isInMonth(month: Int, year: Int): Boolean {
+        if (date.length < 7) return false
+        val y = date.substring(0, 4).toIntOrNull() ?: return false
+        val m = date.substring(5, 7).toIntOrNull() ?: return false
+        return y == year && m == month
+    }
+
     companion object {
         private const val COLLECTION_WALLETS = "wallets"
         private const val COLLECTION_TRANSACTIONS = "transactions"

@@ -8,6 +8,7 @@ import com.proptit.mad.common.BaseViewModel
 import com.proptit.mad.domain.model.AppCategory
 import com.proptit.mad.domain.model.RecentTransaction
 import com.proptit.mad.domain.repository.CategoryRepository
+import com.proptit.mad.domain.repository.ReceiptDataRepository
 import com.proptit.mad.domain.repository.WalletRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -25,6 +26,7 @@ class TransactionListViewModel @Inject constructor(
     private val auth: FirebaseAuth,
     private val walletRepository: WalletRepository,
     private val categoryRepository: CategoryRepository,
+    private val receiptRepository: ReceiptDataRepository,
 ) : BaseViewModel() {
 
     private var observeTransactionsJob: Job? = null
@@ -55,6 +57,9 @@ class TransactionListViewModel @Inject constructor(
     private val _categoriesMap = MutableLiveData<Map<String, AppCategory>>(emptyMap())
     val categoriesMap: LiveData<Map<String, AppCategory>> = _categoriesMap
 
+    private val _deleteResult = MutableLiveData<Result<Unit>?>(null)
+    val deleteResult: LiveData<Result<Unit>?> = _deleteResult
+
     private val allTransactions = mutableListOf<RecentTransaction>()
     private var currentFilter = TransactionFilter()
 
@@ -77,6 +82,22 @@ class TransactionListViewModel @Inject constructor(
             type = type,
         )
         applyFilter()
+    }
+
+    fun deleteTransaction(transactionId: String) {
+        viewModelScope.launch {
+            runCatching {
+                receiptRepository.deleteTransaction(transactionId)
+            }.onSuccess {
+                _deleteResult.value = Result.success(Unit)
+            }.onFailure { throwable ->
+                _deleteResult.value = Result.failure(throwable)
+            }
+        }
+    }
+
+    fun clearDeleteResult() {
+        _deleteResult.value = null
     }
 
     private fun observeTransactions() {
@@ -176,7 +197,9 @@ class TransactionListViewModel @Inject constructor(
 
         fun matchType(txType: String): Boolean {
             if (type == OPTION_ALL) return true
-            return normalize(txType) == normalize(type)
+            val txTypeKey = normalizeTypeKey(txType)
+            val selectedTypeKey = normalizeTypeKey(type)
+            return txTypeKey == selectedTypeKey
         }
 
         fun matchKeyword(tx: RecentTransaction, categoryName: String): Boolean {
@@ -195,6 +218,14 @@ class TransactionListViewModel @Inject constructor(
         private fun normalize(input: String): String {
             val normalized = Normalizer.normalize(input.trim().lowercase(), Normalizer.Form.NFD)
             return normalized.replace("\\p{Mn}+".toRegex(), "")
+        }
+
+        private fun normalizeTypeKey(value: String): String {
+            return when (normalize(value)) {
+                "income", "thu nhap" -> "income"
+                "expense", "chi tieu" -> "expense"
+                else -> normalize(value)
+            }
         }
 
         private fun parseDate(value: String): Date? {
