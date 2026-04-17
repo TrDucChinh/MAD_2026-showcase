@@ -287,6 +287,49 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="18dp"
+                            android:text="@string/budget_selection_label"
+                            android:textColor="@color/neutral60"
+                            android:textSize="14sp" />
+
+                        <LinearLayout
+                            android:id="@+id/rowBudget"
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_ocr_row_item"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="budget"
+                                android:src="@drawable/ic_home_budget"
+                                app:tint="@color/home_nav_active" />
+
+                            <TextView
+                                android:id="@+id/tvSelectedBudget"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/budget_selection_tap_to_select"
+                                android:textColor="@color/home_text_muted"
+                                android:textSize="16sp" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="Chọn ngân sách"
+                                android:src="@drawable/ic_arrow_forward"
+                                app:tint="@color/home_text_muted" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
                             android:text="Ghi chú"
                             android:textColor="@color/neutral60"
                             android:textSize="14sp" />

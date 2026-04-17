@@ -15,6 +15,8 @@ data class SavedReceiptPreview(
     val imageUrl: String,
     val imageUri: String?,
     val primaryCategory: String,
+    val budgetId: String? = null,
+    val budgetName: String? = null,
     val receiptType: String,
     val categoryAllocations: List<ReceiptCategoryAllocation> = emptyList(),
     val note: String = "",

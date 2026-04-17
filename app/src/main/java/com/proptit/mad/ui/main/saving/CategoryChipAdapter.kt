@@ -3,6 +3,7 @@ package com.proptit.mad.ui.main.saving
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.TextView
+import android.text.TextUtils
 import androidx.recyclerview.widget.RecyclerView
 import com.proptit.mad.R
 import com.proptit.mad.domain.model.AppCategory
@@ -46,6 +47,10 @@ class CategoryChipAdapter(
             setPadding(dp(20), 0, dp(20), 0)
             gravity = Gravity.CENTER
             isSingleLine = true
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            minWidth = dp(72)
+            maxWidth = dp(170)
             textSize = 14f
         }
         return VH(chip)

@@ -4,7 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.setFragmentResultListener
 import androidx.navigation.fragment.findNavController
 import com.proptit.mad.R
 import com.proptit.mad.databinding.FragmentTransactionDetailBinding
@@ -17,6 +19,17 @@ import java.util.Locale
 class TransactionDetailFragment : Fragment() {
 
     private var binding: FragmentTransactionDetailBinding? = null
+    private var transactionId: String = ""
+    private var amount: Int = 0
+    private var type: String = ""
+    private var dateRaw: String = ""
+    private var timeRaw: String = ""
+    private var name: String = ""
+    private var category: String = ""
+    private var paymentMethod: String = ""
+    private var note: String = ""
+    private var merchant: String = ""
+    private var source: String = ""
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -29,22 +42,28 @@ class TransactionDetailFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        setupEditResultListener()
+        readArgs()
         bindData()
         setupListener()
     }
 
-    private fun bindData() {
+    private fun readArgs() {
         val args = requireArguments()
-        val amount = args.getInt(TransactionListFragment.ARG_AMOUNT, 0)
-        val type = args.getString(TransactionListFragment.ARG_TYPE).orEmpty()
-        val dateRaw = args.getString(TransactionListFragment.ARG_DATE).orEmpty()
-        val timeRaw = args.getString(TransactionListFragment.ARG_TIME).orEmpty()
-        val name = args.getString(TransactionListFragment.ARG_NAME).orEmpty()
-        val category = args.getString(TransactionListFragment.ARG_CATEGORY).orEmpty()
-        val paymentMethod = args.getString(TransactionListFragment.ARG_PAYMENT_METHOD).orEmpty()
-        val note = args.getString(TransactionListFragment.ARG_NOTE).orEmpty()
-        val merchant = args.getString(TransactionListFragment.ARG_MERCHANT).orEmpty()
-        val source = args.getString(TransactionListFragment.ARG_SOURCE).orEmpty()
+        transactionId = args.getString(TransactionListFragment.ARG_ID).orEmpty()
+        amount = args.getInt(TransactionListFragment.ARG_AMOUNT, 0)
+        type = args.getString(TransactionListFragment.ARG_TYPE).orEmpty()
+        dateRaw = args.getString(TransactionListFragment.ARG_DATE).orEmpty()
+        timeRaw = args.getString(TransactionListFragment.ARG_TIME).orEmpty()
+        name = args.getString(TransactionListFragment.ARG_NAME).orEmpty()
+        category = args.getString(TransactionListFragment.ARG_CATEGORY).orEmpty()
+        paymentMethod = args.getString(TransactionListFragment.ARG_PAYMENT_METHOD).orEmpty()
+        note = args.getString(TransactionListFragment.ARG_NOTE).orEmpty()
+        merchant = args.getString(TransactionListFragment.ARG_MERCHANT).orEmpty()
+        source = args.getString(TransactionListFragment.ARG_SOURCE).orEmpty()
+    }
+
+    private fun bindData() {
 
         val sign = if (type.equals("income", ignoreCase = true)) "+" else "-"
         val amountText = "$sign${NumberFormat.getNumberInstance(Locale("vi", "VN")).format(amount)} VND"
@@ -65,12 +84,44 @@ class TransactionDetailFragment : Fragment() {
             tvMerchant.text = merchant.ifBlank { getString(R.string.transaction_unknown) }
             tvSource.text = source.ifBlank { getString(R.string.transaction_unknown) }
             tvNote.text = note.ifBlank { getString(R.string.transaction_note_empty) }
+            layoutBottomActions.visibility = View.GONE
         }
     }
 
     private fun setupListener() {
         binding?.btnBack?.setOnSingleClickListener {
             findNavController().popBackStack()
+        }
+        binding?.btnEdit?.setOnSingleClickListener {
+            findNavController().navigate(
+                R.id.action_transactionDetailFragment_to_transactionEditFragment,
+                bundleOf(
+                    TransactionListFragment.ARG_ID to transactionId,
+                    TransactionListFragment.ARG_NAME to name,
+                    TransactionListFragment.ARG_AMOUNT to amount,
+                    TransactionListFragment.ARG_TYPE to type,
+                    TransactionListFragment.ARG_DATE to dateRaw,
+                    TransactionListFragment.ARG_TIME to timeRaw,
+                    TransactionListFragment.ARG_PAYMENT_METHOD to paymentMethod,
+                    TransactionListFragment.ARG_CATEGORY to category,
+                    TransactionListFragment.ARG_NOTE to note,
+                    TransactionListFragment.ARG_MERCHANT to merchant,
+                    TransactionListFragment.ARG_SOURCE to source,
+                )
+            )
+        }
+    }
+
+    private fun setupEditResultListener() {
+        setFragmentResultListener(TransactionEditFragment.EDIT_RESULT_KEY) { _, bundle ->
+            amount = bundle.getInt(TransactionListFragment.ARG_AMOUNT, amount)
+            dateRaw = bundle.getString(TransactionListFragment.ARG_DATE, dateRaw).orEmpty()
+            timeRaw = bundle.getString(TransactionListFragment.ARG_TIME, timeRaw).orEmpty()
+            paymentMethod = bundle.getString(TransactionListFragment.ARG_PAYMENT_METHOD, paymentMethod).orEmpty()
+            note = bundle.getString(TransactionListFragment.ARG_NOTE, note).orEmpty()
+            merchant = bundle.getString(TransactionListFragment.ARG_MERCHANT, merchant).orEmpty()
+            name = note.ifBlank { merchant.ifBlank { getString(R.string.transaction_default_name) } }
+            bindData()
         }
     }
 

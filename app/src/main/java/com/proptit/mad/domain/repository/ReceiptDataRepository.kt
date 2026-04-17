@@ -40,6 +40,8 @@ interface ReceiptDataRepository {
     suspend fun updateTransactionFields(
         transactionId: String,
         categoryId: String?,
+        budgetId: String?,
+        clearBudget: Boolean,
         date: String?,
         time: String?,
         amount: Int?,
