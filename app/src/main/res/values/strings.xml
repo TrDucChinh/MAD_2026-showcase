@@ -99,6 +99,7 @@
     <string name="transaction_type_income">Thu nhập</string>
     <string name="transaction_type_expense">Chi tiêu</string>
     <string name="transaction_unknown">Không rõ</string>
+    <string name="transaction_budget_none">Không chọn</string>
     <string name="transaction_note_empty">Không có ghi chú</string>
     <string name="transaction_default_name">Giao dịch</string>
     <string name="back_pressed_finish">Please press back again to quit</string>

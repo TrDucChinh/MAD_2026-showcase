@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import com.proptit.mad.R
 import com.proptit.mad.databinding.FragmentTransactionListBinding
+import com.proptit.mad.databinding.ItemTransactionBinding
 import com.proptit.mad.domain.model.AppCategory
 import com.proptit.mad.domain.model.RecentTransaction
 import com.proptit.mad.ultis.setOnSingleClickListener
@@ -133,11 +134,43 @@ class TransactionListFragment : Fragment() {
 
     private fun attachSwipeGesture() {
         val callback = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
+            private val maxActionWidthPx by lazy {
+                (resources.displayMetrics.density * 144f).toInt()
+            }
+
             override fun onMove(
                 recyclerView: RecyclerView,
                 viewHolder: RecyclerView.ViewHolder,
                 target: RecyclerView.ViewHolder,
             ): Boolean = false
+
+            override fun onChildDraw(
+                c: android.graphics.Canvas,
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                dX: Float,
+                dY: Float,
+                actionState: Int,
+                isCurrentlyActive: Boolean,
+            ) {
+                if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
+                    val itemView = viewHolder.itemView
+                    val binding = ItemTransactionBinding.bind(itemView)
+                    val actionWidth = binding.layoutActions.width
+                        .takeIf { it > 0 }
+                        ?: maxActionWidthPx
+                    val maxReveal = actionWidth.toFloat()
+
+                    val clampedDx = when {
+                        dX < 0f -> dX.coerceAtLeast(-maxReveal)
+                        dX > 0f -> dX.coerceAtMost(maxReveal)
+                        else -> 0f
+                    }
+                    super.onChildDraw(c, recyclerView, viewHolder, clampedDx, dY, actionState, isCurrentlyActive)
+                    return
+                }
+                super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+            }
 
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
                 val position = viewHolder.bindingAdapterPosition
@@ -155,7 +188,16 @@ class TransactionListFragment : Fragment() {
                 adapter.notifyItemChanged(position)
             }
 
-            override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float = 0.28f
+            override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float {
+                val itemView = viewHolder.itemView
+                val binding = ItemTransactionBinding.bind(itemView)
+                val actionWidth = binding.layoutActions.width
+                    .takeIf { it > 0 }
+                    ?: maxActionWidthPx
+                // Chỉ cần kéo khoảng 60% vùng action để snap mở, không cần vuốt quá dài.
+                return (actionWidth * 0.6f / itemView.width).coerceIn(0.12f, 0.35f)
+            }
+
             override fun getSwipeEscapeVelocity(defaultValue: Float): Float = defaultValue * 1.5f
             override fun getSwipeVelocityThreshold(defaultValue: Float): Float = defaultValue * 1.5f
         }
@@ -173,7 +215,9 @@ class TransactionListFragment : Fragment() {
                 ARG_DATE to transaction.date,
                 ARG_TIME to transaction.time,
                 ARG_PAYMENT_METHOD to transaction.paymentMethod,
+                ARG_CATEGORY_ID to transaction.categoryId,
                 ARG_CATEGORY to categoriesMap[transaction.categoryId.trim().lowercase()]?.name.orEmpty(),
+                ARG_BUDGET_ID to transaction.budgetId,
                 ARG_NOTE to transaction.note,
                 ARG_MERCHANT to transaction.merchant,
                 ARG_SOURCE to transaction.source,
@@ -262,7 +306,9 @@ class TransactionListFragment : Fragment() {
         const val ARG_DATE = "transaction_date"
         const val ARG_TIME = "transaction_time"
         const val ARG_PAYMENT_METHOD = "transaction_payment_method"
+        const val ARG_CATEGORY_ID = "transaction_category_id"
         const val ARG_CATEGORY = "transaction_category"
+        const val ARG_BUDGET_ID = "transaction_budget_id"
         const val ARG_NOTE = "transaction_note"
         const val ARG_MERCHANT = "transaction_merchant"
         const val ARG_SOURCE = "transaction_source"

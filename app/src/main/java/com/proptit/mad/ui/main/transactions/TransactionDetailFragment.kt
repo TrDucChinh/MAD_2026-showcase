@@ -25,7 +25,10 @@ class TransactionDetailFragment : Fragment() {
     private var dateRaw: String = ""
     private var timeRaw: String = ""
     private var name: String = ""
+    private var categoryId: String = ""
     private var category: String = ""
+    private var budgetId: String = ""
+    private var budgetName: String = ""
     private var paymentMethod: String = ""
     private var note: String = ""
     private var merchant: String = ""
@@ -56,7 +59,10 @@ class TransactionDetailFragment : Fragment() {
         dateRaw = args.getString(TransactionListFragment.ARG_DATE).orEmpty()
         timeRaw = args.getString(TransactionListFragment.ARG_TIME).orEmpty()
         name = args.getString(TransactionListFragment.ARG_NAME).orEmpty()
+        categoryId = args.getString(TransactionListFragment.ARG_CATEGORY_ID).orEmpty()
         category = args.getString(TransactionListFragment.ARG_CATEGORY).orEmpty()
+        budgetId = args.getString(TransactionListFragment.ARG_BUDGET_ID).orEmpty()
+        budgetName = args.getString(TransactionEditFragment.ARG_BUDGET_NAME).orEmpty()
         paymentMethod = args.getString(TransactionListFragment.ARG_PAYMENT_METHOD).orEmpty()
         note = args.getString(TransactionListFragment.ARG_NOTE).orEmpty()
         merchant = args.getString(TransactionListFragment.ARG_MERCHANT).orEmpty()
@@ -80,6 +86,9 @@ class TransactionDetailFragment : Fragment() {
             tvDate.text = dateRaw.ifBlank { getString(R.string.transaction_unknown) }
             tvTime.text = timeRaw.ifBlank { getString(R.string.transaction_unknown) }
             tvCategory.text = category.ifBlank { getString(R.string.transaction_unknown) }
+            tvBudget.text = budgetName.ifBlank {
+                budgetId.ifBlank { getString(R.string.transaction_budget_none) }
+            }
             tvWallet.text = paymentMethod.ifBlank { getString(R.string.transaction_unknown) }
             tvMerchant.text = merchant.ifBlank { getString(R.string.transaction_unknown) }
             tvSource.text = source.ifBlank { getString(R.string.transaction_unknown) }
@@ -103,7 +112,10 @@ class TransactionDetailFragment : Fragment() {
                     TransactionListFragment.ARG_DATE to dateRaw,
                     TransactionListFragment.ARG_TIME to timeRaw,
                     TransactionListFragment.ARG_PAYMENT_METHOD to paymentMethod,
+                    TransactionListFragment.ARG_CATEGORY_ID to categoryId,
                     TransactionListFragment.ARG_CATEGORY to category,
+                    TransactionListFragment.ARG_BUDGET_ID to budgetId,
+                    TransactionEditFragment.ARG_BUDGET_NAME to budgetName,
                     TransactionListFragment.ARG_NOTE to note,
                     TransactionListFragment.ARG_MERCHANT to merchant,
                     TransactionListFragment.ARG_SOURCE to source,
@@ -117,6 +129,8 @@ class TransactionDetailFragment : Fragment() {
             amount = bundle.getInt(TransactionListFragment.ARG_AMOUNT, amount)
             dateRaw = bundle.getString(TransactionListFragment.ARG_DATE, dateRaw).orEmpty()
             timeRaw = bundle.getString(TransactionListFragment.ARG_TIME, timeRaw).orEmpty()
+            budgetId = bundle.getString(TransactionListFragment.ARG_BUDGET_ID, budgetId).orEmpty()
+            budgetName = bundle.getString(TransactionEditFragment.ARG_BUDGET_NAME, budgetName).orEmpty()
             paymentMethod = bundle.getString(TransactionListFragment.ARG_PAYMENT_METHOD, paymentMethod).orEmpty()
             note = bundle.getString(TransactionListFragment.ARG_NOTE, note).orEmpty()
             merchant = bundle.getString(TransactionListFragment.ARG_MERCHANT, merchant).orEmpty()

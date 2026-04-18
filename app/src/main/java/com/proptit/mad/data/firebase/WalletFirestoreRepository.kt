@@ -122,6 +122,7 @@ class WalletFirestoreRepository @Inject constructor(
                     RecentTransaction(
                         id            = doc.getString("id").orEmpty(),
                         categoryId    = doc.getString("category_id").orEmpty(),
+                        budgetId      = doc.getString("budget_id").orEmpty(),
                         amount        = doc.getLong("amount")?.toInt()
                                      ?: doc.getDouble("amount")?.toInt()
                                      ?: 0,
@@ -226,6 +227,7 @@ class WalletFirestoreRepository @Inject constructor(
             RecentTransaction(
                 id = doc.getString("id").orEmpty(),
                 categoryId = doc.getString("category_id").orEmpty(),
+                budgetId = doc.getString("budget_id").orEmpty(),
                 amount = doc.getLong("amount")?.toInt()
                     ?: doc.getDouble("amount")?.toInt()
                     ?: 0,

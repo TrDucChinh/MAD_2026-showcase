@@ -480,40 +480,149 @@ class ReceiptRepository @Inject constructor(
         note: String?,
         paymentMethod: String?
     ) {
-        val updates = hashMapOf<String, Any>(
-            "updated_at" to Timestamp.now()
-        )
-        if (!categoryId.isNullOrBlank()) {
-            updates["category_id"] = categoryId
-        }
-        if (!budgetId.isNullOrBlank()) {
-            updates["budget_id"] = budgetId
-        } else if (clearBudget) {
-            updates["budget_id"] = FieldValue.delete()
-        }
-        if (!date.isNullOrBlank()) {
-            updates["date"] = date
-        }
-        if (!time.isNullOrBlank()) {
-            updates["time"] = time
-        }
-        if (amount != null && amount > 0) {
-            updates["amount"] = amount
-        }
-        if (!merchant.isNullOrBlank()) {
-            updates["merchant"] = merchant
-        }
-        if (note != null) {
-            updates["note"] = note
-        }
-        if (!paymentMethod.isNullOrBlank()) {
-            updates["payment_method"] = paymentMethod
-        }
-        db.collection("transactions").document(transactionId).update(updates).await()
+        val txRef = db.collection("transactions").document(transactionId)
+        db.runTransaction { trx ->
+            val txSnap = trx.get(txRef)
+            if (!txSnap.exists()) return@runTransaction null
+
+            val oldType = txSnap.getString("type").orEmpty().lowercase()
+            val oldAmount = txSnap.getLong("amount")?.toDouble()
+                ?: txSnap.getDouble("amount")
+                ?: 0.0
+            val oldBudgetId = txSnap.getString("budget_id").orEmpty()
+
+            val newAmount = amount?.takeIf { it > 0 }?.toDouble() ?: oldAmount
+            val newBudgetId = when {
+                !budgetId.isNullOrBlank() -> budgetId
+                clearBudget -> null
+                oldBudgetId.isNotBlank() -> oldBudgetId
+                else -> null
+            }
+
+            val updates = hashMapOf<String, Any>(
+                "updated_at" to Timestamp.now()
+            )
+            if (!categoryId.isNullOrBlank()) {
+                updates["category_id"] = categoryId
+            }
+            if (!budgetId.isNullOrBlank()) {
+                updates["budget_id"] = budgetId
+            } else if (clearBudget) {
+                updates["budget_id"] = FieldValue.delete()
+            }
+            if (!date.isNullOrBlank()) {
+                updates["date"] = date
+            }
+            if (!time.isNullOrBlank()) {
+                updates["time"] = time
+            }
+            if (amount != null && amount > 0) {
+                updates["amount"] = amount
+            }
+            if (!merchant.isNullOrBlank()) {
+                updates["merchant"] = merchant
+            }
+            if (note != null) {
+                updates["note"] = note
+            }
+            if (!paymentMethod.isNullOrBlank()) {
+                updates["payment_method"] = paymentMethod
+            }
+
+            if (oldType == "expense") {
+                val budgetChanged = oldBudgetId != (newBudgetId ?: "")
+                val amountChanged = oldAmount != newAmount
+                if (budgetChanged || amountChanged) {
+                    val budgetDeltas = linkedMapOf<String, Double>()
+                    if (oldBudgetId.isNotBlank() && oldAmount > 0.0) {
+                        budgetDeltas[oldBudgetId] = (budgetDeltas[oldBudgetId] ?: 0.0) - oldAmount
+                    }
+                    if (!newBudgetId.isNullOrBlank() && newAmount > 0.0) {
+                        budgetDeltas[newBudgetId] = (budgetDeltas[newBudgetId] ?: 0.0) + newAmount
+                    }
+
+                    budgetDeltas.forEach { (targetBudgetId, delta) ->
+                        if (delta == 0.0) return@forEach
+                        val budgetRef = db.collection(COLLECTION_BUDGETS).document(targetBudgetId)
+                        val budgetSnap = trx.get(budgetRef)
+                        if (!budgetSnap.exists()) return@forEach
+                        val usedAmount = budgetSnap.getDouble("used_amount") ?: 0.0
+                        val newUsedAmount = (usedAmount + delta).coerceAtLeast(0.0)
+                        trx.update(
+                            budgetRef,
+                            mapOf(
+                                "used_amount" to newUsedAmount,
+                                "updated_at" to Timestamp.now(),
+                            ),
+                        )
+                    }
+                }
+            }
+
+            if (updates.isNotEmpty()) {
+                trx.update(txRef, updates)
+            }
+            null
+        }.await()
     }
 
     override suspend fun deleteTransaction(transactionId: String) {
-        db.collection("transactions").document(transactionId).delete().await()
+        val txRef = db.collection("transactions").document(transactionId)
+        db.runTransaction { trx ->
+            val txSnap = trx.get(txRef)
+            if (!txSnap.exists()) return@runTransaction null
+
+            val type = txSnap.getString("type").orEmpty().lowercase()
+            val amount = txSnap.getLong("amount")?.toDouble()
+                ?: txSnap.getDouble("amount")
+                ?: 0.0
+            val budgetId = txSnap.getString("budget_id").orEmpty()
+            val walletId = txSnap.getString("wallet_id").orEmpty()
+            val date = txSnap.getString("date").orEmpty()
+
+            if (type == "expense" && budgetId.isNotBlank() && amount > 0.0) {
+                val budgetRef = db.collection(COLLECTION_BUDGETS).document(budgetId)
+                val budgetSnap = trx.get(budgetRef)
+                if (budgetSnap.exists()) {
+                    val usedAmount = budgetSnap.getDouble("used_amount") ?: 0.0
+                    val newUsedAmount = (usedAmount - amount).coerceAtLeast(0.0)
+                    trx.update(
+                        budgetRef,
+                        mapOf(
+                            "used_amount" to newUsedAmount,
+                            "updated_at" to Timestamp.now(),
+                        ),
+                    )
+                }
+            }
+
+            if (walletId.isNotBlank() && amount > 0.0) {
+                val walletRef = db.collection(COLLECTION_WALLETS).document(walletId)
+                when (type) {
+                    "expense" -> {
+                        val updates = hashMapOf<String, Any>(
+                            "total_spending" to FieldValue.increment(-amount),
+                        )
+                        monthKeyFromDate(date)?.let { monthKey ->
+                            updates["monthly_spending_$monthKey"] = FieldValue.increment(-amount)
+                        }
+                        trx.update(walletRef, updates)
+                    }
+                    "income" -> {
+                        trx.update(
+                            walletRef,
+                            mapOf(
+                                "total_income" to FieldValue.increment(-amount),
+                                "balance" to FieldValue.increment(-amount),
+                            ),
+                        )
+                    }
+                }
+            }
+
+            trx.delete(txRef)
+            null
+        }.await()
     }
 
     /**
