@@ -1,7 +1,6 @@
 package com.proptit.mad.ui.main.inputmethod
 
 import android.graphics.Typeface
-import android.text.TextUtils
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.TypedValue
@@ -58,7 +57,6 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
     private var selectedCategoryChip: TextView? = null
     private var selectedCategoryId: String = ""
     private var loadedCategories: List<AppCategory> = emptyList()
-    private var selectedTransactionType: String = "expense"
     private var selectedBudgetId: String? = null
     private var selectedBudgetName: String? = null
 
@@ -76,12 +74,11 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
             etTransactionName.setText(getString(R.string.manual_demo_transaction))
             etAmount.setText(getString(R.string.manual_demo_amount))
             etAmount.enableThousandsSeparator()
-            updateTransactionTypeLabel()
             refreshMonthLabel()
             rebuildDateStrip()
             cardAiSuggestions.visibility = View.GONE
         }
-        loadCategoriesFromFirestore(forceRefresh = true)
+        loadCategoriesFromFirestore()
     }
 
     override fun onResume() {
@@ -113,49 +110,11 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                 refreshMonthLabel()
                 rebuildDateStrip()
             }
-            cardTransactionType.setOnSingleClickListener { showTransactionTypeDialog() }
-            tvTransactionType.setOnSingleClickListener { showTransactionTypeDialog() }
-            ivTransactionTypeDropdown.setOnSingleClickListener { showTransactionTypeDialog() }
             btnAddCategory.setOnSingleClickListener { openAddCategorySheet() }
-            cardBudgetSelection.setOnSingleClickListener {
-                if (selectedTransactionType != "expense") {
-                    Toast.makeText(requireContext(), "Ngân sách chỉ áp dụng cho giao dịch chi tiêu", Toast.LENGTH_SHORT).show()
-                    return@setOnSingleClickListener
-                }
-                showBudgetSelectionSheet()
-            }
+            cardBudgetSelection.setOnSingleClickListener { showBudgetSelectionSheet() }
             btnSubmit.setOnSingleClickListener { submitTransaction() }
             setupAutoCategorySuggestionWatcher()
         }
-    }
-
-    private fun FragmentManualInputBinding.updateTransactionTypeLabel() {
-        tvTransactionType.text = if (selectedTransactionType == "income") {
-            getString(R.string.transaction_type_income)
-        } else {
-            getString(R.string.transaction_type_expense)
-        }
-    }
-
-    private fun showTransactionTypeDialog() {
-        val sheet = CategoryTypeDialogFragment()
-        sheet.selectedType = if (selectedTransactionType == "income") {
-            getString(R.string.add_category_type_income)
-        } else {
-            getString(R.string.add_category_type_expense)
-        }
-        sheet.onTypeSelected = { selectedLabel ->
-            val nextType = if (selectedLabel == getString(R.string.add_category_type_income)) "income" else "expense"
-            if (nextType != selectedTransactionType) {
-                selectedTransactionType = nextType
-                binding?.apply {
-                    updateTransactionTypeLabel()
-                    clearSelectedBudget()
-                }
-                loadCategoriesFromFirestore(forceRefresh = true)
-            }
-        }
-        sheet.show(parentFragmentManager)
     }
 
     private fun FragmentManualInputBinding.setupAutoCategorySuggestionWatcher() {
@@ -222,7 +181,6 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                     )
-                    lp.flexShrink = 0f
                     lp.setMargins(0, dp(6), dp(8), 0)
                     chip.layoutParams = lp
                     b.flexAiSuggestionChips.addView(chip)
@@ -253,11 +211,6 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
-            isSingleLine = true
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            minWidth = dp(72)
-            maxWidth = dp(170)
             setPadding(dp(14), dp(8), dp(14), dp(8))
             setBackgroundResource(R.drawable.bg_manual_category_chip_unselected)
             setTextColor(requireContext().getColor(R.color.home_nav_active))
@@ -326,12 +279,9 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
             tag = category.id
             isSingleLine = true
             maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
-            minWidth = dp(72)
-            maxWidth = dp(170)
             setPadding(dp(16), dp(10), dp(16), dp(10))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginEnd = dp(10)
@@ -363,18 +313,13 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
 
     private fun FragmentManualInputBinding.openAddCategorySheet() {
         val sheet = AddCategoryBottomSheet()
-        sheet.defaultTypeLabel = if (selectedTransactionType == "income") {
-            getString(R.string.add_category_type_income)
-        } else {
-            getString(R.string.add_category_type_expense)
-        }
         sheet.onAdd = { name, type ->
             val uid = firebaseAuth.currentUser?.uid.orEmpty()
             if (uid.isBlank()) {
                 Toast.makeText(requireContext(), R.string.auth_error_generic, Toast.LENGTH_SHORT).show()
             } else {
                 lifecycleScope.launch {
-                    val created = categoryRepository.createCategory(uid, name, selectedTransactionType)
+                    val created = categoryRepository.createCategory(uid, name, type)
                     if (created == null) {
                         Toast.makeText(requireContext(), R.string.change_pwd_error_generic, Toast.LENGTH_SHORT).show()
                         return@launch
@@ -426,14 +371,7 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
         sheet.show(childFragmentManager, com.proptit.mad.ui.widget.BudgetSelectionBottomSheet::class.java.simpleName)
     }
 
-    private fun FragmentManualInputBinding.clearSelectedBudget() {
-        selectedBudgetId = null
-        selectedBudgetName = null
-        tvSelectedBudget.text = getString(R.string.budget_selection_tap_to_select)
-        tvSelectedBudget.setTextColor(requireContext().getColor(R.color.home_text_muted))
-    }
-
-    private fun loadCategoriesFromFirestore(forceRefresh: Boolean = false) {
+    private fun loadCategoriesFromFirestore() {
         val uid = firebaseAuth.currentUser?.uid.orEmpty()
         if (uid.isBlank()) return
         lifecycleScope.launch {
@@ -442,18 +380,12 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                 .onFailure {
                     isAutoCategoryEnabled = false
                 }
-            val categories = categoryRepository.getCategoriesForUser(uid, type = selectedTransactionType)
+            val categories = categoryRepository.getCategoriesForUser(uid, type = "expense")
             loadedCategories = categories
+            if (categories.isEmpty()) return@launch
             val addButton = binding?.btnAddCategory
             binding?.llCategoryRow?.removeAllViews()
             addButton?.let { binding?.llCategoryRow?.addView(it) }
-            selectedCategoryChip = null
-            selectedCategoryId = ""
-            aiSuggestedCategoryId = null
-            if (categories.isEmpty()) {
-                hideAiSuggestionCard()
-                return@launch
-            }
             categories.forEachIndexed { index, category ->
                 val chip = createCategoryChip(category, selected = index == 0)
                 binding?.llCategoryRow?.addView(chip)
@@ -525,9 +457,9 @@ class ManualInputFragment : BaseFragmentNotRequireVM<FragmentManualInputBinding>
                     userId = uid,
                     walletId = walletId,
                     categoryId = category,
-                    budgetId = if (selectedTransactionType == "expense") budgetId else null,
+                    budgetId = budgetId,
                     amount = amount.toInt(),
-                    type = selectedTransactionType,
+                    type = "expense",
                     date = dateStr,
                     time = timeStr,
                     paymentMethod = "Tiền mặt",

@@ -8,6 +8,7 @@ import com.cloudinary.android.callback.UploadCallback
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Transaction
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -132,19 +133,15 @@ class ReceiptRepository @Inject constructor(
 
     override suspend fun resolveWalletId(userId: String): String {
         return try {
-            // Bước 1: lấy wallet_id từ document user và chỉ dùng khi document wallet thực sự tồn tại.
+            // Bước 1: lấy wallet_id từ document user
             val userSnapshot = db.collection(COLLECTION_USERS).document(userId).get().await()
-            val walletCandidates = listOf(
+            val fromUserDoc = listOf(
                 userSnapshot.getString("default_wallet_id"),
                 userSnapshot.getString("wallet_id"),
                 userSnapshot.getString("defaultWalletId"),
                 userSnapshot.getString("walletId"),
-            ).filterNotNull().filter { it.isNotBlank() }
-
-            val validWalletFromUserDoc = walletCandidates.firstOrNull { candidateId ->
-                db.collection(COLLECTION_WALLETS).document(candidateId).get().await().exists()
-            }
-            if (validWalletFromUserDoc != null) return validWalletFromUserDoc
+            ).firstOrNull { !it.isNullOrBlank() }
+            if (fromUserDoc != null) return fromUserDoc
 
             // Bước 2: tìm trong collection wallets
             val existingWallet = db.collection(COLLECTION_WALLETS)
@@ -154,15 +151,7 @@ class ReceiptRepository @Inject constructor(
                 .await()
                 .documents
                 .firstOrNull()
-            if (existingWallet != null) {
-                // Đồng bộ lại users/{uid}.default_wallet_id để các lần lưu sau không bị lệch.
-                runCatching {
-                    db.collection(COLLECTION_USERS).document(userId)
-                        .set(mapOf("default_wallet_id" to existingWallet.id), com.google.firebase.firestore.SetOptions.merge())
-                        .await()
-                }
-                return existingWallet.id
-            }
+            if (existingWallet != null) return existingWallet.id
 
             // Bước 3: không có wallet nào — tự tạo "Ví của tôi" mặc định
             val newWalletId = UUID.randomUUID().toString()
@@ -184,16 +173,9 @@ class ReceiptRepository @Inject constructor(
             Timber.d("resolveWalletId: đã tạo wallet mới walletId=%s cho userId=%s", newWalletId, userId)
             newWalletId
         } catch (e: Exception) {
-            Timber.w(e, "resolveWalletId: lỗi khi resolve, fallback query theo user_id")
-            db.collection(COLLECTION_WALLETS)
-                .whereEqualTo("user_id", userId)
-                .limit(1)
-                .get()
-                .await()
-                .documents
-                .firstOrNull()
-                ?.id
-                .orEmpty()
+            Timber.w(e, "resolveWalletId: lỗi khi resolve, fallback sang UUID mới")
+            // Fallback an toàn: tạo ID độc lập không gây crash
+            UUID.randomUUID().toString()
         }
     }
 
@@ -273,18 +255,9 @@ class ReceiptRepository @Inject constructor(
         val alertPayload = applyBudgetUsageAndBuildAlert(tx.copy(budgetId = effectiveBudgetId), txId)
 
         // Cập nhật các counter trên wallet document (atomic, không cần đọc trước)
-        if (tx.walletId.isNotBlank() || tx.userId.isNotBlank()) {
+        if (tx.walletId.isNotBlank()) {
             try {
-                var walletIdToUpdate = tx.walletId
-                if (walletIdToUpdate.isBlank()) {
-                    walletIdToUpdate = resolveWalletId(tx.userId)
-                }
-                if (walletIdToUpdate.isBlank()) {
-                    Timber.w("saveTransaction: không resolve được walletId để cập nhật counter")
-                    return txId
-                }
-
-                var walletRef = db.collection(COLLECTION_WALLETS).document(walletIdToUpdate)
+                val walletRef = db.collection(COLLECTION_WALLETS).document(tx.walletId)
                 val updates = hashMapOf<String, Any>()
 
                 when (tx.type) {
@@ -303,18 +276,10 @@ class ReceiptRepository @Inject constructor(
                 }
 
                 if (updates.isNotEmpty()) {
-                    runCatching { walletRef.update(updates).await() }
-                        .recoverCatching {
-                            // Nếu wallet_id từ transaction không hợp lệ thì retry với wallet resolve theo user.
-                            val fallbackWalletId = resolveWalletId(tx.userId)
-                            if (fallbackWalletId.isBlank()) throw it
-                            walletRef = db.collection(COLLECTION_WALLETS).document(fallbackWalletId)
-                            walletRef.update(updates).await()
-                        }
-                        .getOrThrow()
+                    walletRef.update(updates).await()
                     Timber.d(
                         "saveTransaction: wallet updated type=%s amount=%d walletId=%s",
-                        tx.type, tx.amount, walletRef.id
+                        tx.type, tx.amount, tx.walletId
                     )
                 }
             } catch (e: Exception) {
@@ -473,30 +438,55 @@ class ReceiptRepository @Inject constructor(
         categoryId: String?,
         budgetId: String?,
         clearBudget: Boolean,
-        date: String?,
-        time: String?,
+        date: String? ,
+        time: String? ,
         amount: Int?,
-        merchant: String?,
-        note: String?,
+        merchant: String? ,
+        note: String? ,
         paymentMethod: String?
     ) {
-        val txRef = db.collection("transactions").document(transactionId)
+        val transactionRef = db.collection("transactions").document(transactionId)
         db.runTransaction { trx ->
-            val txSnap = trx.get(txRef)
-            if (!txSnap.exists()) return@runTransaction null
+            val txSnap = trx.get(transactionRef)
+            if (!txSnap.exists()) return@runTransaction
 
-            val oldType = txSnap.getString("type").orEmpty().lowercase()
-            val oldAmount = txSnap.getLong("amount")?.toDouble()
-                ?: txSnap.getDouble("amount")
-                ?: 0.0
+            val oldType = txSnap.getString("type").orEmpty()
             val oldBudgetId = txSnap.getString("budget_id").orEmpty()
+            val oldAmount = txSnap.getDouble("amount")
+                ?: txSnap.getLong("amount")?.toDouble()
+                ?: 0.0
 
             val newAmount = amount?.takeIf { it > 0 }?.toDouble() ?: oldAmount
             val newBudgetId = when {
                 !budgetId.isNullOrBlank() -> budgetId
-                clearBudget -> null
-                oldBudgetId.isNotBlank() -> oldBudgetId
-                else -> null
+                clearBudget -> ""
+                else -> oldBudgetId
+            }
+
+            if (oldType.equals("expense", ignoreCase = true)) {
+                val oldHasBudget = oldBudgetId.isNotBlank()
+                val newHasBudget = newBudgetId.isNotBlank()
+                when {
+                    oldHasBudget && newHasBudget && oldBudgetId == newBudgetId -> {
+                        val delta = newAmount - oldAmount
+                        if (delta != 0.0) {
+                            applyBudgetUsedAmountDelta(trx, oldBudgetId, delta)
+                        }
+                    }
+
+                    oldHasBudget && newHasBudget && oldBudgetId != newBudgetId -> {
+                        applyBudgetUsedAmountDelta(trx, oldBudgetId, -oldAmount)
+                        applyBudgetUsedAmountDelta(trx, newBudgetId, newAmount)
+                    }
+
+                    oldHasBudget && !newHasBudget -> {
+                        applyBudgetUsedAmountDelta(trx, oldBudgetId, -oldAmount)
+                    }
+
+                    !oldHasBudget && newHasBudget -> {
+                        applyBudgetUsedAmountDelta(trx, newBudgetId, newAmount)
+                    }
+                }
             }
 
             val updates = hashMapOf<String, Any>(
@@ -528,57 +518,44 @@ class ReceiptRepository @Inject constructor(
             if (!paymentMethod.isNullOrBlank()) {
                 updates["payment_method"] = paymentMethod
             }
-
-            if (oldType == "expense") {
-                val budgetChanged = oldBudgetId != (newBudgetId ?: "")
-                val amountChanged = oldAmount != newAmount
-                if (budgetChanged || amountChanged) {
-                    val budgetDeltas = linkedMapOf<String, Double>()
-                    if (oldBudgetId.isNotBlank() && oldAmount > 0.0) {
-                        budgetDeltas[oldBudgetId] = (budgetDeltas[oldBudgetId] ?: 0.0) - oldAmount
-                    }
-                    if (!newBudgetId.isNullOrBlank() && newAmount > 0.0) {
-                        budgetDeltas[newBudgetId] = (budgetDeltas[newBudgetId] ?: 0.0) + newAmount
-                    }
-
-                    budgetDeltas.forEach { (targetBudgetId, delta) ->
-                        if (delta == 0.0) return@forEach
-                        val budgetRef = db.collection(COLLECTION_BUDGETS).document(targetBudgetId)
-                        val budgetSnap = trx.get(budgetRef)
-                        if (!budgetSnap.exists()) return@forEach
-                        val usedAmount = budgetSnap.getDouble("used_amount") ?: 0.0
-                        val newUsedAmount = (usedAmount + delta).coerceAtLeast(0.0)
-                        trx.update(
-                            budgetRef,
-                            mapOf(
-                                "used_amount" to newUsedAmount,
-                                "updated_at" to Timestamp.now(),
-                            ),
-                        )
-                    }
-                }
-            }
-
-            if (updates.isNotEmpty()) {
-                trx.update(txRef, updates)
-            }
-            null
+            trx.update(transactionRef, updates)
         }.await()
     }
 
-    override suspend fun deleteTransaction(transactionId: String) {
-        val txRef = db.collection("transactions").document(transactionId)
-        db.runTransaction { trx ->
-            val txSnap = trx.get(txRef)
-            if (!txSnap.exists()) return@runTransaction null
+    private fun applyBudgetUsedAmountDelta(
+        trx: Transaction,
+        budgetId: String,
+        delta: Double,
+    ) {
+        if (budgetId.isBlank() || delta == 0.0) return
+        val budgetRef = db.collection(COLLECTION_BUDGETS).document(budgetId)
+        val budgetSnap = trx.get(budgetRef)
+        if (!budgetSnap.exists()) return
 
-            val type = txSnap.getString("type").orEmpty().lowercase()
-            val amount = txSnap.getLong("amount")?.toDouble()
-                ?: txSnap.getDouble("amount")
-                ?: 0.0
+        val currentUsedAmount = budgetSnap.getDouble("used_amount") ?: 0.0
+        val newUsedAmount = (currentUsedAmount + delta).coerceAtLeast(0.0)
+        trx.update(
+            budgetRef,
+            mapOf(
+                "used_amount" to newUsedAmount,
+                "updated_at" to Timestamp.now(),
+            ),
+        )
+    }
+
+    override suspend fun deleteTransaction(transactionId: String) {
+        val transactionRef = db.collection("transactions").document(transactionId)
+        db.runTransaction { trx ->
+            val txSnap = trx.get(transactionRef)
+            if (!txSnap.exists()) return@runTransaction
+
+            val type = txSnap.getString("type").orEmpty()
             val budgetId = txSnap.getString("budget_id").orEmpty()
             val walletId = txSnap.getString("wallet_id").orEmpty()
             val date = txSnap.getString("date").orEmpty()
+            val amount = txSnap.getDouble("amount")
+                ?: txSnap.getLong("amount")?.toDouble()
+                ?: 0.0
 
             if (type == "expense" && budgetId.isNotBlank() && amount > 0.0) {
                 val budgetRef = db.collection(COLLECTION_BUDGETS).document(budgetId)
@@ -598,30 +575,28 @@ class ReceiptRepository @Inject constructor(
 
             if (walletId.isNotBlank() && amount > 0.0) {
                 val walletRef = db.collection(COLLECTION_WALLETS).document(walletId)
+                val walletUpdates = hashMapOf<String, Any>()
                 when (type) {
                     "expense" -> {
-                        val updates = hashMapOf<String, Any>(
-                            "total_spending" to FieldValue.increment(-amount),
-                        )
-                        monthKeyFromDate(date)?.let { monthKey ->
-                            updates["monthly_spending_$monthKey"] = FieldValue.increment(-amount)
+                        walletUpdates["total_spending"] = FieldValue.increment(-amount)
+                        val monthKey = monthKeyFromDate(date)
+                        if (monthKey != null) {
+                            walletUpdates["monthly_spending_$monthKey"] = FieldValue.increment(-amount)
                         }
-                        trx.update(walletRef, updates)
                     }
+
                     "income" -> {
-                        trx.update(
-                            walletRef,
-                            mapOf(
-                                "total_income" to FieldValue.increment(-amount),
-                                "balance" to FieldValue.increment(-amount),
-                            ),
-                        )
+                        walletUpdates["total_income"] = FieldValue.increment(-amount)
+                        walletUpdates["balance"] = FieldValue.increment(-amount)
                     }
+                }
+
+                if (walletUpdates.isNotEmpty()) {
+                    trx.update(walletRef, walletUpdates)
                 }
             }
 
-            trx.delete(txRef)
-            null
+            trx.delete(transactionRef)
         }.await()
     }
 

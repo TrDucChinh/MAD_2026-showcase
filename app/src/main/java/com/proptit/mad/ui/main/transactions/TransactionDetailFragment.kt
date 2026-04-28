@@ -8,6 +8,7 @@ import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResultListener
 import androidx.navigation.fragment.findNavController
+import com.google.firebase.firestore.FirebaseFirestore
 import com.proptit.mad.R
 import com.proptit.mad.databinding.FragmentTransactionDetailBinding
 import com.proptit.mad.ultis.setOnSingleClickListener
@@ -48,6 +49,7 @@ class TransactionDetailFragment : Fragment() {
         setupEditResultListener()
         readArgs()
         bindData()
+        loadBudgetNameIfNeeded()
         setupListener()
     }
 
@@ -86,15 +88,28 @@ class TransactionDetailFragment : Fragment() {
             tvDate.text = dateRaw.ifBlank { getString(R.string.transaction_unknown) }
             tvTime.text = timeRaw.ifBlank { getString(R.string.transaction_unknown) }
             tvCategory.text = category.ifBlank { getString(R.string.transaction_unknown) }
-            tvBudget.text = budgetName.ifBlank {
-                budgetId.ifBlank { getString(R.string.transaction_budget_none) }
-            }
+            tvBudget.text = budgetName.ifBlank { getString(R.string.transaction_budget_none) }
             tvWallet.text = paymentMethod.ifBlank { getString(R.string.transaction_unknown) }
             tvMerchant.text = merchant.ifBlank { getString(R.string.transaction_unknown) }
             tvSource.text = source.ifBlank { getString(R.string.transaction_unknown) }
             tvNote.text = note.ifBlank { getString(R.string.transaction_note_empty) }
             layoutBottomActions.visibility = View.GONE
         }
+    }
+
+    private fun loadBudgetNameIfNeeded() {
+        if (budgetId.isBlank() || budgetName.isNotBlank()) return
+        FirebaseFirestore.getInstance()
+            .collection("budgets")
+            .document(budgetId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val resolvedName = snapshot.getString("budget_name").orEmpty().trim()
+                if (resolvedName.isNotBlank()) {
+                    budgetName = resolvedName
+                    bindData()
+                }
+            }
     }
 
     private fun setupListener() {
