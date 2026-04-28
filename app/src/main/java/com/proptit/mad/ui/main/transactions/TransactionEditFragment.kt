@@ -14,14 +14,18 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResult
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.android.material.snackbar.Snackbar
 import com.proptit.mad.R
 import com.proptit.mad.databinding.FragmentTransactionDetailBinding
 import com.proptit.mad.domain.repository.ReceiptDataRepository
+import com.proptit.mad.ui.widget.BudgetSelectionBottomSheet
 import com.proptit.mad.ultis.setOnSingleClickListener
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -36,6 +40,12 @@ class TransactionEditFragment : Fragment() {
     @Inject
     lateinit var receiptRepository: ReceiptDataRepository
 
+    @Inject
+    lateinit var auth: FirebaseAuth
+
+    @Inject
+    lateinit var firestore: FirebaseFirestore
+
     private var binding: FragmentTransactionDetailBinding? = null
 
     private var transactionId: String = ""
@@ -43,7 +53,11 @@ class TransactionEditFragment : Fragment() {
     private var type: String = ""
     private var dateRaw: String = ""
     private var timeRaw: String = ""
+    private var categoryId: String = ""
     private var category: String = ""
+    private var budgetId: String = ""
+    private var budgetName: String = ""
+    private var budgetSelectionChanged: Boolean = false
     private var paymentMethod: String = ""
     private var note: String = ""
     private var merchant: String = ""
@@ -72,11 +86,18 @@ class TransactionEditFragment : Fragment() {
         type = args.getString(TransactionListFragment.ARG_TYPE).orEmpty()
         dateRaw = args.getString(TransactionListFragment.ARG_DATE).orEmpty()
         timeRaw = args.getString(TransactionListFragment.ARG_TIME).orEmpty()
+        categoryId = args.getString(TransactionListFragment.ARG_CATEGORY_ID).orEmpty()
         category = args.getString(TransactionListFragment.ARG_CATEGORY).orEmpty()
+        budgetId = args.getString(TransactionListFragment.ARG_BUDGET_ID).orEmpty()
+        budgetName = args.getString(ARG_BUDGET_NAME).orEmpty()
         paymentMethod = args.getString(TransactionListFragment.ARG_PAYMENT_METHOD).orEmpty()
         note = args.getString(TransactionListFragment.ARG_NOTE).orEmpty()
         merchant = args.getString(TransactionListFragment.ARG_MERCHANT).orEmpty()
         source = args.getString(TransactionListFragment.ARG_SOURCE).orEmpty()
+
+        if (budgetId.isNotBlank() && budgetName.isBlank()) {
+            loadBudgetNameById(budgetId)
+        }
     }
 
     private fun bindData() {
@@ -96,6 +117,9 @@ class TransactionEditFragment : Fragment() {
             tvDate.text = dateRaw.ifBlank { getString(R.string.transaction_unknown) }
             tvTime.text = timeRaw.ifBlank { getString(R.string.transaction_unknown) }
             tvCategory.text = category.ifBlank { getString(R.string.transaction_unknown) }
+            tvBudget.text = budgetName.ifBlank {
+                budgetId.ifBlank { getString(R.string.transaction_budget_none) }
+            }
             tvWallet.text = paymentMethod.ifBlank { getString(R.string.transaction_unknown) }
             tvMerchant.text = merchant.ifBlank { getString(R.string.transaction_unknown) }
             tvSource.text = source.ifBlank { getString(R.string.transaction_unknown) }
@@ -120,9 +144,59 @@ class TransactionEditFragment : Fragment() {
         binding?.tvAmount?.setOnClickListener { showAmountDialog() }
         binding?.tvDate?.setOnClickListener { showDatePickerDialog() }
         binding?.tvTime?.setOnClickListener { showTimePickerDialog() }
+        binding?.tvBudget?.setOnClickListener { showBudgetSelection() }
         binding?.tvWallet?.setOnClickListener { showPaymentMethodDialog() }
         binding?.tvMerchant?.setOnClickListener { showMerchantDialog() }
         binding?.tvNote?.setOnClickListener { showNoteDialog() }
+    }
+
+    private fun showBudgetSelection() {
+        if (!type.equals("expense", ignoreCase = true)) {
+            showSnackbar("Chỉ giao dịch chi tiêu mới gắn ngân sách")
+            return
+        }
+        val uid = auth.currentUser?.uid.orEmpty()
+        if (uid.isBlank()) {
+            showSnackbar(getString(R.string.auth_error_generic))
+            return
+        }
+        if (categoryId.isBlank()) {
+            showSnackbar("Giao dịch chưa có danh mục hợp lệ")
+            return
+        }
+        val sheet = BudgetSelectionBottomSheet().apply {
+            userId = uid
+            categoryId = this@TransactionEditFragment.categoryId
+            dateIso = dateRaw
+            onBudgetSelected = { option ->
+                budgetId = option.id
+                budgetName = option.budgetName
+                budgetSelectionChanged = true
+                bindData()
+            }
+            onNoBudgetSelected = {
+                budgetId = ""
+                budgetName = ""
+                budgetSelectionChanged = true
+                bindData()
+            }
+        }
+        sheet.show(childFragmentManager, BudgetSelectionBottomSheet::class.java.simpleName)
+    }
+
+    private fun loadBudgetNameById(targetBudgetId: String) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    firestore.collection("budgets").document(targetBudgetId).get().await()
+                }
+            }.onSuccess { snapshot ->
+                if (snapshot.exists()) {
+                    budgetName = snapshot.getString("budget_name").orEmpty()
+                    bindData()
+                }
+            }
+        }
     }
 
     private fun showAmountDialog() {
@@ -220,8 +294,8 @@ class TransactionEditFragment : Fragment() {
                     receiptRepository.updateTransactionFields(
                         transactionId = transactionId,
                         categoryId = null,
-                        budgetId = null,
-                        clearBudget = false,
+                        budgetId = budgetId.takeIf { it.isNotBlank() },
+                        clearBudget = budgetSelectionChanged && budgetId.isBlank(),
                         date = dateRaw,
                         time = timeRaw,
                         amount = amount,
@@ -237,6 +311,8 @@ class TransactionEditFragment : Fragment() {
                         TransactionListFragment.ARG_AMOUNT to amount,
                         TransactionListFragment.ARG_DATE to dateRaw,
                         TransactionListFragment.ARG_TIME to timeRaw,
+                        TransactionListFragment.ARG_BUDGET_ID to budgetId,
+                        ARG_BUDGET_NAME to budgetName,
                         TransactionListFragment.ARG_PAYMENT_METHOD to paymentMethod,
                         TransactionListFragment.ARG_NOTE to note,
                         TransactionListFragment.ARG_MERCHANT to merchant,
@@ -301,5 +377,6 @@ class TransactionEditFragment : Fragment() {
 
     companion object {
         const val EDIT_RESULT_KEY = "transaction_edit_result"
+        const val ARG_BUDGET_NAME = "transaction_budget_name"
     }
 }

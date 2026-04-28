@@ -7,6 +7,7 @@ import androidx.annotation.DrawableRes
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.proptit.mad.R
 import com.proptit.mad.databinding.ItemTransactionBinding
 
 data class TransactionItemUi(
@@ -93,6 +94,7 @@ class TransactionItemAdapter(
             binding.tvPayment.text = item.paymentMethod
             binding.ivCategory.setImageResource(item.iconRes)
 
+
             if (isOpen) {
                 binding.layoutActions.visibility = View.VISIBLE
                 val actionWidth = binding.layoutActions.width
@@ -113,6 +115,11 @@ class TransactionItemAdapter(
             }
             binding.btnEdit.setOnClickListener { onEditClick?.invoke(item) }
             binding.btnDelete.setOnClickListener { onDeleteClick?.invoke(item) }
+            if (item.amountSigned.getOrNull(0) == '-') {
+                binding.tvAmount.setTextColor(binding.root.context.getColor(R.color.data_visual_red_1))
+            }else{
+                binding.tvAmount.setTextColor(binding.root.context.getColor(R.color.data_visual_green_1))
+            }
         }
     }
 }
