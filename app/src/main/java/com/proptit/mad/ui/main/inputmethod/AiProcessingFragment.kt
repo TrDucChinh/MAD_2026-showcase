@@ -13,21 +13,51 @@ import com.proptit.mad.common.fragment.BaseFragment
 import com.proptit.mad.databinding.FragmentAiProcessingBinding
 import dagger.hilt.android.AndroidEntryPoint
 
+/**
+ * Fragment màn hình chờ xử lý AI sau khi ghi âm.
+ *
+ * ## Vai trò:
+ * - Hiển thị animation "đang xử lý" trong [PROCESSING_DELAY_MS] ms
+ * - Trong thời gian đó, kiểm tra xem [VoiceAmountExtractor] có tách được số tiền không
+ * - Sau delay:
+ *   - Không tách được số tiền → [VoiceInputErrorFragment] (ERROR_TYPE_AMOUNT)
+ *   - Tách được → [RecognitionResultFragment]
+ *
+ * ## Lưu ý:
+ * - Dùng [Handler.postDelayed] với [navigateRunnable] thay vì coroutine vì đây là
+ *   UI-only delay (không có async operation thực sự)
+ * - Phòng trường hợp Fragment bị detach trong khi delay → check [isAdded] và
+ *   [hasNavigated] trước khi navigate
+ */
 @AndroidEntryPoint
 class AiProcessingFragment : BaseFragment<FragmentAiProcessingBinding, AiProcessingViewModel>() {
 
+    /** AnimatorSet cho hiệu ứng pulse của icon AI */
     private var waitingAnimator: AnimatorSet? = null
+
+    /** Handler để delay và post navigate runnable */
     private val handler = Handler(Looper.getMainLooper())
+
+    /** Cờ ngăn navigate hai lần (tránh crash do double navigation) */
     private var hasNavigated = false
+
+    /** Văn bản nhận diện được, lưu local để dùng trong runnable */
     private var recognizedTextForResult: String = ""
 
+    /**
+     * Runnable được post sau [PROCESSING_DELAY_MS] ms.
+     * Kiểm tra số tiền rồi điều hướng tương ứng.
+     */
     private val navigateRunnable = Runnable {
         if (!isAdded || hasNavigated) return@Runnable
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.aiProcessingFragment) return@Runnable
 
         hasNavigated = true
+
+        // Kiểm tra có trích xuất được số tiền từ văn bản không
         if (!VoiceAmountExtractor.hasExtractableAmount(recognizedTextForResult)) {
+            // Không tách được số tiền → báo lỗi loại AMOUNT
             val bundle = android.os.Bundle().apply {
                 putString(VoiceInputErrorFragment.ARG_ERROR_TYPE, VoiceInputErrorFragment.ERROR_TYPE_AMOUNT)
             }
@@ -35,6 +65,7 @@ class AiProcessingFragment : BaseFragment<FragmentAiProcessingBinding, AiProcess
             return@Runnable
         }
 
+        // Tách được số tiền → đến màn hình xác nhận
         val bundle = android.os.Bundle().apply {
             putString(RecognitionResultFragment.ARG_RECOGNIZED_TEXT, recognizedTextForResult)
         }
@@ -46,6 +77,10 @@ class AiProcessingFragment : BaseFragment<FragmentAiProcessingBinding, AiProcess
 
     override val viewModel: AiProcessingViewModel by viewModels()
 
+    /**
+     * Thiết lập dữ liệu: nhận văn bản nhận diện từ Bundle của [VoiceInputFragment]
+     * và hiển thị preview cho user thấy.
+     */
     override fun setupData() {
         super.setupData()
         hasNavigated = false
@@ -56,14 +91,18 @@ class AiProcessingFragment : BaseFragment<FragmentAiProcessingBinding, AiProcess
             viewModel.setPreviewText(recognizedText)
         }
 
+        // Cập nhật text preview khi ViewModel có dữ liệu
         viewModel.previewText.observe(viewLifecycleOwner) { text ->
             if (text.isNotBlank()) {
                 binding?.tvProcessingPreview?.text = text
             }
         }
-
     }
 
+    /**
+     * Khi Fragment visible: bắt đầu animation và lên lịch navigate sau delay.
+     * Dùng [onResume] thay vì [onViewCreated] để handle trường hợp Fragment quay lại.
+     */
     override fun onResume() {
         super.onResume()
         startWaitingAnimation()
@@ -73,18 +112,24 @@ class AiProcessingFragment : BaseFragment<FragmentAiProcessingBinding, AiProcess
         }
     }
 
+    /** Khi Fragment không còn visible → dừng animation và hủy pending runnable */
     override fun onPause() {
         stopWaitingAnimation()
         handler.removeCallbacks(navigateRunnable)
         super.onPause()
     }
 
+    /** Dọn dẹp khi view bị destroy */
     override fun onDestroyView() {
         stopWaitingAnimation()
         handler.removeCallbacks(navigateRunnable)
         super.onDestroyView()
     }
 
+    /**
+     * Bắt đầu animation pulse (phóng to/thu nhỏ + fade) cho icon AI processing.
+     * Dùng [AnimatorSet] với 3 animators chạy song song: scaleX, scaleY, alpha.
+     */
     private fun startWaitingAnimation() {
         val target = binding?.processingIconOuter ?: return
         if (waitingAnimator?.isRunning == true) return
@@ -112,6 +157,7 @@ class AiProcessingFragment : BaseFragment<FragmentAiProcessingBinding, AiProcess
         }
     }
 
+    /** Dừng animation và reset về trạng thái ban đầu */
     private fun stopWaitingAnimation() {
         waitingAnimator?.cancel()
         waitingAnimator = null
@@ -123,15 +169,10 @@ class AiProcessingFragment : BaseFragment<FragmentAiProcessingBinding, AiProcess
     }
 
     companion object {
+        /** Key Bundle để truyền văn bản nhận diện sang Fragment này */
         const val ARG_RECOGNIZED_TEXT = "recognizedText"
+
+        /** Thời gian "giả lập" xử lý AI trước khi điều hướng (ms) */
         private const val PROCESSING_DELAY_MS = 1800L
     }
 }
-
-
-
-
-
-
-
-
